@@ -1,0 +1,80 @@
+ref,quantity,value,minimum_rating,notes
+R1A,1,270 ohm,0.25W,1% recommended
+R1B,1,470 ohm,0.25W,1% recommended
+R1C,1,1500 ohm,0.25W,1% recommended
+R1D,1,3300 ohm,0.5W,1% recommended
+J1,1,2-pole terminal,30VDC or higher,field plus minus
+SW1,1,1P4T break-before-make,30VDC or higher,select deenergized
+U1,1,PC817 DIP4,verify exact CTR rank and manufacturer,1 A 2 K 3 E 4 C
+D1,1,1N4148,verify manufacturer,reverse parallel LED
+R1P,1,4700 ohm,0.25W,logic pullup
+R2A,1,270 ohm,0.25W,1% recommended
+R2B,1,470 ohm,0.25W,1% recommended
+R2C,1,1500 ohm,0.25W,1% recommended
+R2D,1,3300 ohm,0.5W,1% recommended
+J2,1,2-pole terminal,30VDC or higher,field plus minus
+SW2,1,1P4T break-before-make,30VDC or higher,select deenergized
+U2,1,PC817 DIP4,verify exact CTR rank and manufacturer,1 A 2 K 3 E 4 C
+D2,1,1N4148,verify manufacturer,reverse parallel LED
+R2P,1,4700 ohm,0.25W,logic pullup
+R3A,1,270 ohm,0.25W,1% recommended
+R3B,1,470 ohm,0.25W,1% recommended
+R3C,1,1500 ohm,0.25W,1% recommended
+R3D,1,3300 ohm,0.5W,1% recommended
+J3,1,2-pole terminal,30VDC or higher,field plus minus
+SW3,1,1P4T break-before-make,30VDC or higher,select deenergized
+U3,1,PC817 DIP4,verify exact CTR rank and manufacturer,1 A 2 K 3 E 4 C
+D3,1,1N4148,verify manufacturer,reverse parallel LED
+R3P,1,4700 ohm,0.25W,logic pullup
+R4A,1,270 ohm,0.25W,1% recommended
+R4B,1,470 ohm,0.25W,1% recommended
+R4C,1,1500 ohm,0.25W,1% recommended
+R4D,1,3300 ohm,0.5W,1% recommended
+J4,1,2-pole terminal,30VDC or higher,field plus minus
+SW4,1,1P4T break-before-make,30VDC or higher,select deenergized
+U4,1,PC817 DIP4,verify exact CTR rank and manufacturer,1 A 2 K 3 E 4 C
+D4,1,1N4148,verify manufacturer,reverse parallel LED
+R4P,1,4700 ohm,0.25W,logic pullup
+R5A,1,270 ohm,0.25W,1% recommended
+R5B,1,470 ohm,0.25W,1% recommended
+R5C,1,1500 ohm,0.25W,1% recommended
+R5D,1,3300 ohm,0.5W,1% recommended
+J5,1,2-pole terminal,30VDC or higher,field plus minus
+SW5,1,1P4T break-before-make,30VDC or higher,select deenergized
+U5,1,PC817 DIP4,verify exact CTR rank and manufacturer,1 A 2 K 3 E 4 C
+D5,1,1N4148,verify manufacturer,reverse parallel LED
+R5P,1,4700 ohm,0.25W,logic pullup
+R6A,1,270 ohm,0.25W,1% recommended
+R6B,1,470 ohm,0.25W,1% recommended
+R6C,1,1500 ohm,0.25W,1% recommended
+R6D,1,3300 ohm,0.5W,1% recommended
+J6,1,2-pole terminal,30VDC or higher,field plus minus
+SW6,1,1P4T break-before-make,30VDC or higher,select deenergized
+U6,1,PC817 DIP4,verify exact CTR rank and manufacturer,1 A 2 K 3 E 4 C
+D6,1,1N4148,verify manufacturer,reverse parallel LED
+R6P,1,4700 ohm,0.25W,logic pullup
+R7A,1,270 ohm,0.25W,1% recommended
+R7B,1,470 ohm,0.25W,1% recommended
+R7C,1,1500 ohm,0.25W,1% recommended
+R7D,1,3300 ohm,0.5W,1% recommended
+J7,1,2-pole terminal,30VDC or higher,field plus minus
+SW7,1,1P4T break-before-make,30VDC or higher,select deenergized
+U7,1,PC817 DIP4,verify exact CTR rank and manufacturer,1 A 2 K 3 E 4 C
+D7,1,1N4148,verify manufacturer,reverse parallel LED
+R7P,1,4700 ohm,0.25W,logic pullup
+R8A,1,270 ohm,0.25W,1% recommended
+R8B,1,470 ohm,0.25W,1% recommended
+R8C,1,1500 ohm,0.25W,1% recommended
+R8D,1,3300 ohm,0.5W,1% recommended
+J8,1,2-pole terminal,30VDC or higher,field plus minus
+SW8,1,1P4T break-before-make,30VDC or higher,select deenergized
+U8,1,PC817 DIP4,verify exact CTR rank and manufacturer,1 A 2 K 3 E 4 C
+D8,1,1N4148,verify manufacturer,reverse parallel LED
+R8P,1,4700 ohm,0.25W,logic pullup
+U9,1,Arduino Pro Mini,5V 16MHz ATmega328P,verify board
+J9,1,USB TTL adapter connector,5V logic,verify pin order
+J10,1,2-pole terminal,regulated 5V,external optional
+SW9,1,SPDT BBM center-off,5VDC and supply current,one supply only
+C1,1,100nF,16V,ceramic
+C2,1,100uF,10V,electrolytic observe polarity
+TP1;TP2,2,test point,5V,logic only

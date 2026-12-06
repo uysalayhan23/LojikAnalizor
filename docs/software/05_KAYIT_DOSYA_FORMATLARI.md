@@ -1,0 +1,3 @@
+# Dosya formatları ve örnekler
+CSV: time_us,CH1,CH2,CH3,CH4,CH5,CH6,CH7,CH8; örnek 0,1,0,0,0,0,0,0,1. Zaman blok başına 0'dan başlar.
+JSONL ilk satır: type=session, version=LA02, continuous=false, utc_anchor ISO8601, monotonic_anchor_ns integer, port. Sonraki satırlar type=frame, sequence, host_command_ns, host_received_ns, nominal_period_us, samples_hex (2048 hex karakter), between_requests_ns (ilk null), continuous=false. JSONL append değil yeni oturum dosyası. Hatalı/kısmi satır için GUI hata verebilir; kayıt kurtarma ve çok bloklu oynatma henüz yok. Dosya zaman damgası host saatine aittir; kesin saha olay zamanı değil. Örnekleme blokları arasında olay uydurulmaz.
