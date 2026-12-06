@@ -27,3 +27,11 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [04_SAHA_BAGLANTI_ORNEKLERI.svg](../hardware/schematics/04_SAHA_BAGLANTI_ORNEKLERI.svg)
 - [05_PC817_PIN_DIZILIMI.svg](../hardware/schematics/05_PC817_PIN_DIZILIMI.svg)
 - [06_FIRMWARE_YUKLEME.md](software/06_FIRMWARE_YUKLEME.md)
+
+## LA03 ek belgeler
+- [07_LA03_OLAY_PROTOKOLU.md](../docs/software/07_LA03_OLAY_PROTOKOLU.md)
+- [08_LA03_KULLANIM_TR.md](../docs/software/08_LA03_KULLANIM_TR.md)
+- [09_LA03_USER_EN.md](../docs/software/09_LA03_USER_EN.md)
+- [12_LA03_ZAMANLAMA_VE_KORUMA.md](../docs/engineering/12_LA03_ZAMANLAMA_VE_KORUMA.md)
+- [13_LA03_TEST_KANITI.md](../docs/engineering/13_LA03_TEST_KANITI.md)
+- [14_LA03_DEVIR.md](../docs/engineering/14_LA03_DEVIR.md)

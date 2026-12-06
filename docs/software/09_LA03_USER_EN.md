@@ -1,0 +1,4 @@
+# LA03 user guide (EN)
+Keep LA02 GUI and C snapshot command. LA03 requires separate firmware firmware/LA03/LA03.ino; AVR build and physical acceptance pending. Event capture is a separate CLI and recording browser, not integrated into the LA02 GUI.
+Run `python host/event_record.py COM3 session.jsonl --mode rise --channel 1`. Modes free/rise/fall. Existing output files are not overwritten. Ctrl+C requests S; blocking read can delay stop during trigger wait. Terminal 5=overflow, 6=trigger timeout, 7=session limit. Missing terminal means incomplete capture.
+Run `python host/record_browser.py`, open JSONL and navigate pages with Previous/Next. LA02 snapshots remain discontinuous; LA03 uses nominal device ticks. LOST/INCOMPLETE are displayed. No extrapolation before baseline or after last proven interval. Large-file memory/runtime not validated.

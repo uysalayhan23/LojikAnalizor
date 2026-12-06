@@ -1,0 +1,4 @@
+# LA03 kullanım (TR)
+Mevcut LA02 GUI ve C komutu korunur. Yeni firmware: firmware/LA03/LA03.ino. AVR derleme/yükleme kabulü bekliyor. Olay modu ayrı kayıt aracı ve ayrı grafik tarayıcıdır; LA02 GUI'ye henüz entegre edilmedi.
+Python 3.10+, Tcl/Tk, pyserial. Örnek: `python host/event_record.py COM3 session.jsonl --mode rise --channel 1`. Modlar free/rise/fall. Dosya mevcutsa üzerine yazılmaz. Ctrl+C cihaz S komutuna dönüştürülür; tetik beklenirken seri okuma bloklu olduğundan gecikebilir. Terminal 5 taşma, 6 tetik timeout, 7 süre sınırı. USB kesilirse eksik kayıt kalabilir; başarılı oturum sayılmaz.
+`python host/record_browser.py`: JSONL aç, Önceki/Sonraki ile LA02 blokları veya LA03 128 aralıklı sayfaları gezin, TR/EN seç. LA02 blokları birbirine bağlanmaz, LA03 cihaz tick ekseni nominaldir. LOST/INCOMPLETE açıkça işaretlenir. BASE öncesi ve son gözlem sonrası çizilmez. LA03 dosya tarayıcı RAM'e yükler; büyük dosyada performans kabulü yok.

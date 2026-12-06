@@ -1,0 +1,4 @@
+# LA03 test kanıtı ve açık kabul kapıları
+Yerel Python unittest: 15/15 PASS, 0.018 s. Test edilen Git blob SHA: capture.py 1cd113cf717384655ea3ad4c44e0e39dbf21eb30; event_core.py 243b07bca5471eaec9e6bf8f4b92f68760f2e2d2; test_event_core.py f0cdf93aef8fa74b860b50e17d26f36a058a1435. 1792 kind/state paket roundtrip, 64 tek-bit bozulma, CRC8 referans F4, timeout, yanlış komut, sıralama, baseline, terminal, durum değişimi, LOST aralık, eksik/tam dosya.
+Test kapsamı Python protokol çekirdeği; firmware, serial gerçek donanım, CLI ve Tk GUI runtime, önceki 15 testin taze tekrar koşusu yok.
+PENDING: AVR derleme/SRAM raporu; ISR timing ve 10kHz; 63 yuva dolumu ve LOST terminal; S stop; rising/falling her kanal; 10s timeout; 600s limit; 115200 throughput; LA01 C regression fiziksel; Windows CLI ve browser; yanlış kademe koruması ve ERC/PCB. Eski 33 dosya korunur, indeks dışında değişmez.
