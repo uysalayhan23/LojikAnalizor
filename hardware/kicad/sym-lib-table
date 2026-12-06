@@ -1,0 +1,3 @@
+(sym_lib_table
+  (lib (name "LA04_HW_R0")(type "Legacy")(uri "${KIPRJMOD}/LA04_HW_R0.lib")(options "")(descr "LA04 custom module-level symbols"))
+)

@@ -1,0 +1,83 @@
+"""Disk-backed JSONL indexing: only offsets and current page are retained."""
+import json
+import os
+from event_core import Event,Validator,BASE,CHANGE,HEART,LOST,MAX_TICK
+from sequence_core import SequenceValidator
+
+class SessionIndex:
+    PAGE=128
+    def __init__(self,path):
+        self.path=path;self.offsets=[];self.count=0;self.terminal=None
+        self.error=None
+        with open(path,"rb") as f:
+            self.signature=self._signature(f)
+            header=json.loads(f.readline())
+            self.version=header.get("version")
+            if header.get("type")!="session" or self.version not in ("LA02","LA03","LA04"):
+                raise ValueError("Unknown session")
+            if self.version!="LA02" and header.get("period_us")!=100:
+                raise ValueError("Wrong period")
+            v=SequenceValidator() if self.version=="LA04" else Validator()
+            previous=None
+            while True:
+                offset=f.tell();raw=f.readline()
+                if not raw:break
+                try:
+                    row=json.loads(raw)
+                    if self.version=="LA02":
+                        self.block(row)
+                        self.offsets.append((offset,None));self.count+=1
+                    else:
+                        e=self.event(row)
+                        if self.version=="LA04":v.accept(row["sequence"],e)
+                        else:v.accept(e)
+                        if previous and previous.kind in (BASE,CHANGE,HEART) and previous.tick<e.tick and e.kind!=LOST:
+                            if self.count%self.PAGE==0:self.offsets.append((offset,previous))
+                            self.count+=1
+                        previous=e
+                        core=v.events if self.version=="LA04" else v
+                        if core.terminal:self.terminal=e.kind
+                except (ValueError,KeyError,TypeError) as exc:
+                    self.error=str(exc);break
+            if self._signature(f)!=self.signature:
+                raise ValueError("Recording changed during indexing")
+    @staticmethod
+    def _signature(f):
+        st=os.fstat(f.fileno())
+        return (st.st_dev,st.st_ino,st.st_size,st.st_mtime_ns,st.st_ctime_ns)
+    @staticmethod
+    def event(row):
+        if row.get("type")!="event":raise ValueError("Invalid event row")
+        e=Event(row["kind"],row["device_tick"],row["state"])
+        if any(type(x) is not int for x in (e.kind,e.tick,e.state)) or not 1<=e.kind<=7 or not 0<=e.tick<=MAX_TICK or not 0<=e.state<=255:
+            raise ValueError("Invalid event fields")
+        return e
+    @staticmethod
+    def block(row):
+        if row.get("type")!="frame" or row.get("nominal_period_us")!=100:
+            raise ValueError("Invalid LA02 block")
+        data=bytes.fromhex(row["samples_hex"])
+        if len(data)!=1024:raise ValueError("Invalid block size")
+        return data
+    def page(self,index):
+        if not 0<=index<len(self.offsets):raise IndexError(index)
+        offset,previous=self.offsets[index]
+        with open(self.path,"rb") as f:
+            if self._signature(f)!=self.signature:
+                raise ValueError("Recording changed after indexing")
+            f.seek(offset)
+            if self.version=="LA02":
+                result=[(i,i+1,s) for i,s in enumerate(self.block(json.loads(f.readline())))]
+                if self._signature(f)!=self.signature:raise ValueError("Recording changed during page read")
+                return result
+            result=[]
+            remaining=min(self.PAGE,self.count-index*self.PAGE)
+            while len(result)<remaining:
+                raw=f.readline()
+                if not raw:raise ValueError("Recording changed after indexing")
+                e=self.event(json.loads(raw))
+                if previous.kind in (BASE,CHANGE,HEART) and previous.tick<e.tick and e.kind!=LOST:
+                    result.append((previous.tick,e.tick,previous.state))
+                previous=e
+            if self._signature(f)!=self.signature:raise ValueError("Recording changed during page read")
+            return result

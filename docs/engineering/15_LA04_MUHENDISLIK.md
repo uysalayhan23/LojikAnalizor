@@ -1,0 +1,6 @@
+# LA04 mühendislik ek raporu
+R0 5 SVG, BOM ve 85 satırlı netlist byte eşit. Yeni KiCad legacy aday: hardware/kicad/LA04_HW_R0.sch, custom .lib/cache, sym-lib-table, PIN_MAP.csv. 80 sembol, 226/226 özgün endpoint, 85 net/NC grubu; mapping oluşturucuda tekil endpoint ve pin koordinat kontrolü. J9.5 DTR opsiyonel olduğundan NC; Pro Mini pin numaraları mantıksal, footprint pad eşlemesi değildir. ERC/DRC, KiCad import ve görsel kabul henüz yapılmadı; pasif pin tipleri yer tutucu, üretime hazır değil.
+## Zamanlama
+Q 12 bayt: teorik 960 olay/s (115200/10/12), E 1440 olay/s. ISR örnekleme 10kHz nominal; ring 63 kullanılabilir. Gerçek AVR derleme/SRAM/ISR ölçümü yok; PC817 ve iki port zamanlama hataları sürer.
+## Yanlış kademe
+28.8V ve 270Ω, Vf=1.2V, nominal R: 102.22mA, 2.821W. 1% düşük R ve Vf=1V örneği: 104mA, 2.89W. Dört kademe için tek büyük sabit seri R düşük gerilim hassasiyetini bozar. Çözüm adayları: her saha kanalında düşük headroom akım sınırı, uygun güç/ısı ve ters polarite/transient koruması; arıza güvenliği ve eşik doğrulaması. Henüz yeni koruma devresi/BOM yok; enerjisiz kademe seçimi zorunlu. Şebeke ve üretim kullanımı yasak. PDF ek rapor docs/pdf/LA04-Engineering-Supplement.pdf İngilizce, 2 sayfa, render kontrol edildi; SHA256 45a216e00a2aecfedad3b54ad045a6fb20dc7d1fd5ff3a963e6f78ca774b5d2b.

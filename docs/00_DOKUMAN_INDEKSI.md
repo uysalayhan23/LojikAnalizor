@@ -35,3 +35,14 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [12_LA03_ZAMANLAMA_VE_KORUMA.md](../docs/engineering/12_LA03_ZAMANLAMA_VE_KORUMA.md)
 - [13_LA03_TEST_KANITI.md](../docs/engineering/13_LA03_TEST_KANITI.md)
 - [14_LA03_DEVIR.md](../docs/engineering/14_LA03_DEVIR.md)
+
+## LA04 ek belgeler ve CAD
+- [10_LA04_PROTOKOL_VE_KULLANIM_TR.md](../docs/software/10_LA04_PROTOKOL_VE_KULLANIM_TR.md)
+- [11_LA04_USER_EN.md](../docs/software/11_LA04_USER_EN.md)
+- [15_LA04_MUHENDISLIK.md](../docs/engineering/15_LA04_MUHENDISLIK.md)
+- [16_LA04_TEST_KANITI.md](../docs/engineering/16_LA04_TEST_KANITI.md)
+- [17_LA04_DEVIR.md](../docs/engineering/17_LA04_DEVIR.md)
+- [PDF engineering supplement](pdf/LA04-Engineering-Supplement.pdf)
+- [KiCad legacy şema adayı](../hardware/kicad/LA04_HW_R0.sch)
+- [KiCad pin eşleme](../hardware/kicad/PIN_MAP.csv)
+- [KiCad kullanım ve sınırlar](../hardware/kicad/README.md)
