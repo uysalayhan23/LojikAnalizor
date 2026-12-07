@@ -133,3 +133,8 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [Local-market design and qualification gates](engineering/46_LA08_R7_TR.md)
 - [R3-TR design model](../hardware/R3TR/local_design.py)
 - [Turkey BOM generator](../hardware/R3TR/procurement.py)
+
+## LA08-R8 Turkish procurement and dual-limiter candidate
+- [R8 decisions and limits](engineering/47_LA08_R8_TR_DUAL_LIMIT.md)
+- [R2DTR candidate](../hardware/R2DTR/dual_limit.py)
+- [Market evidence](../hardware/R2DTR/TEDARIK_TR.csv)

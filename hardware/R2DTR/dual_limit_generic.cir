@@ -1,0 +1,25 @@
+* R2D-TR conditional circuit experiment, GENERIC illustrative models, not vendor models.
+* Run in ngspice only; not executed in R8. Three separate fault variants recommended.
+Vin in 0 5
+Drect in rect DS
+RSH rect he 91
+RBH hb 0 4700
+QHP leda hb he QP
+QHF hb he rect QP
+Dopto leda ledk DLED
+Dclamp ledk leda DREV
+QLP ledk lb le QN
+QLF lb le 0 QN
+RSL le 0 91
+RBL rect lb 4700
+* To simulate ONE pass C-E short separately, add one 0.01 ohm resistor:
+* RFAULT_H he leda 0.01
+* RFAULT_L ledk le 0.01
+.model DS D(IS=1u N=1.1 RS=.5 BV=40 IBV=1m)
+.model DLED D(IS=1e-20 N=1.6 RS=5)
+.model DREV D(IS=2n N=1.8 RS=.5 BV=100 IBV=1u)
+.model QN NPN(IS=1e-14 BF=100 VAF=70 BR=5)
+.model QP PNP(IS=1e-14 BF=100 VAF=70 BR=5)
+.dc Vin 2.97 28.8 .01
+.print dc i(Vin) v(rect,he) v(le) v(he,leda) v(ledk,le) @Dopto[id]
+.end

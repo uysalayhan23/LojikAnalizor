@@ -1,0 +1,24 @@
+"""BOM extension: catalog evidence only, never a stock or fit approval."""
+import csv
+from collections import defaultdict
+from dual_limit import design
+from procurement import LIST,D,R,OHM
+NEW={
+'2N5401YBU':(D+'2n5401-transistor-bjt-pnp-to-92','2N5401 exact E/B/C vendor variant',D+'2n-transistorler','Family locally listed; exact onsemi YBU stock not verified'),
+'2N5551BU':(D+'2n-transistorler','2N5551 exact E/B/C vendor variant',D+'2n-transistorler','Family locally listed; exact onsemi BU stock not verified'),
+'2N3906':(D+'2n3906-transistor-bjt-pnp-to-92','2N3906 exact pin-compatible variant',D+'2n-transistorler','Exact vendor pin and low-current gain open'),
+'2N3904':(D+'2n3904-transistor-bjt-npn-to-92','2N3904 exact pin-compatible variant',D+'2n-transistorler','Exact vendor pin and low-current gain open'),
+'1N5819':(D+'1n5819-1a-40v-schottky-rectifier-mic','1N5819 same rating and package',D+'schottky-diyotlar','Reverse leakage and surge open'),
+'1N4148':(D+'genel-amacli-diyotlar','1N4148 THT DO35',D+'genel-amacli-diyotlar','Category; exact part and package open'),
+'91R 1% 0.25W':(OHM,'91 ohm 1% axial 0.25W or higher',D+'14w-metal-film-direnc','Category; exact value/lead pitch and stock open'),
+'4.7k 1% 0.5W':(D+'direnc','4.7k 1% axial 0.5W or higher',D+'direnc','Category; 0.25W not approved as substitute, exact dimensions and stock open')}
+def write(path):
+    groups=defaultdict(list)
+    for b in design():
+        for p in b:groups[p['value']].append(p)
+    with open(path,'w',encoding='utf-8-sig',newline='') as f:
+        w=csv.writer(f);w.writerow(['value','quantity','references','footprint_candidate','Turkey_listing','alternative_candidate','alternative_listing','qualification_note'])
+        for v,ps in sorted(groups.items()):
+            entry=NEW.get(v) or LIST.get(v) or (OHM if v.endswith('R') else R,'Same value 1% axial 0.25W or higher',D+'14w-metal-film-direnc','Category; exact value and stock open')
+            w.writerow([v,len(ps),' '.join(p['ref'] for p in ps),ps[0]['foot'],*entry])
+if __name__=='__main__':write('BOM_TR.csv')
