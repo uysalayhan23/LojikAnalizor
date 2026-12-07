@@ -10,7 +10,8 @@ MAX_ROWS = 1000
 
 
 def scan(index, kind, chs, mode=0, lsb=False, query='all', value=None,
-         limit=MAX_ROWS, cancelled=lambda: False, progress=lambda *args: None):
+         limit=MAX_ROWS, cancelled=lambda: False, progress=lambda *args: None,
+         on_row=None, on_issue=None, expected_sha256=None):
     chs = tuple(chs)
     channels(*chs)
     if kind not in ('SPI', 'I2C') or len(chs) not in ((3, 4) if kind == 'SPI' else (2,)):
@@ -27,6 +28,8 @@ def scan(index, kind, chs, mode=0, lsb=False, query='all', value=None,
     if type(limit) is not int or not 1 <= limit <= MAX_ROWS:
         raise ValueError('Invalid result limit')
     source = fingerprint(index, cancelled)
+    if expected_sha256 is not None and source != expected_sha256:
+        raise ValueError('Recording differs from decoder snapshot')
     mask = sum(1 << c for c in chs)
     rows, issues = [], []
     complete = matches = issue_count = 0
@@ -39,8 +42,11 @@ def scan(index, kind, chs, mode=0, lsb=False, query='all', value=None,
     def warn(tick, message, page):
         nonlocal issue_count
         issue_count += 1
+        item = (page, tick, message)
+        if on_issue is not None:
+            on_issue(item)
         if len(issues) < limit:
-            issues.append((page, tick, message))
+            issues.append(item)
 
     def add(seg):
         nonlocal overflow
@@ -54,7 +60,7 @@ def scan(index, kind, chs, mode=0, lsb=False, query='all', value=None,
         else:
             buf.append(seg)
 
-    def finish(restart_tick=None):
+    def finish(restart_tick=None, end_tick=None, end_page=None):
         nonlocal complete, matches, active
         if not active:
             return
@@ -73,6 +79,8 @@ def scan(index, kind, chs, mode=0, lsb=False, query='all', value=None,
                 continue
             warn(tick, message, start_page)
         for row in decoded:
+            if end_tick is None or end_page is None:
+                raise ValueError('Decoded transaction lacks observed end')
             complete += 1
             payload = row['mosi'] + (row['miso'] or []) if kind == 'SPI' else [v for v, ack in row['data']]
             selected = (query == 'all' or (query == 'byte' and value in payload)
@@ -80,8 +88,12 @@ def scan(index, kind, chs, mode=0, lsb=False, query='all', value=None,
                         or (query == 'nack' and (not row['address_ack'] or any(not ack for v, ack in row['data']))))
             if selected:
                 matches += 1
+                item = dict(row, page=start_page, end_tick=end_tick, end_page=end_page,
+                            duration_us=(end_tick-row['tick'])*PERIOD_US)
+                if on_row is not None:
+                    on_row(item)
                 if len(rows) < limit:
-                    rows.append(dict(row, page=start_page))
+                    rows.append(item)
 
     for page in range(len(index.offsets)):
         if cancelled():
@@ -112,7 +124,7 @@ def scan(index, kind, chs, mode=0, lsb=False, query='all', value=None,
                 if active:
                     add(seg)
                     if end or begin:
-                        finish(a if kind == 'I2C' and begin else None)
+                        finish(a if kind == 'I2C' and begin else None, a, page)
                 if begin:
                     active, overflow = True, False
                     start, start_page = a, page
@@ -132,20 +144,44 @@ def scan(index, kind, chs, mode=0, lsb=False, query='all', value=None,
                 issue_count=issue_count, rows=rows, issues=issues, limit=limit)
 
 
+REPORT_FIELDS = ('source_sha256', 'source_bytes', 'version', 'terminal', 'observed_terminal',
+                 'prefix_error', 'discontinuous', 'pages', 'kind', 'mode', 'lsb', 'query',
+                 'value', 'complete', 'matches', 'issue_count', 'limit')
+REPORT_HEADER = REPORT_FIELDS + ('channels_1based', 'period_us', 'retained_matches', 'retained_issues',
+                                 'type', 'page', 'tick', 'nominal_us', 'decoded_json', 'issue',
+                                 'end_page', 'end_tick', 'duration_us', 'export_mode',
+                                 'segment_limit', 'exported_matches', 'exported_issues')
+
+
+class ReportWriter:
+    def __init__(self, file, result, full=False):
+        self.writer = csv.writer(file, lineterminator='\n')
+        self.writer.writerow(REPORT_HEADER)
+        self.meta = tuple(result[k] for k in REPORT_FIELDS) + (';'.join(str(c+1) for c in result['channels']),
+                    PERIOD_US, len(result['rows']), len(result['issues']))
+        self.tail = ('all_matches' if full else 'retained', MAX_SEGMENTS,
+                     result['matches'] if full else len(result['rows']),
+                     result['issue_count'] if full else len(result['issues']))
+
+    def row(self, row):
+        self.writer.writerow(self.meta + ('transaction', row['page']+1, row['tick'], row['tick']*PERIOD_US,
+                              json.dumps(row, sort_keys=True), '', row['end_page']+1, row['end_tick'],
+                              row['duration_us']) + self.tail)
+
+    def issue(self, item):
+        page, tick, message = item
+        self.writer.writerow(self.meta + ('issue', page+1, tick, tick*PERIOD_US, '', message, '', '', '') + self.tail)
+
+    def empty(self):
+        self.writer.writerow(self.meta + ('empty', '', '', '', '', '', '', '', '') + self.tail)
+
+
 def export_csv(file, result):
-    """Retained matching transactions and retained diagnostic rows, never fabricated data."""
-    writer = csv.writer(file, lineterminator='\n')
-    fields = ('source_sha256', 'source_bytes', 'version', 'terminal', 'observed_terminal',
-              'prefix_error', 'discontinuous', 'pages', 'kind', 'mode', 'lsb', 'query',
-              'value', 'complete', 'matches', 'issue_count', 'limit')
-    writer.writerow(fields + ('channels_1based', 'period_us', 'retained_matches', 'retained_issues',
-                             'type', 'page', 'tick', 'nominal_us', 'decoded_json', 'issue'))
-    meta = tuple(result[k] for k in fields) + (';'.join(str(c+1) for c in result['channels']),
-            PERIOD_US, len(result['rows']), len(result['issues']))
+    """Retained matching transactions and diagnostic rows."""
+    report = ReportWriter(file, result)
     for row in result['rows']:
-        writer.writerow(meta + ('transaction', row['page']+1, row['tick'], row['tick']*PERIOD_US,
-                                json.dumps(row, sort_keys=True), ''))
-    for page, tick, message in result['issues']:
-        writer.writerow(meta + ('issue', page+1, tick, tick*PERIOD_US, '', message))
+        report.row(row)
+    for item in result['issues']:
+        report.issue(item)
     if not result['rows'] and not result['issues']:
-        writer.writerow(meta + ('empty', '', '', '', '', ''))
+        report.empty()
