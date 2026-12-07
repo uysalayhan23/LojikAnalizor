@@ -193,3 +193,7 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 ## LA08-R19 field thermal and measurement record qualification
 - [R19 engineering evidence and devir](engineering/60_LA08_R19_FIELD_QUALIFICATION.md)
 - [R19 field-only candidate, model and tests](../hardware/R2DTR19/field_qualification.py)
+
+## LA08-R20 field fault, reverse and BBM gate
+- [R20 engineering evidence and devir](engineering/61_LA08_R20_FAULT_REVERSE_BBM.md)
+- [R20 reverse candidate, fault inventory, BBM and tests](../hardware/R2DTR20/fault_gate.py)
