@@ -6,6 +6,7 @@ import threading
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 from decoder_scan import scan, export_csv
+from decoder_export import export_all
 from pulse_search import ScanCancelled
 
 
@@ -15,6 +16,7 @@ class DecoderScanPanel:
         self.t = wb.t
         self.result = None
         self.locations = []
+        self.ends = []
         self.job = None
         self.stop = threading.Event()
         self.queue = queue.Queue()
@@ -46,9 +48,9 @@ class DecoderScanPanel:
         ttk.Label(win,text=self.t('Deneysel SPI/I2C ≤200 Hz; fiziksel doğrulama yok. LA02 blokları ayrı. En çok 1000 eşleşme ve 1000 uyarı saklanır. NACK her zaman hata değildir.', 'Experimental SPI/I2C ≤200 Hz; hardware unverified. LA02 blocks separate. Retain up to 1000 matches and 1000 issues. NACK is not always a fault.'),wraplength=1000).pack(fill='x',padx=8)
         self.info=ttk.Label(win,padding=8,wraplength=1000);self.info.pack(fill='x')
         frame=ttk.Frame(win);frame.pack(fill='both',expand=True,padx=8)
-        cols=('type','page','tick','summary')
+        cols=('type','page','tick','summary','end','duration')
         self.table=ttk.Treeview(frame,columns=cols,show='headings',selectmode='browse')
-        for col,title,width in zip(cols,(self.t('Tür','Type'),self.t('Kayıt sayfası','Recording page'),self.t('Nominal µs','Nominal µs'),self.t('İçerik','Content')),(100,110,130,630)):
+        for col,title,width in zip(cols,(self.t('Tür','Type'),self.t('Kayıt sayfası','Recording page'),self.t('Nominal µs','Nominal µs'),self.t('İçerik','Content'),self.t('Bitiş µs','End µs'),self.t('Süre µs','Duration µs')),(80,100,110,440,110,110)):
             self.table.heading(col,text=title);self.table.column(col,width=width,stretch=col=='summary')
         scroll=ttk.Scrollbar(frame,orient='vertical',command=self.table.yview);self.table.configure(yscrollcommand=scroll.set)
         scroll.pack(side='right',fill='y');self.table.pack(fill='both',expand=True)
@@ -56,7 +58,9 @@ class DecoderScanPanel:
         self.table.bind('<<TreeviewSelect>>',lambda e:self.show_detail())
         actions=ttk.Frame(win,padding=8);actions.pack(fill='x')
         self.go=ttk.Button(actions,text=self.t('Başlangıca git','Go to start'),command=self.navigate,state='disabled');self.go.pack(side='left')
+        self.end=ttk.Button(actions,text=self.t('Bitişe git','Go to end'),command=lambda:self.navigate(True),state='disabled');self.end.pack(side='left')
         self.save=ttk.Button(actions,text=self.t('Saklanan sonuçlar CSV','Retained results CSV'),command=self.export,state='disabled');self.save.pack(side='left')
+        self.save_all=ttk.Button(actions,text=self.t('Tam protokol CSV','Full protocol CSV'),command=self.export_full,state='disabled');self.save_all.pack(side='left')
         win.protocol('WM_DELETE_WINDOW',self.close)
         self.timer=win.after(100,self.poll)
 
@@ -69,8 +73,8 @@ class DecoderScanPanel:
             args=(self.index,kind,chs,int(self.mode.get()),self.order.get()=='LSB',query,value)
         except (ValueError,KeyError) as exc:
             self.info.configure(text=str(exc));return
-        self.stop.clear();self.result=None;self.locations=[];self.table.delete(*self.table.get_children());self.show_detail()
-        for b in (self.run,self.go,self.save):b.configure(state='disabled')
+        self.stop.clear();self.result=None;self.locations=[];self.ends=[];self.table.delete(*self.table.get_children());self.show_detail()
+        for b in (self.run,self.go,self.end,self.save,self.save_all):b.configure(state='disabled')
         self.info.configure(text=self.t('Kayıt taranıyor…','Scanning recording…'))
         gc.collect()
         queue_,cancelled=self.queue,self.stop.is_set
@@ -90,12 +94,22 @@ class DecoderScanPanel:
         while True:
             try:status,value=self.queue.get_nowait()
             except queue.Empty:break
-            if status=='progress':
-                self.info.configure(text=self.t('Kayıt sayfası','Recording page')+f' {value[0]}/{value[1]} | {value[2]} | '+self.t('Doğrulama bekleniyor','Awaiting verification'))
+            if status in ('progress','export_progress'):
+                label=self.t('Tam CSV: kayıt sayfası','Full CSV: recording page') if status=='export_progress' else self.t('Kayıt sayfası','Recording page')
+                self.info.configure(text=label+f' {value[0]}/{value[1]} | {value[2]} | '+self.t('Doğrulama bekleniyor','Awaiting verification'))
                 continue
             self.job.join();self.job=None;self.run.configure(state='normal')
             if status=='ok':self.render(value)
-            else:self.info.configure(text=self.t('İptal edildi','Cancelled') if status=='cancel' else value)
+            else:
+                if self.result is not None:
+                    self.save.configure(state='normal');self.save_all.configure(state='normal')
+                    if self.locations:self.go.configure(state='normal')
+                    self.show_detail()
+                if status=='export_ok':
+                    self.info.configure(text=self.t('Tam CSV kaydedildi','Full CSV saved')+f': {value[0]} / {value[1]} | '+self.summary)
+                else:
+                    note=self.t('İptal edildi','Cancelled') if status=='cancel' else value
+                    self.info.configure(text=note+(' | '+self.summary if self.result is not None else ''))
         self.timer=self.win.after(100,self.poll)
 
     def render(self,result):
@@ -105,6 +119,7 @@ class DecoderScanPanel:
         elif result['terminal'] is None:note+=' | INCOMPLETE'
         if result['observed_terminal']==5:note+=' | LOST'
         if result['prefix_error']:note+=' | '+self.t('Doğrulanmış önek','Validated prefix')
+        self.summary=note
         self.info.configure(text=note)
         for row in result['rows']:
             if result['kind']=='SPI':
@@ -112,26 +127,32 @@ class DecoderScanPanel:
                 if row['miso'] is not None:text+=' | MISO: '+' '.join(f'{b:02X}' for b in row['miso'])
             else:
                 text=f"0x{row['address']:02X} {'R' if row['read'] else 'W'} {'ACK' if row['address_ack'] else 'NACK'} | "+' '.join(f"{b:02X}({'ACK' if ack else 'NACK'})" for b,ack in row['data'])+' | '+row['end']
-            self.add_row(row['page'],row['tick'],self.t('İşlem','Frame'),text,json.dumps(row,ensure_ascii=False))
+            self.add_row(row['page'],row['tick'],self.t('İşlem','Frame'),text,json.dumps(row,ensure_ascii=False),(row['end_page'],row['end_tick']))
         for page,tick,message in result['issues']:
             self.add_row(page,tick,self.t('Uyarı','Issue'),message,message)
         if self.locations:self.go.configure(state='normal')
-        self.save.configure(state='normal')
+        self.save.configure(state='normal');self.save_all.configure(state='normal')
 
-    def add_row(self,page,tick,kind,text,detail):
-        self.table.insert('','end',iid=str(len(self.locations)),values=(kind,page+1,tick*100,text))
-        self.locations.append((page,tick,detail))
+    def add_row(self,page,tick,kind,text,detail,end=None):
+        self.table.insert('','end',iid=str(len(self.locations)),values=(kind,page+1,tick*100,text,end[1]*100 if end else '',(end[1]-tick)*100 if end else ''))
+        self.locations.append((page,tick,detail));self.ends.append(end)
 
     def show_detail(self):
         selection=self.table.selection()
         self.detail.configure(state='normal');self.detail.delete('1.0','end')
-        if selection:self.detail.insert('end',self.locations[int(selection[0])][2])
+        selected=int(selection[0]) if selection else None
+        if selected is not None and selected<len(self.locations):self.detail.insert('end',self.locations[selected][2])
         self.detail.configure(state='disabled')
+        self.end.configure(state='normal' if self.job is None and selected is not None and selected<len(self.ends) and self.ends[selected] is not None else 'disabled')
 
-    def navigate(self):
+    def navigate(self,end=False):
         selection=self.table.selection()
         if self.job is not None or not selection or self.wb.index is not self.index:return
-        page,tick,_=self.locations[int(selection[0])]
+        selected=int(selection[0])
+        page,tick,_=self.locations[selected]
+        if end:
+            if self.ends[selected] is None:return
+            page,tick=self.ends[selected]
         old=self.wb.page_no
         try:self.wb.page_no=page;self.wb.load_page()
         except (ValueError,OSError,KeyError,TypeError,IndexError) as exc:
@@ -146,6 +167,28 @@ class DecoderScanPanel:
         try:
             with open(path,'x',encoding='utf-8-sig',newline='') as f:export_csv(f,self.result)
         except (OSError,ValueError) as exc:messagebox.showerror('LA26',str(exc),parent=self.win)
+
+    def export_full(self):
+        if self.job is not None or self.result is None:return
+        path=filedialog.asksaveasfilename(parent=self.win,defaultextension='.csv',filetypes=[('CSV','*.csv')])
+        if not path:return
+        self.stop.clear()
+        for b in (self.run,self.go,self.end,self.save,self.save_all):b.configure(state='disabled')
+        self.info.configure(text=self.t('Son arama raporu hazırlanıyor…','Preparing last search report…'))
+        gc.collect()
+        queue_,cancelled=self.queue,self.stop.is_set
+        index,snapshot=self.index,self.result
+        def worker():
+            last=-1
+            def progress(done,total,count):
+                nonlocal last
+                percent=100*done//max(1,total)
+                if percent!=last:
+                    last=percent;queue_.put(('export_progress',(done,total,count)))
+            try:queue_.put(('export_ok',export_all(index,snapshot,path,cancelled,progress)))
+            except ScanCancelled:queue_.put(('cancel',None))
+            except Exception as exc:queue_.put(('error',str(exc)))
+        self.job=threading.Thread(target=worker,daemon=True);self.job.start()
 
     def close(self):
         self.stop.set()
