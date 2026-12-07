@@ -92,6 +92,8 @@ R24-C01 tarihsel PARTIAL: [tam ayrıntı akışlı CSV](host/pulse_export.py), [
 
 R25-C01 tarihsel PARTIAL: [sonuç sayfalama çekirdeği](host/pulse_pages.py), [5/5 hedefli test](host/test_pulse_pages.py), [ara devir](docs/engineering/72_LA08_R25_C01_PAGES.md). GUI o checkpoint'te bekliyordu, R25 finalinde tamamlandı. R24 çekirdek ve aktarım aynen korunur.
 
+R26-C01 PARTIAL: [kayıt geneli SPI/I2C arama çekirdeği](host/decoder_scan.py), [6/6 hedefli test](host/test_decoder_scan.py), [ara devir](docs/engineering/74_LA08_R26_C01_DECODER.md). GUI bekliyor. R25 ve eski çözümleyiciler korunur.
+
 ## 5. Ana yol haritası (kapı temelli; takvim veya garanti değil)
 | Kapı | Hedef ve çıkış ölçütü | Durum |
 |---|---|---|

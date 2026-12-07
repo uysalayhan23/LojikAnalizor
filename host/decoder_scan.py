@@ -1,0 +1,151 @@
+"""Whole-record SPI/I2C search over bounded observed transactions."""
+import csv
+import json
+from protocol_core import channels, spi, i2c
+from pulse_search import fingerprint, ScanCancelled
+from event_core import PERIOD_US
+
+MAX_SEGMENTS = 4096
+MAX_ROWS = 1000
+
+
+def scan(index, kind, chs, mode=0, lsb=False, query='all', value=None,
+         limit=MAX_ROWS, cancelled=lambda: False, progress=lambda *args: None):
+    chs = tuple(chs)
+    channels(*chs)
+    if kind not in ('SPI', 'I2C') or len(chs) not in ((3, 4) if kind == 'SPI' else (2,)):
+        raise ValueError('Invalid protocol/channel configuration')
+    if type(mode) is not int or not 0 <= mode <= 3 or type(lsb) is not bool:
+        raise ValueError('Invalid SPI settings')
+    if query not in ('all', 'byte', 'address', 'nack') or (kind != 'I2C' and query in ('address', 'nack')):
+        raise ValueError('Invalid search type')
+    if query in ('byte', 'address'):
+        if type(value) is not int or not 0 <= value <= (127 if query == 'address' else 255):
+            raise ValueError('Invalid search value')
+    elif value is not None:
+        raise ValueError('Unexpected search value')
+    if type(limit) is not int or not 1 <= limit <= MAX_ROWS:
+        raise ValueError('Invalid result limit')
+    source = fingerprint(index, cancelled)
+    mask = sum(1 << c for c in chs)
+    rows, issues = [], []
+    complete = matches = issue_count = 0
+    prev = None
+    active = False
+    buf = []
+    overflow = False
+    start = start_page = None
+
+    def warn(tick, message, page):
+        nonlocal issue_count
+        issue_count += 1
+        if len(issues) < limit:
+            issues.append((page, tick, message))
+
+    def add(seg):
+        nonlocal overflow
+        if overflow:
+            return
+        if buf and buf[-1][2] == seg[2]:
+            buf[-1] = (buf[-1][0], seg[1], seg[2])
+        elif len(buf) == MAX_SEGMENTS:
+            overflow = True
+            buf.clear()
+        else:
+            buf.append(seg)
+
+    def finish(restart_tick=None):
+        nonlocal complete, matches, active
+        if not active:
+            return
+        active = False
+        if overflow:
+            warn(start, 'Transaction exceeds observed segment limit', start_page)
+            return
+        if kind == 'SPI':
+            decoded, problems = spi(buf, *chs[:3], mode, lsb, chs[3] if len(chs) == 4 else None)
+        else:
+            decoded, problems = i2c(buf, *chs)
+        for tick, message in problems:
+            # Closing a bounded window on repeated START intentionally opens the next
+            # transaction. It will be decoded separately from that observed edge.
+            if restart_tick is not None and (tick, message) == (restart_tick, 'truncated I2C transaction'):
+                continue
+            warn(tick, message, start_page)
+        for row in decoded:
+            complete += 1
+            payload = row['mosi'] + (row['miso'] or []) if kind == 'SPI' else [v for v, ack in row['data']]
+            selected = (query == 'all' or (query == 'byte' and value in payload)
+                        or (query == 'address' and row['address'] == value)
+                        or (query == 'nack' and (not row['address_ack'] or any(not ack for v, ack in row['data']))))
+            if selected:
+                matches += 1
+                if len(rows) < limit:
+                    rows.append(dict(row, page=start_page))
+
+    for page in range(len(index.offsets)):
+        if cancelled():
+            raise ScanCancelled()
+        if index.version == 'LA02':
+            finish()
+            prev = None
+        for a, b, state in index.page(page):
+            if cancelled():
+                raise ScanCancelled()
+            seg = (a, b, state & mask)
+            if prev is None:
+                if kind == 'SPI' and not state & (1 << chs[2]):
+                    warn(a, 'unobserved SPI select start', page)
+                elif kind == 'I2C' and state & mask != mask:
+                    warn(a, 'unobserved I2C start or non-idle bus', page)
+            else:
+                if prev[1] != a:
+                    raise ValueError('Gap or overlap in recording')
+                old, new = prev[2], seg[2]
+                if kind == 'SPI':
+                    bit = 1 << chs[2]
+                    begin, end = bool(old & bit and not new & bit), bool(not old & bit and new & bit)
+                else:
+                    clock, data = (1 << c for c in chs)
+                    edge = bool(old & clock and new & clock and (old ^ new) & data)
+                    begin, end = edge and not new & data, edge and bool(new & data)
+                if active:
+                    add(seg)
+                    if end or begin:
+                        finish(a if kind == 'I2C' and begin else None)
+                if begin:
+                    active, overflow = True, False
+                    start, start_page = a, page
+                    buf = [prev, seg]
+            prev = seg
+        progress(page + 1, len(index.offsets), matches)
+    finish()
+    if fingerprint(index, cancelled) != source or cancelled():
+        if cancelled():
+            raise ScanCancelled()
+        raise ValueError('Recording changed during decoder scan')
+    return dict(kind=kind, channels=chs, mode=mode, lsb=lsb, query=query, value=value,
+                source_sha256=source, source_bytes=index.signature[2], version=index.version,
+                terminal=index.terminal, observed_terminal=index.observed_terminal,
+                prefix_error=bool(index.error), discontinuous=index.version == 'LA02',
+                pages=len(index.offsets), complete=complete, matches=matches,
+                issue_count=issue_count, rows=rows, issues=issues, limit=limit)
+
+
+def export_csv(file, result):
+    """Retained matching transactions and retained diagnostic rows, never fabricated data."""
+    writer = csv.writer(file, lineterminator='\n')
+    fields = ('source_sha256', 'source_bytes', 'version', 'terminal', 'observed_terminal',
+              'prefix_error', 'discontinuous', 'pages', 'kind', 'mode', 'lsb', 'query',
+              'value', 'complete', 'matches', 'issue_count', 'limit')
+    writer.writerow(fields + ('channels_1based', 'period_us', 'retained_matches', 'retained_issues',
+                             'type', 'page', 'tick', 'nominal_us', 'decoded_json', 'issue'))
+    meta = tuple(result[k] for k in fields) + (';'.join(str(c+1) for c in result['channels']),
+            PERIOD_US, len(result['rows']), len(result['issues']))
+    for row in result['rows']:
+        writer.writerow(meta + ('transaction', row['page']+1, row['tick'], row['tick']*PERIOD_US,
+                                json.dumps(row, sort_keys=True), ''))
+    for page, tick, message in result['issues']:
+        writer.writerow(meta + ('issue', page+1, tick, tick*PERIOD_US, '', message))
+    if not result['rows'] and not result['issues']:
+        writer.writerow(meta + ('empty', '', '', '', '', ''))
