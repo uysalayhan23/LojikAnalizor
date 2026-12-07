@@ -281,3 +281,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [92 — R34-C01 seviye koşulu çekirdeği (PARTIAL)](engineering/92_LA08_R34_C01_LEVEL_RULE.md)
 
 - [93 — R34 seviye koşulu ürün kabulü](engineering/93_LA08_R34_LEVEL_RULE_ACCEPTANCE.md)
+
+- [94 — R35-C01 çoklu kural çekirdeği (PARTIAL)](engineering/94_LA08_R35_C01_MULTI_RULE.md)

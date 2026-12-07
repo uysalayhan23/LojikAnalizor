@@ -1,6 +1,6 @@
 # Lojik Analizör — Kalıcı proje manifestosu
-Sürüm M1.29 · 2026-12-07 · Sahibi: proje sahibi Ayhan Uysal
-Durum: R34 G5 çok kanallı seviye koşulu ürün kabulü hedefli PASS; R35 sırada; tam regresyon açık, G1 BLOCKED, G2 açık. Fiziksel üretim kabulü YOK.
+Sürüm M1.30 · 2026-12-07 · Sahibi: proje sahibi Ayhan Uysal
+Durum: R35-C01 G5 bağımsız çoklu kural çekirdeği PARTIAL; GUI sırada; tam regresyon açık, G1 BLOCKED, G2 açık. Fiziksel üretim kabulü YOK.
 Bu dosya proje için tek ana kılavuzdur; AGENTS.md başlangıç protokolünü uygular. Geçmiş mühendislik belgeleri silinmez, bu özet onların yerine geçmez.
 
 ## 1. Amaç ve değişmez ürün kapsamı
@@ -71,6 +71,8 @@ Manifest oluşturulmadan önce doğrulanan teknik commit: 2c70bc3f78cdc68e7752ca
 - R34-C01 [seviye koşulu çekirdeği](host/level_rule.py),[test](host/test_level_rule.py),8/8 hedefli PASS; 8 kanal AND, nominal dwell, gözlem sınırı, LA02/LOST/hash/iptal. [Devir](docs/engineering/92_LA08_R34_C01_LEVEL_RULE.md). GUI NOT_RUN; R33-R1 ve eski ürün kaynakları korunur.
 
 - R34 [TR/EN seviye koşulu paneli](host/level_rule_gui.py),[GUI test](host/test_level_rule_gui.py),4/4 yeni GUI,5/5 etkilenen başlatıcı regresyon PASS; C01 8/8 çekirdek korunur (17 benzersiz hedefli). Gerçek ilk/eşik/son/çıkış navigasyonu, SHA256 ve kayıtlı kural, iptal/aktif kapanış. [Devir](docs/engineering/93_LA08_R34_LEVEL_RULE_ACCEPTANCE.md). Tam regresyon/Windows/COM/fiziksel NOT_RUN. R35 çoklu kural teşhisi; fiziksel emniyet iddiası yok.
+
+- R35-C01 [çoklu kural çekirdeği](host/multi_rule.py),[test](host/test_multi_rule.py),8/8 yeni PASS; 960 R34 karşılaştırması,1..16 bağımsız kural,tek sayfa taraması,birleşim/örtüşme/nominal gözlem kapsamı,gerçek konum ve hash. [Devir](docs/engineering/94_LA08_R35_C01_MULTI_RULE.md). GUI NOT_RUN, eski kaynaklar korunur.
 
 ## 4. Kanıt arşivleri ve kalıcılık
 Aşağıdakiler tarihsel doğrulanmış teslim kayıtlarıdır, bu manifesto turunda ZIP baytları yeniden edinilmedi. GitHub ikili aktarımı tamamlanmış sayılmaz. Her tur gerçek arşivi erişilebilir kaynaktan edin, SHA256/byte/CRC/manifest doğrula, nested zinciri koru; dosya kimliği veya URL uydurma. Yeni arşiv için gerçek erişilebilir konum ve restore komutu kaydet; sohbet sandbox geçicidir. Kalıcı Library veya yetkili repo ikili saklama başarıyla doğrulanmadıkça PERSISTENCE_OPEN. Kota veya aktarım engeli varsa izinsiz silme yok, durumu açık yaz.
@@ -155,6 +157,7 @@ Kapanış: yeni numaralı engineering devir belgesi, doküman indeksi, bu manife
 Bu komut, tarihsel uzun promptların yerine giriş noktasıdır; canlı kayıt okunmadan kendi başına bütün geçmişi temsil etmez.
 
 ## 8. Değişiklik kaydı
+M1.30 2026-12-07: R35-C01 çoklu kural çekirdeği,8/8 PASS,PARTIAL,GUI NOT_RUN. Parent 42b92f5cb9c202dd3a36f98d49c24ae3b785ea99. Actions/Library yok.
 M1.29 2026-12-07: R34 gerçek LA05 seviye koşulu paneli,8 çekirdek+4 GUI+5 etkilenen regresyon PASS, C01 korunur. Parent dde01e314bae7b06a19fc84cc031262e79010e59. Actions/Library yok; tam regresyon/fiziksel NOT_RUN.
 M1.28 2026-12-07: R34-C01 bağımsız gözlenen seviye koşulu çekirdeği,8/8 PASS,PARTIAL, GUI NOT_RUN. Parent b442a1c41863fe219bc00590931b73bdcc2ff0b8. Actions/Library yok.
 M1.27 2026-12-07: R33-R1 gerçek LA05 launcher ve altı panel hedefli kabul,5/5 PASS,30 exact kaynak, ilk4 test cleanup ERROR onarıldı. Parent c0973fba2c433068f8bfc1d3182b5ef8d26bf27c. Ürün kodu değişmedi; tam regresyon/Windows/fiziksel NOT_RUN. Actions/Library yok.
