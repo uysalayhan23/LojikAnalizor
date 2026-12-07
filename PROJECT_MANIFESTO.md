@@ -112,6 +112,8 @@ R29-C01 tarihsel PARTIAL: [kayıt geneli UART çekirdeği](host/uart_scan.py), [
 
 R30-C01 tarihsel PARTIAL: [UART tam CSV ve sayfalama](host/uart_report.py), [9/9 hedefli PASS](host/test_uart_report.py), [ara devir](docs/engineering/82_LA08_R30_C01_REPORT.md). GUI o checkpoint'te bekliyordu; R30 finalinde tamamlandı. Önceki protokol ve darbe kaynakları korunur.
 
+R31-C01 PARTIAL: [gözlenmiş SPI/I2C uyarı konumu](host/decoder_scan.py), [32/32 hedefli PASS](host/test_warning_locations.py), [ara devir](docs/engineering/84_LA08_R31_C01_WARNING_LOCATION.md). Teşhis arayüzü bekliyor; eski decoder varsayılanı ve UART/darbe kaynakları korunur.
+
 ## 5. Ana yol haritası (kapı temelli; takvim veya garanti değil)
 | Kapı | Hedef ve çıkış ölçütü | Durum |
 |---|---|---|

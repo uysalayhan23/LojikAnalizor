@@ -1,4 +1,5 @@
 """Whole-record SPI/I2C search over bounded observed transactions."""
+from bisect import bisect_right
 import csv
 import json
 from protocol_core import channels, spi, i2c
@@ -37,6 +38,7 @@ def scan(index, kind, chs, mode=0, lsb=False, query='all', value=None,
     active = False
     buf = []
     overflow = False
+    overflow_tick = None
     start = start_page = None
 
     def warn(tick, message, page):
@@ -49,16 +51,23 @@ def scan(index, kind, chs, mode=0, lsb=False, query='all', value=None,
             issues.append(item)
 
     def add(seg):
-        nonlocal overflow
+        nonlocal overflow, overflow_tick
         if overflow:
             return
         if buf and buf[-1][2] == seg[2]:
             buf[-1] = (buf[-1][0], seg[1], seg[2])
         elif len(buf) == MAX_SEGMENTS:
             overflow = True
+            overflow_tick = seg[0]
             buf.clear()
         else:
             buf.append(seg)
+
+    def issue_page(tick):
+        # LA02 ticks are local to the independent block, never globally sorted.
+        if index.version == 'LA02':
+            return start_page
+        return bisect_right(index.offsets, tick, key=lambda entry: entry[1].tick) - 1
 
     def finish(restart_tick=None, end_tick=None, end_page=None):
         nonlocal complete, matches, active
@@ -66,18 +75,18 @@ def scan(index, kind, chs, mode=0, lsb=False, query='all', value=None,
             return
         active = False
         if overflow:
-            warn(start, 'Transaction exceeds observed segment limit', start_page)
+            warn(overflow_tick, 'Transaction exceeds observed segment limit', issue_page(overflow_tick))
             return
         if kind == 'SPI':
-            decoded, problems = spi(buf, *chs[:3], mode, lsb, chs[3] if len(chs) == 4 else None)
+            decoded, problems = spi(buf, *chs[:3], mode, lsb, chs[3] if len(chs) == 4 else None, diagnostic_ticks=True)
         else:
-            decoded, problems = i2c(buf, *chs)
+            decoded, problems = i2c(buf, *chs, diagnostic_ticks=True)
         for tick, message in problems:
             # Closing a bounded window on repeated START intentionally opens the next
             # transaction. It will be decoded separately from that observed edge.
             if restart_tick is not None and (tick, message) == (restart_tick, 'truncated I2C transaction'):
                 continue
-            warn(tick, message, start_page)
+            warn(tick, message, issue_page(tick))
         for row in decoded:
             if end_tick is None or end_page is None:
                 raise ValueError('Decoded transaction lacks observed end')
