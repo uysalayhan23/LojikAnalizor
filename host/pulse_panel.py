@@ -1,9 +1,10 @@
 """TR/EN pulse search in the existing LA05 recording workbench."""
+import gc
 import queue
 import threading
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
-from pulse_search import search, export_csv, ScanCancelled
+from pulse_search import search, export_csv, export_summary_csv, ScanCancelled, BIN_LABELS
 
 
 class PulsePanel:
@@ -19,13 +20,17 @@ class PulsePanel:
         win.geometry('1050x600')
         bar = ttk.Frame(win, padding=8)
         bar.pack(fill='x')
-        self.channel = tk.StringVar(win, 'ALL')
-        self.level = tk.StringVar(win, 'both')
+        self.all_label = self.t('Tümü', 'All')
+        self.level_labels = {self.t('Her ikisi', 'Both'): 'both',
+                             self.t('Yüksek (1)', 'High (1)'): 'high',
+                             self.t('Düşük (0)', 'Low (0)'): 'low'}
+        self.channel = tk.StringVar(win, self.all_label)
+        self.level = tk.StringVar(win, next(iter(self.level_labels)))
         self.minimum = tk.StringVar(win, '100')
         self.maximum = tk.StringVar(win, '1000')
-        for label, var, values in ((self.t('Kanal','Channel'), self.channel, ('ALL', *map(str, range(1,9)))), (self.t('Seviye (1/0)','Level (1/0)'), self.level, ('both','high','low'))):
+        for label, var, values in ((self.t('Kanal','Channel'), self.channel, (self.all_label, *map(str, range(1,9)))), (self.t('Seviye (1/0)','Level (1/0)'), self.level, tuple(self.level_labels))):
             ttk.Label(bar, text=label).pack(side='left')
-            ttk.Combobox(bar, textvariable=var, values=values, width=6, state='readonly').pack(side='left', padx=4)
+            ttk.Combobox(bar, textvariable=var, values=values, width=11, state='readonly').pack(side='left', padx=4)
         for label, var in ((self.t('En az µs','Min µs'),self.minimum),(self.t('En çok µs','Max µs'),self.maximum)):
             ttk.Label(bar,text=label).pack(side='left')
             ttk.Entry(bar,textvariable=var,width=10).pack(side='left',padx=4)
@@ -34,7 +39,19 @@ class PulsePanel:
         ttk.Button(bar,text=self.t('İptal','Cancel'),command=self.stop.set).pack(side='left')
         self.info = ttk.Label(win, padding=8, wraplength=1000)
         self.info.pack(fill='x')
-        frame=ttk.Frame(win);frame.pack(fill='both',expand=True,padx=8)
+        self.tabs=ttk.Notebook(win);self.tabs.pack(fill='both',expand=True,padx=8)
+        frame=ttk.Frame(self.tabs);self.tabs.add(frame,text=self.t('Darbeler','Pulses'))
+        summary=ttk.Frame(self.tabs);self.tabs.add(summary,text=self.t('İstatistikler','Statistics'))
+        self.stats=ttk.Treeview(summary,columns=('ch','level','count','min','max','mean'),show='headings',height=6,selectmode='browse')
+        for key,label in zip(('ch','level','count','min','max','mean'),('CH',self.t('Seviye','Level'),self.t('Adet','Count'),self.t('En az µs','Min µs'),self.t('En çok µs','Max µs'),self.t('Ortalama µs','Mean µs'))):
+            self.stats.heading(key,text=label);self.stats.column(key,width=130,anchor='center')
+        statsbar=ttk.Scrollbar(summary,orient='vertical',command=self.stats.yview)
+        self.stats.configure(yscrollcommand=statsbar.set)
+        statsbar.pack(side='right',fill='y');self.stats.pack(fill='x',padx=4,pady=4)
+        self.hist=tk.Canvas(summary,bg='#101827',height=190,highlightthickness=0)
+        self.hist.pack(fill='both',expand=True,padx=4,pady=4)
+        self.hist.bind('<Configure>',lambda e:self.draw_histogram())
+        self.stats.bind('<<TreeviewSelect>>',lambda e:self.draw_histogram())
         columns=('ch','level','first','last','start','end','duration')
         self.table=ttk.Treeview(frame,columns=columns,show='headings',selectmode='browse')
         for key,label in zip(columns,('CH',self.t('Seviye','Level'),self.t('İlk sayfa','First page'),self.t('Son sayfa','Last page'),self.t('Başlangıç tick','Start tick'),self.t('Bitiş tick','End tick'),'µs')):
@@ -43,7 +60,9 @@ class PulsePanel:
         self.table.configure(yscrollcommand=scroll.set);scroll.pack(side='right',fill='y');self.table.pack(fill='both',expand=True)
         actions=ttk.Frame(win,padding=8);actions.pack(fill='x')
         self.go=ttk.Button(actions,text=self.t('Başlangıca git','Go to start'),command=self.navigate,state='disabled');self.go.pack(side='left')
+        self.end=ttk.Button(actions,text=self.t('Bitişe git','Go to end'),command=lambda:self.navigate(True),state='disabled');self.end.pack(side='left')
         self.save=ttk.Button(actions,text=self.t('CSV kaydet','Save CSV'),command=self.export,state='disabled');self.save.pack(side='left')
+        self.save_summary=ttk.Button(actions,text=self.t('Özet CSV','Summary CSV'),command=lambda:self.export(True),state='disabled');self.save_summary.pack(side='left')
         self.table.bind('<Double-1>',lambda e:self.navigate())
         self.info.configure(text=self.t('Yalnız iki kenarı gözlenen darbeler. İlk 1000 eşleşme gösterilir; tüm eşleşmeler sayılır. LA02 blokları ayrı, süre nominaldir.','Only pulses with both observed edges. First 1000 matches shown; all counted. LA02 blocks stay separate, timing is nominal.'))
         win.protocol('WM_DELETE_WINDOW',self.close)
@@ -52,25 +71,29 @@ class PulsePanel:
     def start(self):
         if self.job is not None:return
         try:
-            channels=range(1,9) if self.channel.get()=='ALL' else (int(self.channel.get()),)
-            args=(self.index,channels,self.level.get(),int(self.minimum.get()),int(self.maximum.get()))
+            channels=range(1,9) if self.channel.get() in ('ALL',self.all_label) else (int(self.channel.get()),)
+            args=(self.index,channels,self.level_labels.get(self.level.get(),self.level.get()),int(self.minimum.get()),int(self.maximum.get()))
         except ValueError as exc:
             messagebox.showerror('LA22',str(exc),parent=self.win);return
         self.stop.clear();self.result=None
         self.table.delete(*self.table.get_children())
-        for b in (self.run,self.go,self.save):b.configure(state='disabled')
+        self.stats.delete(*self.stats.get_children());self.hist.delete('all')
+        for b in (self.run,self.go,self.end,self.save,self.save_summary):b.configure(state='disabled')
         self.info.configure(text=self.t('Kayıt taranıyor…','Scanning recording…'))
+        # Collect discarded Tk windows on their owning thread before starting IO.
+        gc.collect()
+        results, cancelled = self.results, self.stop.is_set
         def worker():
-            try:self.results.put(('ok',search(*args,cancelled=self.stop.is_set)))
-            except ScanCancelled:self.results.put(('cancel',None))
-            except Exception as exc:self.results.put(('error',str(exc)))
+            try:results.put(('ok',search(*args,cancelled=cancelled)))
+            except ScanCancelled:results.put(('cancel',None))
+            except Exception as exc:results.put(('error',str(exc)))
         self.job=threading.Thread(target=worker,daemon=True);self.job.start()
 
     def poll(self):
         try:status,value=self.results.get_nowait()
         except queue.Empty:pass
         else:
-            self.job=None;self.run.configure(state='normal')
+            self.job.join();self.job=None;self.run.configure(state='normal')
             if status=='ok':
                 self.result=value
                 for j,(ch,s,p,q,a,b,d) in enumerate(value['hits']):self.table.insert('', 'end',iid=str(j),values=(ch,s,p+1,q+1,a,b,d))
@@ -81,32 +104,58 @@ class PulsePanel:
                 if value['observed_terminal']==5:note+=' | LOST'
                 if value['error']:note+=' | '+self.t('Hatalı kayıt: doğrulanmış önek','Invalid record: validated prefix')
                 if value['truncated']:note+=' | '+self.t('İlk 1000 sonuç','First 1000 results')
-                self.info.configure(text=note);self.save.configure(state='normal')
-                if value['hits']:self.go.configure(state='normal')
+                note+=f" | {self.t('Nominal','Nominal')} {value['period_us']} µs | SHA256 {value['source_sha256'][:12]}…"
+                self.info.configure(text=note);self.save.configure(state='normal');self.save_summary.configure(state='normal')
+                for j,g in enumerate(value['statistics']):
+                    fmt=lambda n:'—' if n is None else f'{n:.2f}'
+                    self.stats.insert('', 'end',iid=str(j),values=(g['channel'],g['level'],g['count'],fmt(g['min_us']),fmt(g['max_us']),fmt(g['mean_us'])))
+                if value['statistics']:
+                    first=next((i for i,g in enumerate(value['statistics']) if g['count']),0)
+                    self.stats.selection_set(str(first));self.stats.see(str(first));self.draw_histogram()
+                if value['hits']:
+                    self.go.configure(state='normal');self.end.configure(state='normal')
             else:self.info.configure(text=self.t('İptal edildi','Cancelled') if status=='cancel' else value)
         self.timer=self.win.after(100,self.poll)
 
-    def navigate(self):
+    def draw_histogram(self):
+        c=self.hist;c.delete('all')
+        selected=self.stats.selection()
+        if not self.result or not selected:return
+        g=self.result['statistics'][int(selected[0])]
+        w=max(200,c.winfo_width());h=max(120,c.winfo_height())
+        c.create_text(8,12,anchor='w',fill='white',text=f"CH{g['channel']} / {g['level']} — "+self.t('Tüm filtre eşleşmeleri; süre µs','All filtered matches; duration µs'))
+        step=(w-20)/len(BIN_LABELS);base=h-38;scale=max(1,max(g['bins']))
+        for j,(label,count) in enumerate(zip(BIN_LABELS,g['bins'])):
+            x=10+j*step;top=base-count*max(1,base-48)/scale
+            c.create_rectangle(x+4,top,x+step-4,base,fill='#50e3a4',outline='')
+            c.create_text(x+step/2,top-9,text=str(count),fill='white')
+            c.create_text(x+step/2,base+4,text=label,fill='#cbd5e1',anchor='n',width=max(1,int(step-4)),font=('TkDefaultFont',8))
+
+    def navigate(self, end=False):
         selection=self.table.selection()
         if not self.result or not selection:return
-        ch,_,page,_,a,b,_=self.result['hits'][int(selection[0])]
+        ch,_,first,last,a,b,_=self.result['hits'][int(selection[0])]
+        page=last if end else first
         if self.wb.index is not self.index:return
         try:self.wb.page_no=page;self.wb.load_page()
         except (ValueError,OSError,KeyError,TypeError) as exc:
             messagebox.showerror('LA22',str(exc),parent=self.win);return
         self.wb.channel.set(ch)
-        self.wb.cursors=[a,min(b,self.wb.segments[-1][1])]
+        self.wb.cursors=[max(a,self.wb.segments[0][0]),min(b,self.wb.segments[-1][1])]
         self.wb.draw();self.close()
 
-    def export(self):
+    def export(self, summary=False):
         if self.result is None:return
         path=filedialog.asksaveasfilename(parent=self.win,defaultextension='.csv',filetypes=[('CSV','*.csv')])
         if not path:return
         try:
-            with open(path,'x',encoding='utf-8-sig',newline='') as f:export_csv(f,self.result)
+            with open(path,'x',encoding='utf-8-sig',newline='') as f:(export_summary_csv if summary else export_csv)(f,self.result)
         except (ValueError,OSError) as exc:messagebox.showerror('LA22',str(exc),parent=self.win)
 
     def close(self):
         self.stop.set()
-        if self.timer is not None:self.win.after_cancel(self.timer)
+        if self.timer is not None:self.win.after_cancel(self.timer);self.timer=None
+        if self.job is not None and self.job.is_alive():
+            self.win.withdraw();self.timer=self.win.after(50,self.close);return
+        if self.job is not None:self.job.join();self.job=None
         self.win.destroy()

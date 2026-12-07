@@ -219,3 +219,8 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [Pulse search core](../host/pulse_search.py)
 - [Pulse search panel](../host/pulse_panel.py)
 - [Core and GUI tests](../host/test_pulse_search.py), [GUI](../host/test_pulse_panel.py)
+
+## LA08-R23 pulse statistics and recording identity
+- [C01 statistics core checkpoint](engineering/68_LA08_R23_C01_STATS.md)
+- [R23 feature evidence and devir](engineering/69_LA08_R23_PULSE_STATISTICS.md)
+- [Statistics and provenance tests](../host/test_pulse_stats.py), [GUI tests](../host/test_pulse_stats_gui.py)

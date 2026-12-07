@@ -1,6 +1,6 @@
 # Lojik Analizör — Kalıcı proje manifestosu
-Sürüm M1.13 · 2026-12-07 · Sahibi: proje sahibi Ayhan Uysal
-Durum: R22 G5 darbe arama ve CSV kullanıcı özelliği; G1 BLOCKED, G2 açık, R23 sırada. Fiziksel üretim kabulü YOK.
+Sürüm M1.14 · 2026-12-07 · Sahibi: proje sahibi Ayhan Uysal
+Durum: R23 G5 tüm eşleşme istatistikleri, histogram ve kaynak kimlikli CSV; G1 BLOCKED, G2 açık, R24 sırada. Fiziksel üretim kabulü YOK.
 Bu dosya proje için tek ana kılavuzdur; AGENTS.md başlangıç protokolünü uygular. Geçmiş mühendislik belgeleri silinmez, bu özet onların yerine geçmez.
 
 ## 1. Amaç ve değişmez ürün kapsamı
@@ -39,6 +39,8 @@ Manifest oluşturulmadan önce doğrulanan teknik commit: 2c70bc3f78cdc68e7752ca
 - R21 gerçek R19/R20 saha topolojisi üzerinden generic nonlinear KCL DC, 78/78 seçili uç çözüm (2 ters DR short BE model sınır dışı),5/5 yerel test. İlk geniş tarama timeout,76/78 ilk dar tarama,6 normal yeniden çözüm ile78. Max KCL9.76849e-9A,power error1.11417e-8W;nominal4.5V IF R19/R20 6.911498/6.839564mA,28.8V 7.615688/7.608092mA,forward max7.619265mA,valid-model pass max.198642W. DR short reverse BE12.429947V,avalans model yok,SOA UNKNOWN. Yeni field CSV ve BBM örnek analizi,hash/metadata ve zaman belirsizliği,0/288 gerçek INCOMPLETE. Fiziksel kabul değil,donanım/BOM değişmedi. [R21 devir](docs/engineering/62_LA08_R21_QUANTITATIVE_WAVEFORM.md), [kaynak/test](hardware/R2DTR21/quantitative.py). R22 yeni gerçek ters junction/CTR/SOA evidence veya G5 bağımsız ürün geliştirme; G1 BLOCKED,G2 OPEN,Actions/Library yok.
 
 - R22 G5 gerçek ürün: LA05 mevcut GUI içinde [darbe arama paneli](host/pulse_panel.py), [çekirdek](host/pulse_search.py), CH1–8/ALL, high/low/both süre filtresi, LA03/04 tüm doğrulanmış sayfalar arası, LA02 ayrı blok, LOST/eksik kayıt koruma,ilk1000 sonuç ve tüm eşleşme sayısı,CSV overwrite yok, başlangıç sayfası/imleç navigasyonu,asenkron iptal. C01 ara checkpoint 3058bcd6f5f3df7118c9a05141d7782e1e3fad90,7/7 core;3/3 gerçek Tk GUI,96/96 host regresyon,0 FAIL/ERROR/SKIP. İlk2 test cleanup hatası düzeltildi. Fiziksel/Windows/COM NOT_RUN. [R22 devir](docs/engineering/67_LA08_R22_PULSE_SEARCH.md). P03 aynen korunur. G1 BLOCKED,G2 OPEN,G5 ilerliyor.
+
+- R23 G5 gerçek ürün: [istatistik çekirdeği](host/pulse_search.py), [panel](host/pulse_panel.py), 16 kanal/seviye grubu, tüm filtre eşleşmeleri min/max/sum/mean ve10 süre sınıfı,19200 sentetik eşleşme/3 tutulan, SHA256 önce/sonra ve CSV kaynak/filtre kimliği,özet CSV,TR/EN,başlangıç/bitiş navigasyon,iptal/kapanış. C01 05872c028af1d6115e551ad3b016eb79acf4604e,13/13 hedefli; ilk Tk wrong-thread abort onarıldı; son3/3 yeni GUI ve105/105 host PASS,9 yeni test. [R23 devir](docs/engineering/69_LA08_R23_PULSE_STATISTICS.md). Nominal süre, fiziksel/Windows kabul yok,ayrıntı1000 sınırı korunur;R24 streaming CSV veya sonuç sayfalama. P03 korunur.
 
 ## 4. Kanıt arşivleri ve kalıcılık
 Aşağıdakiler tarihsel doğrulanmış teslim kayıtlarıdır, bu manifesto turunda ZIP baytları yeniden edinilmedi. GitHub ikili aktarımı tamamlanmış sayılmaz. Her tur gerçek arşivi erişilebilir kaynaktan edin, SHA256/byte/CRC/manifest doğrula, nested zinciri koru; dosya kimliği veya URL uydurma. Yeni arşiv için gerçek erişilebilir konum ve restore komutu kaydet; sohbet sandbox geçicidir. Kalıcı Library veya yetkili repo ikili saklama başarıyla doğrulanmadıkça PERSISTENCE_OPEN. Kota veya aktarım engeli varsa izinsiz silme yok, durumu açık yaz.
@@ -80,7 +82,7 @@ P03: 24 özgün ZIP gerçek byte kontrolü,22 benzersiz; toplam1115 CRC/1091 man
 
 R22-C01 tamamlanan ara kayıt (tarihsel PARTIAL): [darbe arama çekirdeği](host/pulse_search.py) ve [7/7 hedefli test](host/test_pulse_search.py) ayrı güvenli checkpoint, [kanıt/devir](docs/engineering/66_LA08_R22_C01_PULSE_CORE.md). Bu ara kayıtta GUI henüz entegre edilmemişti; R22 finalinde entegre edildi. P03 korunur.
 
-R23-C01 PARTIAL: [istatistik ve SHA256 çekirdeği](host/pulse_search.py), [6 yeni test](host/test_pulse_stats.py),13/13 hedefli PASS; [ara devir](docs/engineering/68_LA08_R23_C01_STATS.md). GUI entegrasyonu bekliyor, R22 uyumluluğu korunur.
+R23-C01 tarihsel PARTIAL: [istatistik ve SHA256 çekirdeği](host/pulse_search.py), [6 yeni test](host/test_pulse_stats.py),13/13 hedefli PASS; [ara devir](docs/engineering/68_LA08_R23_C01_STATS.md). GUI o checkpoint'te bekliyordu, R23 finalinde tamamlandı.
 
 ## 5. Ana yol haritası (kapı temelli; takvim veya garanti değil)
 | Kapı | Hedef ve çıkış ölçütü | Durum |
@@ -105,6 +107,7 @@ Kapanış: yeni numaralı engineering devir belgesi, doküman indeksi, bu manife
 Bu komut, tarihsel uzun promptların yerine giriş noktasıdır; canlı kayıt okunmadan kendi başına bütün geçmişi temsil etmez.
 
 ## 8. Değişiklik kaydı
+M1.14 2026-12-07: R23 tüm eşleşme istatistikleri, histogram, kaynak SHA256 ve özet CSV,9 yeni test,105/105 host PASS. Parent 05872c028af1d6115e551ad3b016eb79acf4604e. Actions/Library yok, fiziksel kabul yok.
 M1.13 2026-12-07: R22 gerçek G5 darbe arama/CSV, C01 ara checkpoint,10 yeni test ve96/96 host PASS. Parent 3058bcd6f5f3df7118c9a05141d7782e1e3fad90. Fiziksel kabul yok; P03 açık kanıtlar korunur. Actions/Library yok.
 M1.12 2026-12-07: P03 arşiv kimlikleri ve Run10 seçili gerçek rapor kurtarması, P02 uzak binary SHA256 PASS; Parent e18702e04af3ebf157097364a3ccc7a755962e2a. G0 PARTIAL. Actions/Library yok.
 M1.11 2026-12-07: P02 özgün R16–R20 raporları ve R21 uzak byte doğrulaması; 50 commit tam path denetimi. Parent 595e5e179fc5ef83dcd22eaeacf7346e3da7ae74. G0 PARTIAL, eksik ZIP açık. Actions/Library yok.
@@ -190,3 +193,5 @@ Git blob SHA-1 ve byte sayısı; tüm dosyalar orijinal yerinde, içerikleri de�
 | [64_LA08_PRESERVATION_RESTART.md](docs/engineering/64_LA08_PRESERVATION_RESTART.md) | `93e7bc3c537b073c65c55cc0a2ce9a3f8c492273` | 4178 |
 | [65_LA08_ARCHIVE_RECOVERY.md](docs/engineering/65_LA08_ARCHIVE_RECOVERY.md) | `967cf3b05ea01f4694a04fcf41a2b5c0e656cefb` | 5287 |
 | [66_LA08_R22_C01_PULSE_CORE.md](docs/engineering/66_LA08_R22_C01_PULSE_CORE.md) | `91d6801efdf142b8d1408a8b6a836c514e2c9965` | 1466 |
+| [67_LA08_R22_PULSE_SEARCH.md](docs/engineering/67_LA08_R22_PULSE_SEARCH.md) | `e7615004638fccbcd6e32b4ba27c931d65695ae4` | 5501 |
+| [68_LA08_R23_C01_STATS.md](docs/engineering/68_LA08_R23_C01_STATS.md) | `532cbac4ebe4e0a313302877a1a75b3843a14132` | 1801 |
