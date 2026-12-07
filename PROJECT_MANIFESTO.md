@@ -1,6 +1,6 @@
 # Lojik Analizör — Kalıcı proje manifestosu
-Sürüm M1.15 · 2026-12-07 · Sahibi: proje sahibi Ayhan Uysal
-Durum: R24 G5 tam eşleşme akışlı CSV, atomik ezmesiz yayın; G1 BLOCKED, G2 açık, R25 sırada. Fiziksel üretim kabulü YOK.
+Sürüm M1.16 · 2026-12-07 · Sahibi: proje sahibi Ayhan Uysal
+Durum: R25 G5 doğrulanmış sonuç sayfalama ve geç darbe navigasyonu; G1 BLOCKED, G2 açık, R26 sırada. Fiziksel üretim kabulü YOK.
 Bu dosya proje için tek ana kılavuzdur; AGENTS.md başlangıç protokolünü uygular. Geçmiş mühendislik belgeleri silinmez, bu özet onların yerine geçmez.
 
 ## 1. Amaç ve değişmez ürün kapsamı
@@ -43,6 +43,8 @@ Manifest oluşturulmadan önce doğrulanan teknik commit: 2c70bc3f78cdc68e7752ca
 - R23 G5 gerçek ürün: [istatistik çekirdeği](host/pulse_search.py), [panel](host/pulse_panel.py), 16 kanal/seviye grubu, tüm filtre eşleşmeleri min/max/sum/mean ve10 süre sınıfı,19200 sentetik eşleşme/3 tutulan, SHA256 önce/sonra ve CSV kaynak/filtre kimliği,özet CSV,TR/EN,başlangıç/bitiş navigasyon,iptal/kapanış. C01 05872c028af1d6115e551ad3b016eb79acf4604e,13/13 hedefli; ilk Tk wrong-thread abort onarıldı; son3/3 yeni GUI ve105/105 host PASS,9 yeni test. [R23 devir](docs/engineering/69_LA08_R23_PULSE_STATISTICS.md). Nominal süre, fiziksel/Windows kabul yok,ayrıntı1000 sınırı korunur;R24 streaming CSV veya sonuç sayfalama. P03 korunur.
 
 - R24 G5 gerçek ürün: [tam eşleşme akışlı CSV](host/pulse_export.py), [panel](host/pulse_panel.py),son arama filtre/hash/statistik yeniden doğrulama,19200 gerçek sentetik CSV satırı/3 retained, aynı dizin .partial,fsync,os.link atomik ezmesiz yayın,iptal/hata/çakışmada tamamlanmış çıktı yok,TR/EN arka plan ilerleme ve kapanış. Hard-link olmayan dosya sistemi güvenli reddedilir;Windows/COM NOT_RUN. C01 983bf4f9030f1929890a2016ce41638263b5c11b,19/19 hedefli;3/3 yeni GUI,114/114 host PASS,9 yeni test. [R24 devir](docs/engineering/71_LA08_R24_FULL_EXPORT.md). İlk1000 detay/istatistik korunur, sonuç sayfalama R25. P03 korunur.
+
+- R25 G5 gerçek ürün: [sayfalama](host/pulse_pages.py), [panel](host/pulse_panel.py),önceki/sonraki/doğrudan sonuç sayfası,1000 satır/sayfa,19200 sentetik eşleşme20 sayfa tam R24 CSV sıra eşitliği,son200,önce/sonra SHA256 ve snapshot eşitliği,TR/EN,1000 sonrası başlangıç/bitiş navigasyonu,iptal ve kaynak değişikliğinde eski görünüm korunur. R24 search/export değişmedi. C01 69e4d91357892e95f2916b76470a377ef1a8045c,5/5 hedefli;3/3 yeni GUI,122/122 host PASS,8 yeni test. [R25 devir](docs/engineering/73_LA08_R25_RESULT_PAGES.md). Her sayfa tam tarama,performans benchmark yok,Windows/fiziksel NOT_RUN. R26 somut decoder geliştirmesi. P03 korunur.
 
 ## 4. Kanıt arşivleri ve kalıcılık
 Aşağıdakiler tarihsel doğrulanmış teslim kayıtlarıdır, bu manifesto turunda ZIP baytları yeniden edinilmedi. GitHub ikili aktarımı tamamlanmış sayılmaz. Her tur gerçek arşivi erişilebilir kaynaktan edin, SHA256/byte/CRC/manifest doğrula, nested zinciri koru; dosya kimliği veya URL uydurma. Yeni arşiv için gerçek erişilebilir konum ve restore komutu kaydet; sohbet sandbox geçicidir. Kalıcı Library veya yetkili repo ikili saklama başarıyla doğrulanmadıkça PERSISTENCE_OPEN. Kota veya aktarım engeli varsa izinsiz silme yok, durumu açık yaz.
@@ -88,7 +90,7 @@ R23-C01 tarihsel PARTIAL: [istatistik ve SHA256 çekirdeği](host/pulse_search.p
 
 R24-C01 tarihsel PARTIAL: [tam ayrıntı akışlı CSV](host/pulse_export.py), [6 yeni test](host/test_pulse_export.py),19/19 hedefli PASS; [ara devir](docs/engineering/70_LA08_R24_C01_EXPORT.md). GUI o checkpoint'te bekliyordu, R24 finalinde tamamlandı. P03 korunur.
 
-R25-C01 PARTIAL: [sonuç sayfalama çekirdeği](host/pulse_pages.py), [5/5 hedefli test](host/test_pulse_pages.py), [ara devir](docs/engineering/72_LA08_R25_C01_PAGES.md). GUI bekliyor. R24 çekirdek ve aktarım aynen korunur.
+R25-C01 tarihsel PARTIAL: [sonuç sayfalama çekirdeği](host/pulse_pages.py), [5/5 hedefli test](host/test_pulse_pages.py), [ara devir](docs/engineering/72_LA08_R25_C01_PAGES.md). GUI o checkpoint'te bekliyordu, R25 finalinde tamamlandı. R24 çekirdek ve aktarım aynen korunur.
 
 ## 5. Ana yol haritası (kapı temelli; takvim veya garanti değil)
 | Kapı | Hedef ve çıkış ölçütü | Durum |
@@ -113,6 +115,7 @@ Kapanış: yeni numaralı engineering devir belgesi, doküman indeksi, bu manife
 Bu komut, tarihsel uzun promptların yerine giriş noktasıdır; canlı kayıt okunmadan kendi başına bütün geçmişi temsil etmez.
 
 ## 8. Değişiklik kaydı
+M1.16 2026-12-07: R25 doğrulanmış sonuç sayfalama,8 yeni test,122/122 host PASS. Parent 69e4d91357892e95f2916b76470a377ef1a8045c. Actions/Library yok, fiziksel kabul yok.
 M1.15 2026-12-07: R24 tam eşleşme akışlı CSV ve ezmesiz atomik yayın,9 yeni test,114/114 host PASS. Parent 983bf4f9030f1929890a2016ce41638263b5c11b. Actions/Library yok, fiziksel kabul yok.
 M1.14 2026-12-07: R23 tüm eşleşme istatistikleri, histogram, kaynak SHA256 ve özet CSV,9 yeni test,105/105 host PASS. Parent 05872c028af1d6115e551ad3b016eb79acf4604e. Actions/Library yok, fiziksel kabul yok.
 M1.13 2026-12-07: R22 gerçek G5 darbe arama/CSV, C01 ara checkpoint,10 yeni test ve96/96 host PASS. Parent 3058bcd6f5f3df7118c9a05141d7782e1e3fad90. Fiziksel kabul yok; P03 açık kanıtlar korunur. Actions/Library yok.
@@ -204,3 +207,5 @@ Git blob SHA-1 ve byte sayısı; tüm dosyalar orijinal yerinde, içerikleri de�
 | [68_LA08_R23_C01_STATS.md](docs/engineering/68_LA08_R23_C01_STATS.md) | `532cbac4ebe4e0a313302877a1a75b3843a14132` | 1801 |
 | [69_LA08_R23_PULSE_STATISTICS.md](docs/engineering/69_LA08_R23_PULSE_STATISTICS.md) | `3144b9937f3a8325856c19d7238fa8ae3e62ad44` | 5378 |
 | [70_LA08_R24_C01_EXPORT.md](docs/engineering/70_LA08_R24_C01_EXPORT.md) | `f425fb5f4c1aabefcadb2de0be06559f88811501` | 2065 |
+| [71_LA08_R24_FULL_EXPORT.md](docs/engineering/71_LA08_R24_FULL_EXPORT.md) | `5524e2759fd5d0302bf6f5cd2a81f8bc571c3623` | 5709 |
+| [72_LA08_R25_C01_PAGES.md](docs/engineering/72_LA08_R25_C01_PAGES.md) | `aaaa88a22f994a9e9d10d0092adfb5e8f57a37a6` | 1717 |

@@ -229,3 +229,8 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [C01 export core checkpoint](engineering/70_LA08_R24_C01_EXPORT.md)
 - [R24 feature evidence and devir](engineering/71_LA08_R24_FULL_EXPORT.md)
 - [Full CSV export](../host/pulse_export.py), [core tests](../host/test_pulse_export.py), [GUI tests](../host/test_pulse_export_gui.py)
+
+## LA08-R25 verified result pagination
+- [C01 pages core checkpoint](engineering/72_LA08_R25_C01_PAGES.md)
+- [R25 feature evidence and devir](engineering/73_LA08_R25_RESULT_PAGES.md)
+- [Page core](../host/pulse_pages.py), [core tests](../host/test_pulse_pages.py), [GUI tests](../host/test_pulse_pages_gui.py)

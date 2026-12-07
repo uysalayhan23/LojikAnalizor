@@ -6,6 +6,7 @@ import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 from pulse_search import search, export_csv, export_summary_csv, ScanCancelled, BIN_LABELS
 from pulse_export import export_all
+from pulse_pages import page_count, result_page
 
 
 class PulsePanel:
@@ -13,6 +14,8 @@ class PulsePanel:
         self.win, self.wb, self.index = win, workbench, workbench.index
         self.t = workbench.t
         self.result = None
+        self.visible_hits = []
+        self.result_page_no = 1
         self.stop = threading.Event()
         self.results = queue.Queue()
         self.job = None
@@ -53,6 +56,16 @@ class PulsePanel:
         self.hist.pack(fill='both',expand=True,padx=4,pady=4)
         self.hist.bind('<Configure>',lambda e:self.draw_histogram())
         self.stats.bind('<<TreeviewSelect>>',lambda e:self.draw_histogram())
+        pager=ttk.Frame(frame);pager.pack(fill='x',pady=4)
+        self.page_text=tk.StringVar(win,'1')
+        self.page_info=ttk.Label(pager,text='1 / 1')
+        self.prev_page=ttk.Button(pager,text=self.t('Önceki','Previous'),command=lambda:self.open_result_page(self.result_page_no-1),state='disabled');self.prev_page.pack(side='left')
+        self.next_page=ttk.Button(pager,text=self.t('Sonraki','Next'),command=lambda:self.open_result_page(self.result_page_no+1),state='disabled');self.next_page.pack(side='left')
+        ttk.Label(pager,text=self.t('Sonuç sayfası','Result page')).pack(side='left',padx=4)
+        self.page_entry=ttk.Entry(pager,textvariable=self.page_text,width=8,state='disabled');self.page_entry.pack(side='left')
+        self.jump_page=ttk.Button(pager,text=self.t('Git','Go'),command=self.jump_result_page,state='disabled');self.jump_page.pack(side='left',padx=4)
+        self.page_entry.bind('<Return>',lambda e:self.jump_result_page())
+        self.page_info.pack(side='left',padx=8)
         columns=('ch','level','first','last','start','end','duration')
         self.table=ttk.Treeview(frame,columns=columns,show='headings',selectmode='browse')
         for key,label in zip(columns,('CH',self.t('Seviye','Level'),self.t('İlk sayfa','First page'),self.t('Son sayfa','Last page'),self.t('Başlangıç tick','Start tick'),self.t('Bitiş tick','End tick'),'µs')):
@@ -62,11 +75,11 @@ class PulsePanel:
         actions=ttk.Frame(win,padding=8);actions.pack(fill='x')
         self.go=ttk.Button(actions,text=self.t('Başlangıca git','Go to start'),command=self.navigate,state='disabled');self.go.pack(side='left')
         self.end=ttk.Button(actions,text=self.t('Bitişe git','Go to end'),command=lambda:self.navigate(True),state='disabled');self.end.pack(side='left')
-        self.save=ttk.Button(actions,text=self.t('CSV kaydet','Save CSV'),command=self.export,state='disabled');self.save.pack(side='left')
+        self.save=ttk.Button(actions,text=self.t('İlk 1000 CSV','First 1000 CSV'),command=self.export,state='disabled');self.save.pack(side='left')
         self.save_summary=ttk.Button(actions,text=self.t('Özet CSV','Summary CSV'),command=lambda:self.export(True),state='disabled');self.save_summary.pack(side='left')
         self.save_all=ttk.Button(actions,text=self.t('Tüm eşleşmeler CSV','All matches CSV'),command=self.export_full,state='disabled');self.save_all.pack(side='left')
         self.table.bind('<Double-1>',lambda e:self.navigate())
-        self.info.configure(text=self.t('Yalnız iki kenarı gözlenen darbeler. İlk 1000 eşleşme gösterilir; tüm eşleşmeler sayılır. LA02 blokları ayrı, süre nominaldir.','Only pulses with both observed edges. First 1000 matches shown; all counted. LA02 blocks stay separate, timing is nominal.'))
+        self.info.configure(text=self.t('Yalnız iki kenarı gözlenen darbeler. Her sayfada en çok 1000 eşleşme; tüm eşleşmeler sayılır. LA02 blokları ayrı, süre nominaldir.','Only pulses with both observed edges. Up to 1000 matches per page; all counted. LA02 blocks stay separate, timing is nominal.'))
         win.protocol('WM_DELETE_WINDOW',self.close)
         self.timer=win.after(100,self.poll)
 
@@ -78,9 +91,10 @@ class PulsePanel:
         except ValueError as exc:
             messagebox.showerror('LA22',str(exc),parent=self.win);return
         self.stop.clear();self.result=None
+        self.show_result_page(1,[])
         self.table.delete(*self.table.get_children())
         self.stats.delete(*self.stats.get_children());self.hist.delete('all')
-        for b in (self.run,self.go,self.end,self.save,self.save_summary,self.save_all):b.configure(state='disabled')
+        for b in (self.run,self.go,self.end,self.save,self.save_summary,self.save_all,self.prev_page,self.next_page,self.jump_page,self.page_entry):b.configure(state='disabled')
         self.info.configure(text=self.t('Kayıt taranıyor…','Scanning recording…'))
         # Collect discarded Tk windows on their owning thread before starting IO.
         gc.collect()
@@ -95,25 +109,26 @@ class PulsePanel:
         try:status,value=self.results.get_nowait()
         except queue.Empty:pass
         else:
-            if status=='export_progress':
+            if status in ('export_progress','page_progress'):
                 # At most 101 progress messages per job; show latest available.
-                while status=='export_progress':
+                while status in ('export_progress','page_progress'):
                     done,total,count=value
-                    self.info.configure(text=f"{self.t('Tam CSV: sayfa','Full CSV: page')} {done}/{total} | {count} | "+self.t('Doğrulama ve yayın bekleniyor','Awaiting verification and publication'))
+                    label=self.t('Tam CSV: sayfa','Full CSV: page') if status=='export_progress' else self.t('Sonuç doğrulama: kayıt sayfası','Verifying results: recording page')
+                    self.info.configure(text=f"{label} {done}/{total} | {count} | "+self.t('Doğrulama bekleniyor','Awaiting verification'))
                     try:status,value=self.results.get_nowait()
                     except queue.Empty:
                         self.timer=self.win.after(100,self.poll);return
             self.job.join();self.job=None;self.run.configure(state='normal')
             if status=='ok':
                 self.result=value
-                for j,(ch,s,p,q,a,b,d) in enumerate(value['hits']):self.table.insert('', 'end',iid=str(j),values=(ch,s,p+1,q+1,a,b,d))
+                self.show_result_page(1,value['hits'])
                 note=f"{value['version']} | {self.t('Eşleşme','Matches')}: {value['matches']} | {self.t('Gösterilen','Shown')}: {len(value['hits'])} | {self.t('Sayfa','Pages')}: {value['pages']}"
                 if value['version']=='LA02':note+=' | BLOCK GAP'
                 elif value['terminal'] is None:note+=' | INCOMPLETE'
                 else:note+=' | terminal='+str(value['terminal'])
                 if value['observed_terminal']==5:note+=' | LOST'
                 if value['error']:note+=' | '+self.t('Hatalı kayıt: doğrulanmış önek','Invalid record: validated prefix')
-                if value['truncated']:note+=' | '+self.t('İlk 1000 sonuç','First 1000 results')
+                if value['truncated']:note+=' | '+self.t('Tüm sonuçlar sayfalanabilir','All matches can be paged')
                 note+=f" | {self.t('Nominal','Nominal')} {value['period_us']} µs | SHA256 {value['source_sha256'][:12]}…"
                 self.info.configure(text=note);self.save.configure(state='normal');self.save_summary.configure(state='normal');self.save_all.configure(state='normal')
                 for j,g in enumerate(value['statistics']):
@@ -127,12 +142,69 @@ class PulsePanel:
             else:
                 if self.result is not None:
                     for b in (self.save,self.save_summary,self.save_all):b.configure(state='normal')
-                    if self.result['hits']:
+                    if self.visible_hits:
                         self.go.configure(state='normal');self.end.configure(state='normal')
-                if status=='export_ok':
+                if status=='page_ok':
+                    page,rows=value;self.show_result_page(page,rows)
+                    self.info.configure(text=self.t('Son arama doğrulandı','Last search verified')+' | '+self.result['source_sha256'][:12]+'…')
+                elif status=='export_ok':
                     self.info.configure(text=f"{self.t('Tam CSV kaydedildi','Full CSV saved')}: {value} | SHA256 {self.result['source_sha256'][:12]}…")
-                else:self.info.configure(text=self.t('İptal edildi','Cancelled') if status=='cancel' else value)
+                else:
+                    self.page_text.set(str(self.result_page_no))
+                    self.info.configure(text=self.t('İptal edildi','Cancelled') if status=='cancel' else value)
+        self.refresh_pager()
         self.timer=self.win.after(100,self.poll)
+
+    def show_result_page(self,page,rows):
+        self.result_page_no=page;self.visible_hits=rows
+        self.page_text.set(str(page))
+        self.table.delete(*self.table.get_children())
+        for j,(ch,s,p,q,a,b,d) in enumerate(rows):self.table.insert('', 'end',iid=str(j),values=(ch,s,p+1,q+1,a,b,d))
+        self.refresh_pager()
+
+    def refresh_pager(self):
+        pages=page_count(self.result) if self.result is not None else 1
+        ready=self.result is not None and self.job is None
+        total=self.result['matches'] if self.result is not None else 0
+        first=(self.result_page_no-1)*self.result['limit']+1 if self.visible_hits else 0
+        last=first+len(self.visible_hits)-1 if self.visible_hits else 0
+        warning=''
+        if self.result is not None:
+            if self.result['version']=='LA02':warning+=' | BLOCK GAP'
+            elif self.result['terminal'] is None:warning+=' | INCOMPLETE'
+            if self.result['observed_terminal']==5:warning+=' | LOST'
+            if self.result['error']:warning+=' | '+self.t('Doğrulanmış önek','Validated prefix')
+        self.page_info.configure(text=f'{self.result_page_no} / {pages} | {first}–{last} / {total}'+warning)
+        for button,enabled in ((self.prev_page,ready and self.result_page_no>1),(self.next_page,ready and self.result_page_no<pages),(self.jump_page,ready),(self.page_entry,ready)):
+            button.configure(state='normal' if enabled else 'disabled')
+
+    def jump_result_page(self):
+        if self.job is not None or self.result is None:return
+        try:page=int(self.page_text.get())
+        except ValueError:page=0
+        self.open_result_page(page)
+
+    def open_result_page(self,page):
+        if self.job is not None or self.result is None:return
+        if not 1<=page<=page_count(self.result):
+            self.info.configure(text=self.t('Geçersiz sonuç sayfası','Invalid result page'));self.page_text.set(str(self.result_page_no));return
+        self.stop.clear()
+        for b in (self.run,self.go,self.end,self.save,self.save_summary,self.save_all,self.prev_page,self.next_page,self.jump_page,self.page_entry):b.configure(state='disabled')
+        self.info.configure(text=self.t('Son arama kaynağı doğrulanıyor…','Verifying last search source…'))
+        gc.collect()
+        results,cancelled=self.results,self.stop.is_set
+        index,snapshot=self.index,self.result
+        def worker():
+            last=-1
+            def progress(done,total,count):
+                nonlocal last
+                percent=100*done//max(1,total)
+                if percent!=last:
+                    last=percent;results.put(('page_progress',(done,total,count)))
+            try:results.put(('page_ok',(page,result_page(index,snapshot,page,cancelled,progress))))
+            except ScanCancelled:results.put(('cancel',None))
+            except Exception as exc:results.put(('error',str(exc)))
+        self.job=threading.Thread(target=worker,daemon=True);self.job.start()
 
     def draw_histogram(self):
         c=self.hist;c.delete('all')
@@ -150,8 +222,8 @@ class PulsePanel:
 
     def navigate(self, end=False):
         selection=self.table.selection()
-        if not self.result or not selection:return
-        ch,_,first,last,a,b,_=self.result['hits'][int(selection[0])]
+        if self.job is not None or not self.result or not selection:return
+        ch,_,first,last,a,b,_=self.visible_hits[int(selection[0])]
         page=last if end else first
         if self.wb.index is not self.index:return
         try:self.wb.page_no=page;self.wb.load_page()
@@ -174,7 +246,7 @@ class PulsePanel:
         path=filedialog.asksaveasfilename(parent=self.win,defaultextension='.csv',filetypes=[('CSV','*.csv')])
         if not path:return
         self.stop.clear()
-        for b in (self.run,self.go,self.end,self.save,self.save_summary,self.save_all):b.configure(state='disabled')
+        for b in (self.run,self.go,self.end,self.save,self.save_summary,self.save_all,self.prev_page,self.next_page,self.jump_page,self.page_entry):b.configure(state='disabled')
         self.info.configure(text=self.t('Son arama filtreleriyle tam CSV hazırlanıyor…','Preparing full CSV from last search filters…'))
         gc.collect()
         results,cancelled=self.results,self.stop.is_set
