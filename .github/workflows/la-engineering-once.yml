@@ -1,0 +1,38 @@
+name: LA engineering qualification
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/la-engineering-once.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: la-engineering-qualification
+  cancel-in-progress: false
+jobs:
+  engineering:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install base tools
+        continue-on-error: true
+        run: bash tools/install_engineering_linux.sh base
+      - name: Install AVR toolchain
+        continue-on-error: true
+        run: bash tools/install_engineering_linux.sh avr
+      - name: Install KiCad
+        continue-on-error: true
+        run: bash tools/install_engineering_linux.sh cad
+      - name: Execute and capture independent checks
+        run: bash tools/cloud_engineering.sh "$RUNNER_TEMP/la-engineering"
+      - name: Upload evidence even on failures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: la-engineering-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/la-engineering/
+          if-no-files-found: error
+          retention-days: 14

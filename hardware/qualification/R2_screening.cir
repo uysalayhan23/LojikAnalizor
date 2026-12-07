@@ -1,0 +1,18 @@
+* LA08 cloud: R2 single-channel DC screening; illustrative generic models only.
+* Not a vendor model, qualification, SOA, or protection guarantee.
+Vin in 0 3.3
+Dseries in rect DS
+Dled rect ledk DLED
+Dreverse ledk rect DREV
+Rb rect base 10k
+Qpass ledk base sense QPASS
+Qfeedback base sense 0 QFEED
+Rs sense 0 100
+.model DS D(IS=1u N=1.1 RS=0.5 BV=40 IBV=1m)
+.model DLED D(IS=1e-20 N=1.6 RS=5)
+.model DREV D(IS=2n N=1.8 RS=0.5 BV=100 IBV=1u)
+.model QPASS NPN(IS=1e-14 BF=100 VAF=70 BR=5)
+.model QFEED NPN(IS=1e-14 BF=100 VAF=70 BR=5)
+.dc Vin 3.3 28.8 0.1
+.print dc v(sense) v(ledk,sense) i(Vin)
+.end
