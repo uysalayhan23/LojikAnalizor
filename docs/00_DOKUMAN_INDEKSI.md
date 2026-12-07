@@ -181,3 +181,7 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [R16 devir and compact evidence](engineering/57_LA08_R16_WINDOW_RAW_GUARD.md)
 - [R16 actual source integration and model](../hardware/R2DTR16/window_guard.py)
 - [R16 local tests](../hardware/R2DTR16/test_window_guard.py)
+
+## LA08-R17 Ioff UART buffer experiment
+- [R17 devir and evidence](engineering/58_LA08_R17_IOFF_BUFFER.md)
+- [R17 integrated candidate and tests](../hardware/R2DTR17/buffer_guard.py)
