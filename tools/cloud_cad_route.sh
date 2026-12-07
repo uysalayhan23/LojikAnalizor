@@ -21,6 +21,7 @@ run() {
 run kicad_version kicad-cli version
 run placement /usr/bin/python3 tools/pcb_r2_placement.py hardware/R2/kicad "$out/pcb"
 run routing /usr/bin/python3 tools/pcb_r2_route.py "$out/pcb/R2-placement-only.kicad_pcb" "$out/pcb"
+run routing_serialized_audit /usr/bin/python3 tools/verify_r2_routing.py "$out/pcb/R2-placement-only.kicad_pcb" "$out/pcb/R2-routed-subset-DRAFT.kicad_pcb"
 run drc_routed_subset kicad-cli pcb drc --severity-all --exit-code-violations --output "$out/pcb/R2-routed-subset.drc.txt" "$out/pcb/R2-routed-subset-DRAFT.kicad_pcb"
 printf 'full_board_drc\tNA\tBLOCKED_16_COMPONENTS_MISSING\n' >> "$out/status.tsv"
 printf 'physical_acceptance\tNA\tNOT_EXECUTED\n' >> "$out/status.tsv"
