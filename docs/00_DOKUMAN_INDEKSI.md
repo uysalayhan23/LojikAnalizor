@@ -269,3 +269,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [C01 checkpoint](engineering/86_LA08_R32_C01_RESPONSE.md)
 - [R32 evidence and devir](engineering/87_LA08_R32_RESPONSE_TIMING.md)
 - [Response core](../host/response_core.py), [panel](../host/response_gui.py), [core tests](../host/test_response_core.py), [GUI tests](../host/test_response_gui.py)
+
+- [88 — LA08-R33-C01 sinyal sırası çekirdeği (PARTIAL)](engineering/88_LA08_R33_C01_SIGNAL_ORDER.md)
