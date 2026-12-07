@@ -7,16 +7,22 @@ from decoder_gui import DecoderPanel
 class ProtocolWorkbench(Workbench):
     def __init__(self,window,port='',language='TR'):
         super().__init__(window,port,language)
-        button=ttk.Button(window,text=self.t('Protokol çözümleme','Protocol decode'),command=self.decode_page)
-        button.pack(fill='x');self.controls.append(button)
+        selection=ttk.Frame(window);selection.pack(fill='x')
+        self.decode_pages=tk.StringVar(window,value='1')
+        ttk.Label(selection,text=self.t('Çözümleme sayfası (1–32)','Decode pages (1–32)')).pack(side='left')
+        self.page_count=ttk.Combobox(selection,textvariable=self.decode_pages,values=tuple(range(1,33)),width=4,state='readonly')
+        self.page_count.pack(side='left')
+        button=ttk.Button(selection,text=self.t('Protokol çözümleme','Protocol decode'),command=self.decode_page)
+        button.pack(side='left',fill='x',expand=True);self.controls.append(button)
     def decode_page(self):
         if self.worker or not self.segments or not self.index:return
         try:
-            segments=self.index.page(self.page_no)
+            pages=int(self.decode_pages.get())
+            segments=self.index.window(self.page_no,pages)
         except (ValueError,OSError,KeyError,TypeError) as exc:
             messagebox.showerror('LA05',str(exc),parent=self.window);return
         win=tk.Toplevel(self.window);win.transient(self.window)
-        DecoderPanel(win,segments,'TR' if self.tr else 'EN',self.status.cget('text'))
+        DecoderPanel(win,segments,'TR' if self.tr else 'EN',self.status.cget('text')+f' | pages {self.page_no+1}–{self.page_no+pages}')
         # Restore the existing modal grab after the child closes.
         win.grab_set();self.window.wait_window(win);self.window.grab_set()
 

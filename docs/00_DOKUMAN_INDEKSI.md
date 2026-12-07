@@ -97,3 +97,7 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [Tek komut regresyon](../tools/regression_la08.py)
 - [Risk modeli](../hardware/qualification/risk_screen.py)
 - [Yeni kabul testleri](../host/test_la08_integration.py)
+
+## LA08-R2
+- [TR/EN çok sayfalı çözümleme](software/20_LA08R2_KULLANIM_TR_EN.md)
+- [Test ve devir](engineering/31_LA08R2_TEST_DEVIR.md)

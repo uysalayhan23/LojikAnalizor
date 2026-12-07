@@ -25,7 +25,7 @@ def main():
     host=[py,'-m','unittest','discover','-v']
     if sys.platform.startswith('linux') and (shutil.which('xvfb-run') or not os.environ.get('DISPLAY')):
         host=['xvfb-run','-a']+host
-    results=[run('host',host,ROOT/'host',require=host[0] if host[0]=='xvfb-run' else None,marker='Ran 69 tests'),
+    results=[run('host',host,ROOT/'host',require=host[0] if host[0]=='xvfb-run' else None,marker='Ran 76 tests'),
              run('R1',['node','audit.mjs'],ROOT/'hardware/R1',require='node'),
              run('R2',[py,'-m','unittest','-v'],ROOT/'hardware/R2',marker='Ran 4 tests'),
              run('risk',[py,'-m','unittest','-v'],ROOT/'hardware/qualification',marker='Ran 4 tests')]

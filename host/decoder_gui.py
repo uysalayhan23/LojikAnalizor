@@ -1,4 +1,4 @@
-"""LA05 offline decoder panel; operates on one verified LA04 page at a time."""
+"""LA05 offline decoder panel; operates on one contiguous observed window."""
 import json
 import tkinter as tk
 from tkinter import ttk
@@ -23,7 +23,7 @@ class DecoderPanel:
         ttk.Combobox(bar,textvariable=self.order,values=('MSB','LSB'),width=5,state='readonly').grid(row=2,column=4)
         ttk.Checkbutton(bar,text='MISO',variable=self.duplex).grid(row=2,column=5)
         ttk.Button(bar,text=self.t('Çözümle','Decode'),command=self.decode).grid(row=2,column=6,columnspan=2)
-        ttk.Label(window,text=self.t('Deneysel: UART ≤600 baud; SPI/I²C ≤200 Hz. Yalnız mevcut sayfa. Fiziksel doğrulama yok.','Experimental: UART ≤600 baud; SPI/I²C ≤200 Hz. Current page only. Hardware unverified.'),wraplength=760).pack(fill='x')
+        ttk.Label(window,text=self.t('Deneysel: UART ≤600 baud; SPI/I²C ≤200 Hz. Yalnız seçilen kesintisiz gözlem aralığı. Fiziksel doğrulama yok.','Experimental: UART ≤600 baud; SPI/I²C ≤200 Hz. Selected contiguous observed window only. Hardware unverified.'),wraplength=760).pack(fill='x')
         ttk.Label(window,text=provenance,wraplength=760).pack(fill='x')
         self.output=tk.Text(window,width=100,height=22,wrap='word',state='disabled');self.output.pack(fill='both',expand=True)
     def t(self,tr,en):return tr if self.tr else en

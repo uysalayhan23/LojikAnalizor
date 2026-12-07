@@ -4,6 +4,17 @@ import os
 from event_core import Event,Validator,BASE,CHANGE,HEART,LOST,MAX_TICK
 from sequence_core import SequenceValidator
 
+def strict_json(raw):
+    def unique(pairs):
+        result={}
+        for key,value in pairs:
+            if key in result:raise ValueError("Duplicate JSON key: "+key)
+            result[key]=value
+        return result
+    def bad_constant(value):
+        raise ValueError("Non-finite JSON constant: "+value)
+    return json.loads(raw,object_pairs_hook=unique,parse_constant=bad_constant)
+
 class SessionIndex:
     PAGE=128
     def __init__(self,path):
@@ -11,12 +22,12 @@ class SessionIndex:
         self.error=None;self.observed_terminal=None
         with open(path,"rb") as f:
             self.signature=self._signature(f)
-            header=json.loads(f.readline())
+            header=strict_json(f.readline())
             if not isinstance(header,dict):raise ValueError("Invalid session header")
             self.version=header.get("version")
             if header.get("type")!="session" or self.version not in ("LA02","LA03","LA04"):
                 raise ValueError("Unknown session")
-            if self.version!="LA02" and header.get("period_us")!=100:
+            if self.version!="LA02" and (type(header.get("period_us")) is not int or header["period_us"]!=100):
                 raise ValueError("Wrong period")
             v=SequenceValidator() if self.version=="LA04" else Validator()
             previous=None
@@ -24,7 +35,7 @@ class SessionIndex:
                 offset=f.tell();raw=f.readline()
                 if not raw:break
                 try:
-                    row=json.loads(raw)
+                    row=strict_json(raw)
                     if self.version=="LA02":
                         self.block(row)
                         self.offsets.append((offset,None));self.count+=1
@@ -52,10 +63,12 @@ class SessionIndex:
         e=Event(row["kind"],row["device_tick"],row["state"])
         if any(type(x) is not int for x in (e.kind,e.tick,e.state)) or not 1<=e.kind<=7 or not 0<=e.tick<=MAX_TICK or not 0<=e.state<=255:
             raise ValueError("Invalid event fields")
+        if "nominal_time_us" in row and (type(row["nominal_time_us"]) is not int or row["nominal_time_us"]!=e.tick*100):
+            raise ValueError("Inconsistent nominal time")
         return e
     @staticmethod
     def block(row):
-        if not isinstance(row,dict) or row.get("type")!="frame" or row.get("nominal_period_us")!=100:
+        if not isinstance(row,dict) or row.get("type")!="frame" or (type(row.get("nominal_period_us")) is not int or row["nominal_period_us"]!=100):
             raise ValueError("Invalid LA02 block")
         data=bytes.fromhex(row["samples_hex"])
         if len(data)!=1024:raise ValueError("Invalid block size")
@@ -68,7 +81,7 @@ class SessionIndex:
                 raise ValueError("Recording changed after indexing")
             f.seek(offset)
             if self.version=="LA02":
-                result=[(i,i+1,s) for i,s in enumerate(self.block(json.loads(f.readline())))]
+                result=[(i,i+1,s) for i,s in enumerate(self.block(strict_json(f.readline())))]
                 if self._signature(f)!=self.signature:raise ValueError("Recording changed during page read")
                 return result
             result=[]
@@ -76,9 +89,22 @@ class SessionIndex:
             while len(result)<remaining:
                 raw=f.readline()
                 if not raw:raise ValueError("Recording changed after indexing")
-                e=self.event(json.loads(raw))
+                e=self.event(strict_json(raw))
                 if previous.kind in (BASE,CHANGE,HEART) and previous.tick<e.tick and e.kind!=LOST:
                     result.append((previous.tick,e.tick,previous.state))
                 previous=e
             if self._signature(f)!=self.signature:raise ValueError("Recording changed during page read")
             return result
+    def window(self,start,pages=1):
+        """Bounded contiguous verified prefix; LA02 blocks never joined."""
+        if type(start) is not int or type(pages) is not int or not 1<=pages<=32 or not 0<=start<=len(self.offsets)-pages:
+            raise ValueError("Invalid page window (1..32 pages)")
+        if self.version=="LA02" and pages!=1:
+            raise ValueError("LA02 blocks are discontinuous")
+        result=[]
+        for index in range(start,start+pages):
+            chunk=self.page(index)
+            if result and (not chunk or result[-1][1]!=chunk[0][0]):
+                raise ValueError("Gap between pages")
+            result.extend(chunk)
+        return result
