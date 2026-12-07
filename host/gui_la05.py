@@ -7,6 +7,7 @@ from pulse_panel import PulsePanel
 from decoder_scan_gui import DecoderScanPanel
 from uart_scan_gui import UARTScanPanel
 from response_gui import ResponsePanel
+from signal_order_gui import open_signal_order
 
 class ProtocolWorkbench(Workbench):
     def __init__(self,window,port='',language='TR'):
@@ -14,6 +15,8 @@ class ProtocolWorkbench(Workbench):
         diagnostics=ttk.Frame(window);diagnostics.pack(fill='x')
         response=ttk.Button(diagnostics,text=self.t('Kanal tepki süresi','Channel response timing'),command=self.response_scan)
         response.pack(side='left',padx=4);self.controls.append(response)
+        sequence=ttk.Button(diagnostics,text=self.t('Çok adımlı sinyal sırası','Multi-step signal order'),command=lambda:open_signal_order(self))
+        sequence.pack(side='left',padx=4);self.controls.append(sequence)
         selection=ttk.Frame(window);selection.pack(fill='x')
         self.decode_pages=tk.StringVar(window,value='1')
         ttk.Label(selection,text=self.t('Çözümleme sayfası (1–32)','Decode pages (1–32)')).pack(side='left')
