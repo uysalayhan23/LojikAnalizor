@@ -143,3 +143,8 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [R9 simulation matrix](engineering/48_LA08_R9_SIMULATION.md)
 - [Actual Run 9 results and source repair](engineering/49_LA08_CLOUD_RUN9.md)
 - [Independent DC solver](../hardware/R2DTR/dc_independent.py)
+
+## LA08-R10 split-bias, UART and final authorized cloud evidence
+- [R10 alternative design](engineering/50_LA08_R10_SPLIT_BIAS.md)
+- [Actual Run10 engineering results and limits](engineering/51_LA08_CLOUD_RUN10.md)
+- [Independent downloaded raw result audit](../tools/audit_run10.py)
