@@ -1,5 +1,5 @@
 # Lojik Analizör — Kalıcı proje manifestosu
-Sürüm M1.11 · 2026-12-07 · Sahibi: proje sahibi Ayhan Uysal
+Sürüm M1.12 · 2026-12-07 · Sahibi: proje sahibi Ayhan Uysal
 Durum: R21 nicel saha DC ve örneklenmiş waveform değerlendirme; G1 BLOCKED, G2 açık, R22 sırada. Fiziksel üretim kabulü YOK.
 Bu dosya proje için tek ana kılavuzdur; AGENTS.md başlangıç protokolünü uygular. Geçmiş mühendislik belgeleri silinmez, bu özet onların yerine geçmez.
 
@@ -74,6 +74,8 @@ PARTIAL: R21 özgün hesap raporu gerçek yerel baytlarından kurtarıldı, 2798
 
 P02: 50/50 erişilebilir tarihsel commit, sıfır kayıp eski path. R21 bağımsız uzak byte SHA256 doğrulaması tamamlandı. R16–R20 özgün beş hesap raporu 17977 bayt, [kayıpsız gzip](docs/artifacts/LA08_R16_R20_ORIGINAL.json.gz) 3491 bayt, lokal geri açma 5/5 byte eşit; [P02 devir](docs/engineering/64_LA08_PRESERVATION_RESTART.md). Run10 özgün ZIP tekrar doğrulandı ancak kalıcı ikili arşiv aktarımı açık; 10 Actions artefaktı 2026-12-21 sona erer. R10–R14 birleşik ZIP PERSISTENCE_OPEN. G0 PARTIAL. Sıfırdan başlama yok, R21 tabanından devam; P03 sınırlı kanıt kurtarma, sonra R22 somut ürün geliştirme. Fiziksel kapılar değişmez.
 
+P03: 24 özgün ZIP gerçek byte kontrolü,22 benzersiz; toplam1115 CRC/1091 manifest,tekil1019/997 PASS; 919 önceki geçici sayı düzeltildi. [Arşiv kimlikleri](docs/artifacts/P03_ARCHIVES.tsv). Run10 özgün 26 seçili araç/solver raporu 47628 bayt, [7046 bayt kayıpsız gzip](docs/artifacts/LA08_RUN10_SELECTED_ORIGINAL.json.gz),lokal26/26 exact, blob741291c39f1e233bc759f4f087b33fbaf28d4064. R21 ve R16–R20 uzak SHA256 PASS. [P03 devir](docs/engineering/65_LA08_ARCHIVE_RECOVERY.md). Tam Run10 ZIP ve R10–R14 özgün birleşik paketler PERSISTENCE_OPEN; 21 Aralık 2026 süresi öncelikli. R22 ürün geliştirmesi R21 tabanından; aynı denetimleri tekrarlama. G0 PARTIAL,G1 BLOCKED,G2 OPEN,G5 bağımsız yazılım geliştirme mümkün.
+
 ## 5. Ana yol haritası (kapı temelli; takvim veya garanti değil)
 | Kapı | Hedef ve çıkış ölçütü | Durum |
 |---|---|---|
@@ -97,6 +99,7 @@ Kapanış: yeni numaralı engineering devir belgesi, doküman indeksi, bu manife
 Bu komut, tarihsel uzun promptların yerine giriş noktasıdır; canlı kayıt okunmadan kendi başına bütün geçmişi temsil etmez.
 
 ## 8. Değişiklik kaydı
+M1.12 2026-12-07: P03 arşiv kimlikleri ve Run10 seçili gerçek rapor kurtarması, P02 uzak binary SHA256 PASS; Parent e18702e04af3ebf157097364a3ccc7a755962e2a. G0 PARTIAL. Actions/Library yok.
 M1.11 2026-12-07: P02 özgün R16–R20 raporları ve R21 uzak byte doğrulaması; 50 commit tam path denetimi. Parent 595e5e179fc5ef83dcd22eaeacf7346e3da7ae74. G0 PARTIAL, eksik ZIP açık. Actions/Library yok.
 M1.10 2026-12-07: P01 özgün R21 rapor kurtarma checkpoint; tam denetim henüz PARTIAL. Parent 5dde2127ef4172c5739a55621d73c21eab3c2a8b. Actions/Library yok.
 M1.9 2026-12-07: Kullanıcı talimatıyla Kalıcı Kazanım Koruma Protokolü V1.0 (4B) ve AGENTS başlangıç kuralı bağlayıcı. R21 canlı teknik commit 95ca8dbce4c12850d562503ce41f3e4d7e958fd1, tree 22852f627b4cb15fe8257679b7c54d2dcc92585c, 262 blob; önceki 258 blob birebir,2 yeni2 değişen0 silme. R21 teknik kaynak ve devir uzak mevcut; eski R14 ZIP PERSISTENCE_OPEN. Bu güncelleme yalnız kural dokümanları, teknik değişiklik/test/Actions/Library yok.
@@ -177,3 +180,4 @@ Git blob SHA-1 ve byte sayısı; tüm dosyalar orijinal yerinde, içerikleri de�
 | [61_LA08_R20_FAULT_REVERSE_BBM.md](docs/engineering/61_LA08_R20_FAULT_REVERSE_BBM.md) | `7a6010257ad35d192cdfc2626af33cf15f4ec6be` | 7593 |
 | [62_LA08_R21_QUANTITATIVE_WAVEFORM.md](docs/engineering/62_LA08_R21_QUANTITATIVE_WAVEFORM.md) | `59751adff42a064e5eddc1cef78ca5971aee6276` | 8501 |
 | [63_LA08_PRESERVATION_AUDIT.md](docs/engineering/63_LA08_PRESERVATION_AUDIT.md) | `8582de531936a3297909b4527896edba85581cff` | 1602 |
+| [64_LA08_PRESERVATION_RESTART.md](docs/engineering/64_LA08_PRESERVATION_RESTART.md) | `93e7bc3c537b073c65c55cc0a2ce9a3f8c492273` | 4178 |

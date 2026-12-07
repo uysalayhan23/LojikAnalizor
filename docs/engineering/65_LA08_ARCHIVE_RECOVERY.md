@@ -1,0 +1,26 @@
+# P03 — Archive registry, original Run10 evidence and bounded restart
+
+Base e18702e04af3ebf157097364a3ccc7a755962e2a, tree 15ef81073bf3134c9631e67da3f3eea112289e13, parent 595e5e179fc5ef83dcd22eaeacf7346e3da7ae74; 266 blobs. P02 independently reread binary via fetch_file encoding=base64; 3491-byte compressed originals SHA256 10b03a3d6f92def44c6c2811f7ced69ce7d1e1a63c558fb15e0b951f50565d2b exact; text devir/manifest/index blobs exact. R21 gzip 4673 bytes SHA256 23722c463651fcf6644f0c798cbdffb260197a5f0f7ce38904ffd6d1ca9a2b93 independent remote exact. Six original reports R16–R21 restored locally with exact historic hashes; 45957 raw bytes,8164 gzip bytes. No new technical tests or physical evidence.
+
+## Actual archive verification
+Re-read original 24 ZIPs (23 existing Library files materialized previously, one actual Run10 Actions download), no Library write/delete. Python zipfile.testzip() returned None for every archive, every listed manifest hash checked against entry bytes using hashlib.sha256. 24/24 archive CRC passes,1115 non-directory CRC entries,1091 manifest entries. Three copies of LA08-Kanit-ve-Prototip-Paketi have identical SHA256. Counting only 22 distinct archive digests gives1019 CRC entries,997 manifest entries. Corrects previous P01 provisional919 manifest count; no additional entries invented. Registry [P03_ARCHIVES.tsv](../artifacts/P03_ARCHIVES.tsv) records actual size/hash/CRC count/manifest count and observed existing retrieval reference. Run1–9 hashes equal live Actions archive digest metadata. No recursive traversal of every nested archive in this recheck; those ZIP entries are verified as bytes by outer CRC/manifest. Registry does not certify all historical undocumented files; 50 reachable Git trees in P01 already path/mode/blob compared, no missing paths. Older changed sources remain in Git history; no repeat upload.
+
+## Real Run10 evidence recovered
+Actual ZIP 5200250 bytes b1d74eff2a343d400b1f42ac32e8b3c5e7fe346c570d10a48d4b3c8824441d0e, artifact16050300943, source f912f90a637a829c7f8bf31e897fbe79c3eed37d, expires2026-12-21T10:16:21Z. Source-head file and 338 manifest entries verified. Extracted the original 26 selected UTF-8 tool reports, source pin, versions, real ERC and DRC files, strict/net audits, actual R9/R10 test logs and two original SPICE matrix JSON reports with their execution logs. 47628 original bytes; one gzip JSON mapping original relative paths to exact text, 7046 bytes SHA256 4e1a042757ed5d70e2851c2389b6a55892f8bb54b54970db461c0a9f314cc35d, Git blob741291c39f1e233bc759f4f087b33fbaf28d4064. Verified local decompression and every selected file byte equality,26/26. Stored as binary gzip, not base64 text. Read actual reports: R2DTR ERC4 errors,R2DTR10 ERC4,R3TR ERC20, total28 power_pin_not_driven; historical older22 remain separately OPEN. Mount DRC0 violations,0 unconnected,0 footprint errors applies ONLY original R6 mount draft board SHA256 cf001ae9d16a8241bbda2ca6eeef574a10b4c5ead7ff33e234d540a49548dbb5. Actual R10 tests7/7, generic SPICE54+30=84 cases,51894+28830=80724 points, production_release false. These are recovered old tool results, not new executions. Selected report package is not a replacement for full ZIP; raw SPICE sweeps, generated CAD/PDF, other raw entries and complete original ZIP still not permanently archived on main. Preserve existing Run10 artifact before expiry using permitted direct byte transfer if available; no blind rerun or giant base64-text split. Other existing Library copies remain untouched and identifiable.
+
+Restore selected reports (trusted fixed archive paths):
+```python
+import gzip,json,hashlib,pathlib
+p=pathlib.Path('docs/artifacts/LA08_RUN10_SELECTED_ORIGINAL.json.gz')
+assert hashlib.sha256(p.read_bytes()).hexdigest()=='4e1a042757ed5d70e2851c2389b6a55892f8bb54b54970db461c0a9f314cc35d'
+root=pathlib.Path('recovered-run10').resolve()
+for name,s in json.loads(gzip.decompress(p.read_bytes())).items():
+    path=(root/name).resolve()
+    assert path.is_relative_to(root)
+    path.parent.mkdir(parents=True,exist_ok=True)
+    path.write_bytes(s.encode('utf-8'))
+    print(name,hashlib.sha256(path.read_bytes()).hexdigest())
+```
+
+## Exact continuation
+R21 source/technical decisions remain intact. G0 PARTIAL because full Run10 and original R10–R14 combined ZIPs remain PERSISTENCE_OPEN, actual physical G1 blocked/G2 open. No evidence of lost tracked source; no guarantee for never-uploaded unknown work. No restart from LA01, no repeating 50-tree/24-ZIP audit on identical inputs. Continue R22 real G5 independent host user-facing feature while hardware cannot be physically accepted: inspect existing host/decoder/recording sources first; implement one actual bounded usability or recording/decoder feature, targeted regression and durable checkpoint. If a genuine new G2 vendor model or physical evidence is available, address it without speculative UART variants. Pending archive recovery tracked separately and retry only on new access method or newly located copy; prioritize before 2026-12-21. All 4A/4B rules binding, no Actions (10 used/10 remaining), no user device changes, Library writes/deletes, other projects/automations or production release. This checkpoint documents recovery; it does not modify technical sources.
