@@ -148,3 +148,7 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [R10 alternative design](engineering/50_LA08_R10_SPLIT_BIAS.md)
 - [Actual Run10 engineering results and limits](engineering/51_LA08_CLOUD_RUN10.md)
 - [Independent downloaded raw result audit](../tools/audit_run10.py)
+
+## LA08-R11 calibrated UART window
+- [R11 conditional design and evidence](engineering/52_LA08_R11_CALIBRATED_WINDOW.md)
+- [Calibrated window model](../hardware/R2DTR11/calibrated_window.py)
