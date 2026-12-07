@@ -1,6 +1,6 @@
 # Lojik Analizör — Kalıcı proje manifestosu
-Sürüm M1.7 · 2026-12-07 · Sahibi: proje sahibi Ayhan Uysal
-Durum: R20 saha ters diyot deney adayı, tek arıza ve BBM kayıt kapısı; G1 BLOCKED, G2 açık, R21 sırada. Fiziksel üretim kabulü YOK.
+Sürüm M1.8 · 2026-12-07 · Sahibi: proje sahibi Ayhan Uysal
+Durum: R21 nicel saha DC ve örneklenmiş waveform değerlendirme; G1 BLOCKED, G2 açık, R22 sırada. Fiziksel üretim kabulü YOK.
 Bu dosya proje için tek ana kılavuzdur; AGENTS.md başlangıç protokolünü uygular. Geçmiş mühendislik belgeleri silinmez, bu özet onların yerine geçmez.
 
 ## 1. Amaç ve değişmez ürün kapsamı
@@ -36,6 +36,8 @@ Manifest oluşturulmadan önce doğrulanan teknik commit: 2c70bc3f78cdc68e7752ca
 
 - R20 G2 ayrı BAV21-TAP reverse deney adayı: DR1..8 value/foot,224ref605pin156net10domain,R19 bias/R18 logic birebir;6/6 yerel test,512 headroom corner,232 pin-specific fault FMEA,16 overlap+36 gap. BAV21 4.5V -.10V worst,1/32 negative;5V drop-in kabul yok;3.3V FAIL korunur. BBM 18/36 <4.5V,5A hypothetical overlap;gerçek anahtar/adapter kanıtı yok. Ölçüm kapısı temp belirsizliği,ON/OFF timestamp,lot,file root ve gerçek waveform byte hash/reuse;0/288 INCOMPLETE,ham waveform içerik/provenance açık. [R20 devir](docs/engineering/61_LA08_R20_FAULT_REVERSE_BBM.md), [kaynak/test](hardware/R2DTR20/fault_gate.py). G1 BLOCKED,G2 açık,R21 quantitative fault/trace semantics;Library/Actions yok.
 
+- R21 gerçek R19/R20 saha topolojisi üzerinden generic nonlinear KCL DC, 78/78 seçili uç çözüm (2 ters DR short BE model sınır dışı),5/5 yerel test. İlk geniş tarama timeout,76/78 ilk dar tarama,6 normal yeniden çözüm ile78. Max KCL9.76849e-9A,power error1.11417e-8W;nominal4.5V IF R19/R20 6.911498/6.839564mA,28.8V 7.615688/7.608092mA,forward max7.619265mA,valid-model pass max.198642W. DR short reverse BE12.429947V,avalans model yok,SOA UNKNOWN. Yeni field CSV ve BBM örnek analizi,hash/metadata ve zaman belirsizliği,0/288 gerçek INCOMPLETE. Fiziksel kabul değil,donanım/BOM değişmedi. [R21 devir](docs/engineering/62_LA08_R21_QUANTITATIVE_WAVEFORM.md), [kaynak/test](hardware/R2DTR21/quantitative.py). R22 yeni gerçek ters junction/CTR/SOA evidence veya G5 bağımsız ürün geliştirme; G1 BLOCKED,G2 OPEN,Actions/Library yok.
+
 ## 4. Kanıt arşivleri ve kalıcılık
 Aşağıdakiler tarihsel doğrulanmış teslim kayıtlarıdır, bu manifesto turunda ZIP baytları yeniden edinilmedi. GitHub ikili aktarımı tamamlanmış sayılmaz. Her tur gerçek arşivi erişilebilir kaynaktan edin, SHA256/byte/CRC/manifest doğrula, nested zinciri koru; dosya kimliği veya URL uydurma. Yeni arşiv için gerçek erişilebilir konum ve restore komutu kaydet; sohbet sandbox geçicidir. Kalıcı Library veya yetkili repo ikili saklama başarıyla doğrulanmadıkça PERSISTENCE_OPEN. Kota veya aktarım engeli varsa izinsiz silme yok, durumu açık yaz.
 | Arşiv | Bayt | SHA256 | CRC/manifest |
@@ -60,7 +62,7 @@ R14 içinde R13, R13 içinde R12, R12 içinde R11, R11 içinde R10 ve eski zinci
 |---|---|---|
 | G0 | Kaynak, kanıt zinciri, geçmiş devir, canlı bütçe, eksik artefaktların gerçek erişimi | Kısmi; teknik tree doğrulandı, ikili kalıcılık açık |
 | G1 / R15–R18 karar | R10–R14 adaylarını gerçek datasheet/MPN/stock/fit ile karşılaştır; az parçalı otomatik bağımsız fault inhibit veya denetlenen besleme mimarisi seçimine aday geliştir; missed trigger, kısa dip, startup, brownout, rail collapse, backfeed, tek arıza ve otomatik güvenli yeniden etkinleştirme negatif kontrolleri. R14 manuel servis olarak korunur | BLOCKED üretim seçimi; R18 bench karşılaştırma, yeni kanıt olmadan yeni varyant yok |
-| G2 | Sekiz kanal gerçek IF/CTR/termal/SOA/reverse/surge, tolerans ve yük, 3.3V negatif headroom, kalibrasyon ölçüm bütçesi; BBM SW9, gerçek adapter pin/VIO/ground/supply izolasyon ve harici bağlar | OPEN; R20 fault inventory/reverse candidate/BBM gate, R21 quantitative fault and waveform evidence |
+| G2 | Sekiz kanal gerçek IF/CTR/termal/SOA/reverse/surge, tolerans ve yük, 3.3V negatif headroom, kalibrasyon ölçüm bütçesi; BBM SW9, gerçek adapter pin/VIO/ground/supply izolasyon ve harici bağlar | OPEN; R21 nonlinear DC and waveform sample evidence; R22 reverse/CTR/SOA open |
 | G3 | Seçilen mimari için standart okunabilir tam bağlantılı çok sayfalı KiCad şeması, pin/footprint ve netlist doğrulama, kesin THT BOM/tedarik, gerçek ERC hatalarının kök nedeni | OPEN |
 | G4 | Mimari seçiminden sonra ayrı yeni PCB, yönlendirme, izolasyon/creepage/clearance ve güç/termal, gerçek KiCad DRC, mekanik fit/kutu/STL. Eski kart değişmez | BLOCKED G1–G3 |
 | G5 | Firmware/host geriye uyumluluk, gerçek AVR ve zamanlama, buffer/LOST, kayıt bütünlüğü, tetikleme/ölçüm/decoder, TR/EN kullanılabilirlik, Windows/COM, bütün regresyon | Kısmi tarihsel; gerçek donanım açık |
@@ -78,6 +80,7 @@ Kapanış: yeni numaralı engineering devir belgesi, doküman indeksi, bu manife
 Bu komut, tarihsel uzun promptların yerine giriş noktasıdır; canlı kayıt okunmadan kendi başına bütün geçmişi temsil etmez.
 
 ## 8. Değişiklik kaydı
+M1.8 2026-12-07: R21 gerçek saha kaynaklı nicel DC ve waveform örnek kapısı,5/5 yerel test,78 sayısal çözüm,2 model sınır dışı. Parent 34b41b284d3cc191c8365ddde575674ff819e89b; G1 BLOCKED,G2 açık. Actions/Library yok.
 M1.7 2026-12-07: R20 reverse deney adayı, pin-specific fault inventory, BBM ve hash/temperature/sequence kayıt kapısı,6/6 yerel test. Parent 287ad085660baadbfde685ad89ba565d500774e0; G1 BLOCKED,G2 açık. Actions/Library yok.
 M1.6 2026-12-07: R19 saha-only 1W bias aday, 7/7 yerel test ve ölçüm kayıt kapısı. G1 BLOCKED, G2 açık. Parent 92ea84b3bd15ac6720feafb22d1688e6036cdc4f; canlı commit sonraki açılışta doğrulanır. Actions/Library yok.
 M1.5 2026-12-07: R18 aktif TX idle, daha güçlü OR pulldown, 9/9 yerel test; G1 karar BLOCKED, R19 G2 bağımsız ilerleme. Parent 56726ff4ed56e762f5e3bce71a82f32243b6f2fc; canlı commit sonraki açılışta doğrulanır. Actions/Library yok.
@@ -151,3 +154,4 @@ Git blob SHA-1 ve byte sayısı; tüm dosyalar orijinal yerinde, içerikleri de�
 | [58_LA08_R17_IOFF_BUFFER.md](docs/engineering/58_LA08_R17_IOFF_BUFFER.md) | `f30726f9ac1fa8cf7297296771090d71d55657a6` | 7414 |
 | [59_LA08_R18_IDLE_DECISION.md](docs/engineering/59_LA08_R18_IDLE_DECISION.md) | `f65ebd9a23f2c16d3a8703b103be1c1834f970bc` | 7663 |
 | [60_LA08_R19_FIELD_QUALIFICATION.md](docs/engineering/60_LA08_R19_FIELD_QUALIFICATION.md) | `5f1c0c89c0cc8888fa95766e82be944ff1169dcf` | 7355 |
+| [61_LA08_R20_FAULT_REVERSE_BBM.md](docs/engineering/61_LA08_R20_FAULT_REVERSE_BBM.md) | `7a6010257ad35d192cdfc2626af33cf15f4ec6be` | 7593 |
