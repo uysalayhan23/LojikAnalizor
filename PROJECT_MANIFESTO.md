@@ -1,6 +1,6 @@
 # Lojik Analizör — Kalıcı proje manifestosu
-Sürüm M1.2 · 2026-12-07 · Sahibi: proje sahibi Ayhan Uysal
-Durum: R15 ayrı düşük gerilim guard modeli; G1 açık, R16 sırada. Fiziksel üretim kabulü YOK.
+Sürüm M1.3 · 2026-12-07 · Sahibi: proje sahibi Ayhan Uysal
+Durum: R16 ayrı pencere ve ham inhibit adayı; G1 açık, R17 sırada. Fiziksel üretim kabulü YOK.
 Bu dosya proje için tek ana kılavuzdur; AGENTS.md başlangıç protokolünü uygular. Geçmiş mühendislik belgeleri silinmez, bu özet onların yerine geçmez.
 
 ## 1. Amaç ve değişmez ürün kapsamı
@@ -26,6 +26,8 @@ Manifest oluşturulmadan önce doğrulanan teknik commit: 2c70bc3f78cdc68e7752ca
 
 - R15 G1 kısmi: DS1233-5+ ve HCT14 spare gate ile ayrı TX base clamp/RX enable patch; 14 ek parça önerisi, tam topoloji NOT_RUN. 14/14 V8 model test, 512 statik, 96 backfeed senaryosu (64 .3V deşarj engeli). Üst gerilim, missed trigger, gate fault, rail collapse ve open enable açık; fiziksel kabul yok. Taze kanıt ZIP restore engeli PERSISTENCE_OPEN. [R15 devir](docs/engineering/56_LA08_R15_UV_GUARD.md), [model](hardware/R2DTR15/guard.mjs), [kanıt](docs/artifacts/LA08_R15_MODEL.json).
 
+- R16 gerçek R14->R15 Node entegrasyonu tamamlandı: 157/171/227 refs, 425/457/593 pins, 120/128/154 nets, 10 domain ve 8 saha bloğu eşit. 5/5 kaynak blob exact, önceki R15 Node kanıtı byte exact, 13/13 yeni yerel test. LM4040AIZ-2.5/NOPB + LM393AP pencere 8192 koşullu köşe UV4.536383–4.713934V OV5.270966–5.479417V; 256 raw,64 enable,128 pasif backfeed,5 dinamik iz. Raw reset zincirini bypass eder, fiziksel bağımsız güvenlik değil; missed reset/both missed/rail collapse/pin7 open ve otomatik backfeed açık. R16 227ref ayrı aday, kesin LM4040 yerel stok yok. [R16 devir](docs/engineering/57_LA08_R16_WINDOW_RAW_GUARD.md), [model](hardware/R2DTR16/window_guard.py), [test](hardware/R2DTR16/test_window_guard.py). G1 OPEN; yeni PCB yok. R14 özgün ZIP PERSISTENCE_OPEN. R16 türetilebilir rapor hash ve komutla kayıtlı, gereksiz arşiv yok.
+
 ## 4. Kanıt arşivleri ve kalıcılık
 Aşağıdakiler tarihsel doğrulanmış teslim kayıtlarıdır, bu manifesto turunda ZIP baytları yeniden edinilmedi. GitHub ikili aktarımı tamamlanmış sayılmaz. Her tur gerçek arşivi erişilebilir kaynaktan edin, SHA256/byte/CRC/manifest doğrula, nested zinciri koru; dosya kimliği veya URL uydurma. Yeni arşiv için gerçek erişilebilir konum ve restore komutu kaydet; sohbet sandbox geçicidir. Kalıcı Library veya yetkili repo ikili saklama başarıyla doğrulanmadıkça PERSISTENCE_OPEN. Kota veya aktarım engeli varsa izinsiz silme yok, durumu açık yaz.
 | Arşiv | Bayt | SHA256 | CRC/manifest |
@@ -49,7 +51,7 @@ R14 içinde R13, R13 içinde R12, R12 içinde R11, R11 içinde R10 ve eski zinci
 | Kapı | Hedef ve çıkış ölçütü | Durum |
 |---|---|---|
 | G0 | Kaynak, kanıt zinciri, geçmiş devir, canlı bütçe, eksik artefaktların gerçek erişimi | Kısmi; teknik tree doğrulandı, ikili kalıcılık açık |
-| G1 / R15–R16 | R10–R14 adaylarını gerçek datasheet/MPN/stock/fit ile karşılaştır; az parçalı otomatik bağımsız fault inhibit veya denetlenen besleme mimarisi seçimine aday geliştir; missed trigger, kısa dip, startup, brownout, rail collapse, backfeed, tek arıza ve otomatik güvenli yeniden etkinleştirme negatif kontrolleri. R14 manuel servis olarak korunur | OPEN; R15 UV modeli kısmi, R16 bağımsız üst sınır ve tam entegrasyon |
+| G1 / R15–R17 | R10–R14 adaylarını gerçek datasheet/MPN/stock/fit ile karşılaştır; az parçalı otomatik bağımsız fault inhibit veya denetlenen besleme mimarisi seçimine aday geliştir; missed trigger, kısa dip, startup, brownout, rail collapse, backfeed, tek arıza ve otomatik güvenli yeniden etkinleştirme negatif kontrolleri. R14 manuel servis olarak korunur | OPEN; R16 gerçek entegrasyon ve koşullu pencere/ham inhibit; R17 stok, fiziksel fault ve otomatik backfeed çözümü |
 | G2 | Sekiz kanal gerçek IF/CTR/termal/SOA/reverse/surge, tolerans ve yük, 3.3V negatif headroom, kalibrasyon ölçüm bütçesi; BBM SW9, gerçek adapter pin/VIO/ground/supply izolasyon ve harici bağlar | OPEN |
 | G3 | Seçilen mimari için standart okunabilir tam bağlantılı çok sayfalı KiCad şeması, pin/footprint ve netlist doğrulama, kesin THT BOM/tedarik, gerçek ERC hatalarının kök nedeni | OPEN |
 | G4 | Mimari seçiminden sonra ayrı yeni PCB, yönlendirme, izolasyon/creepage/clearance ve güç/termal, gerçek KiCad DRC, mekanik fit/kutu/STL. Eski kart değişmez | BLOCKED G1–G3 |
@@ -68,6 +70,7 @@ Kapanış: yeni numaralı engineering devir belgesi, doküman indeksi, bu manife
 Bu komut, tarihsel uzun promptların yerine giriş noktasıdır; canlı kayıt okunmadan kendi başına bütün geçmişi temsil etmez.
 
 ## 8. Değişiklik kaydı
+M1.3 2026-12-07: R16 gerçek 5 kaynaklı entegrasyon, 13/13 yerel test ve ayrı pencere/raw inhibit aday; G1 açık. Parent 2d2069db503c4bab95a9259ccc9e4329de9db71f; canlı teknik commit sonraki açılışta doğrulanır. Actions/Library yok.
 M1.2 2026-12-07: R15 ayrı UV guard model ve negatif kontroller, gerçek kaynak/kanıt minimal teslim; G1 açık. Teknik taban bu turun parent dad0af575980fa0cc472e7eda55ae91906ed9602; canlı teknik commit sonraki açılışta doğrulanır. Library/Actions yok, fiziksel kabul yok.
 M1.1 2026-12-07: Kullanıcı talimatıyla GitHub main birincil, Library yeni yükleme yok, minimal gerekli aktarım, dedup ve yeniden üretim öncelikli; eski dosyalar silinmez.
 M1.0 2026-12-07: R14 teknik tabanı üzerine kök kılavuz, AGENTS, README ve doküman indeksi bağlantıları. Teknik kaynak/PCB/workflow değişikliği yok; yeni fiziksel/araç regresyonu yok. Geçmiş belgelerin tamamı blob kimlikleriyle aşağıda sabitlenmiştir; bu turda özellikle 32,45,51–55 metinleri incelendi, tüm eski metinlerin birebir okunduğu iddia edilmez. Sonraki başlangıçta eksik belgeler okunur. İkili kalıcılık açık.
@@ -131,3 +134,4 @@ Git blob SHA-1 ve byte sayısı; tüm dosyalar orijinal yerinde, içerikleri de�
 | [53_LA08_R12_DYNAMIC_GUARD.md](docs/engineering/53_LA08_R12_DYNAMIC_GUARD.md) | `644c40b94925d5905ac6dfa335a017b2a067c033` | 6179 |
 | [54_LA08_R13_FIXED_REARM.md](docs/engineering/54_LA08_R13_FIXED_REARM.md) | `fda14743ec9251adc5aa1e5a900b5783b699eb94` | 5952 |
 | [55_LA08_R14_SERVICE_ISOLATION.md](docs/engineering/55_LA08_R14_SERVICE_ISOLATION.md) | `a5a2e9c5e015bc283caf2a6b5244b8f219417b7d` | 4333 |
+| [56_LA08_R15_UV_GUARD.md](docs/engineering/56_LA08_R15_UV_GUARD.md) | `8d4d045ed88da25bcb5e672c969a8e105623cf88` | 4572 |

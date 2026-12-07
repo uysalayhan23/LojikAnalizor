@@ -176,3 +176,8 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [R15 devir](engineering/56_LA08_R15_UV_GUARD.md)
 - [R15 model and interface overlay](../hardware/R2DTR15/guard.mjs)
 - [R15 mathematical evidence](artifacts/LA08_R15_MODEL.json)
+
+## LA08-R16 precision window and raw inhibit candidate
+- [R16 devir and compact evidence](engineering/57_LA08_R16_WINDOW_RAW_GUARD.md)
+- [R16 actual source integration and model](../hardware/R2DTR16/window_guard.py)
+- [R16 local tests](../hardware/R2DTR16/test_window_guard.py)
