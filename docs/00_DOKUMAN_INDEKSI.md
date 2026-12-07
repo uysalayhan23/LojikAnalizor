@@ -106,3 +106,9 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [TR/EN kayıt güvenilirliği](software/21_LA08R3_KULLANIM_TR_EN.md)
 - [Test ve devir](engineering/32_LA08R3_TEST_DEVIR.md)
 - [Önceki binary teslim SHA256 envanteri](artifacts/LA08R3_ARTIFACTS.tsv)
+
+## LA08-R4 physical PCB interfaces
+- [Physical mapping and selected components](../hardware/R2/physical/README.md)
+- [Physical pad map](../hardware/R2/physical/PHYSICAL_PAD_MAP.csv)
+- [Run 6 evidence](engineering/40_LA08_CLOUD_RUN6.md)
+- [New case OpenSCAD](../mechanical/LA08-R4/enclosure.scad)
