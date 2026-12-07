@@ -7,7 +7,7 @@ MAX_ROWS = 1000
 
 
 def scan(index, ch=0, baud=300, value=None, limit=MAX_ROWS,
-         cancelled=lambda: False, progress=lambda *args: None):
+         cancelled=lambda: False, progress=lambda *args: None, on_row=None, on_issue=None, expected_sha256=None):
     channels(ch)
     if type(baud) is not int or not 1 <= baud <= 600:
         raise ValueError('UART limit: 1..600 baud')
@@ -16,6 +16,8 @@ def scan(index, ch=0, baud=300, value=None, limit=MAX_ROWS,
     if type(limit) is not int or not 1 <= limit <= MAX_ROWS:
         raise ValueError('Invalid result limit')
     source = fingerprint(index, cancelled)
+    if expected_sha256 is not None and source != expected_sha256:
+        raise ValueError("Recording differs from UART snapshot")
     bit = 10000 / baud
     rows, issues = [], []
     complete = matches = issue_count = 0
@@ -24,8 +26,11 @@ def scan(index, ch=0, baud=300, value=None, limit=MAX_ROWS,
     def warn(page, tick, message):
         nonlocal issue_count
         issue_count += 1
+        item = (page, tick, message)
+        if on_issue is not None:
+            on_issue(item)
         if len(issues) < limit:
-            issues.append((page, tick, message))
+            issues.append(item)
 
     def finish_block():
         nonlocal pending, prev, high_since, next_start
@@ -83,9 +88,12 @@ def scan(index, ch=0, baud=300, value=None, limit=MAX_ROWS,
                         byte = sum(v << i for i,v in enumerate(values[1:9]))
                         if value is None or byte == value:
                             matches += 1
+                            item = dict(tick=start, page=pending['page'], byte=byte,
+                                        stop_tick=pending['stop_tick'], stop_page=pending['stop_page'])
+                            if on_row is not None:
+                                on_row(item)
                             if len(rows) < limit:
-                                rows.append(dict(tick=start, page=pending['page'], byte=byte,
-                                                 stop_tick=pending['stop_tick'], stop_page=pending['stop_page']))
+                                rows.append(item)
                     pending = None
             prev = (b, level)
         progress(page+1, len(index.offsets), matches)

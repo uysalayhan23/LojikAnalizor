@@ -108,6 +108,8 @@ R28-C01 tarihsel PARTIAL: [bağımsız protokol sonuç sayfaları](host/decoder_
 
 R29-C01 tarihsel PARTIAL: [kayıt geneli UART çekirdeği](host/uart_scan.py), [5/5 hedefli test](host/test_uart_scan.py), [ara devir](docs/engineering/80_LA08_R29_C01_UART.md). GUI o checkpoint'te bekliyordu; R29 finalinde tamamlandı. R28 ve eski protokol çekirdekleri korunur.
 
+R30-C01 PARTIAL: [UART tam CSV ve sayfalama](host/uart_report.py), [9/9 hedefli PASS](host/test_uart_report.py), [ara devir](docs/engineering/82_LA08_R30_C01_REPORT.md). GUI bekliyor; önceki protokol ve darbe kaynakları korunur.
+
 ## 5. Ana yol haritası (kapı temelli; takvim veya garanti değil)
 | Kapı | Hedef ve çıkış ölçütü | Durum |
 |---|---|---|
