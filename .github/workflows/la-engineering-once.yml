@@ -1,10 +1,9 @@
 name: LA engineering qualification
-# Authorized run 9: new generic SPICE matrix, two schematic netlists/ERC and exact-source mount DRC
+# Authorized FINAL run 10: repaired SPICE, split-bias alternative, three netlists/ERC and mounting DRC
 on:
   push:
     branches: [main]
     paths: ['.github/workflows/la-engineering-once.yml']
-  workflow_dispatch:
 permissions:
   contents: read
   actions: read
@@ -31,8 +30,8 @@ jobs:
         run: |
           bash tools/install_engineering_linux.sh cad
           sudo apt-get install -y --no-install-recommends ngspice python3-shapely
-      - name: Run new circuit and CAD checks
-        run: bash tools/cloud_r9.sh "$RUNNER_TEMP/la-engineering" "$RUNNER_TEMP/run8/pcb/R2-power-width-DRAFT.kicad_pcb"
+      - name: Run final authorized circuit and CAD batch
+        run: bash tools/cloud_r10.sh "$RUNNER_TEMP/la-engineering" "$RUNNER_TEMP/run8/pcb/R2-power-width-DRAFT.kicad_pcb"
       - name: Upload evidence even on failures
         if: always()
         uses: actions/upload-artifact@v4
