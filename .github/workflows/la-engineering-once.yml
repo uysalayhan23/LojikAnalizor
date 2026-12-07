@@ -1,5 +1,5 @@
 name: LA engineering qualification
-# Authorized run 5: targeted routed R2 subset, no redundant tool installation.
+# Authorized run 6: physical interface pad mapping, field terminals and exact route audit
 on:
   push:
     branches: [main]
@@ -20,7 +20,7 @@ jobs:
           persist-credentials: false
       - name: Install KiCad only
         run: bash tools/install_engineering_linux.sh cad
-      - name: Validate R2 partial routing
+      - name: Validate R2 routing and physical interface candidate
         run: bash tools/cloud_cad_route.sh "$RUNNER_TEMP/la-engineering"
       - name: Upload evidence even on failures
         if: always()
