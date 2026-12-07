@@ -80,6 +80,8 @@ P03: 24 özgün ZIP gerçek byte kontrolü,22 benzersiz; toplam1115 CRC/1091 man
 
 R22-C01 tamamlanan ara kayıt (tarihsel PARTIAL): [darbe arama çekirdeği](host/pulse_search.py) ve [7/7 hedefli test](host/test_pulse_search.py) ayrı güvenli checkpoint, [kanıt/devir](docs/engineering/66_LA08_R22_C01_PULSE_CORE.md). Bu ara kayıtta GUI henüz entegre edilmemişti; R22 finalinde entegre edildi. P03 korunur.
 
+R23-C01 PARTIAL: [istatistik ve SHA256 çekirdeği](host/pulse_search.py), [6 yeni test](host/test_pulse_stats.py),13/13 hedefli PASS; [ara devir](docs/engineering/68_LA08_R23_C01_STATS.md). GUI entegrasyonu bekliyor, R22 uyumluluğu korunur.
+
 ## 5. Ana yol haritası (kapı temelli; takvim veya garanti değil)
 | Kapı | Hedef ve çıkış ölçütü | Durum |
 |---|---|---|
