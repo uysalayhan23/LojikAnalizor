@@ -244,3 +244,8 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [C01 core checkpoint](engineering/76_LA08_R27_C01_EXPORT.md)
 - [R27 evidence and devir](engineering/77_LA08_R27_FULL_DECODER_REPORT.md)
 - [Full protocol CSV](../host/decoder_export.py), [core tests](../host/test_decoder_export.py), [GUI tests](../host/test_decoder_export_gui.py)
+
+## LA08-R28 independent decoder result pages
+- [C01 checkpoint](engineering/78_LA08_R28_C01_PAGES.md)
+- [R28 evidence and devir](engineering/79_LA08_R28_DECODER_PAGES.md)
+- [Page core](../host/decoder_pages.py), [core tests](../host/test_decoder_pages.py), [GUI tests](../host/test_decoder_pages_gui.py)
