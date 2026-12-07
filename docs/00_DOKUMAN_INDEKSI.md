@@ -249,3 +249,8 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [C01 checkpoint](engineering/78_LA08_R28_C01_PAGES.md)
 - [R28 evidence and devir](engineering/79_LA08_R28_DECODER_PAGES.md)
 - [Page core](../host/decoder_pages.py), [core tests](../host/test_decoder_pages.py), [GUI tests](../host/test_decoder_pages_gui.py)
+
+## LA08-R29 recording-wide UART search
+- [C01 checkpoint](engineering/80_LA08_R29_C01_UART.md)
+- [R29 evidence and devir](engineering/81_LA08_R29_UART_SCAN.md)
+- [UART core](../host/uart_scan.py), [panel](../host/uart_scan_gui.py), [core tests](../host/test_uart_scan.py), [GUI tests](../host/test_uart_scan_gui.py)

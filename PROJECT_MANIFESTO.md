@@ -1,6 +1,6 @@
 # Lojik Analizör — Kalıcı proje manifestosu
-Sürüm M1.19 · 2026-12-07 · Sahibi: proje sahibi Ayhan Uysal
-Durum: R28 G5 bağımsız protokol işlem/uyarı sayfalama; G1 BLOCKED, G2 açık, R29 sırada. Fiziksel üretim kabulü YOK.
+Sürüm M1.20 · 2026-12-07 · Sahibi: proje sahibi Ayhan Uysal
+Durum: R29 G5 kayıt geneli UART 8N1 arama ve navigasyon; G1 BLOCKED, G2 açık, R30 sırada. Fiziksel üretim kabulü YOK.
 Bu dosya proje için tek ana kılavuzdur; AGENTS.md başlangıç protokolünü uygular. Geçmiş mühendislik belgeleri silinmez, bu özet onların yerine geçmez.
 
 ## 1. Amaç ve değişmez ürün kapsamı
@@ -51,6 +51,8 @@ Manifest oluşturulmadan önce doğrulanan teknik commit: 2c70bc3f78cdc68e7752ca
 - R27 G5 gerçek ürün: [tam protokol CSV](host/decoder_export.py),[tarayıcı](host/decoder_scan.py),[panel](host/decoder_scan_gui.py),1100 eşleşme+1100 uyarı/3+3 retained akış,source hash ve tam snapshot eşitliği,fsync/os.link atomik ezmesiz yayın,TR/EN progress/iptal,kapanış,başlangıç/bitiş ve nominal süre,uyarıda bitiş yok. Gerçek4096 kabul/4097 overflow ve recovery,LA03/04 eski decoder karşılaştırması. C01 b2b85b9a3a8f0059eb9206dc79483f27a3caf2a0,12/12 hedefli;3/3 yeni GUI,140/140 host PASS,9 yeni test. [R27 devir](docs/engineering/77_LA08_R27_FULL_DECODER_REPORT.md). Hard-link olmayan dosya sistemi güvenli reddedilir;retained CSV atomik değil,Windows/fiziksel NOT_RUN,decoder sayfalama açık. R24/R25 korunur.
 
 - R28 G5 gerçek ürün: [bağımsız sayfalar](host/decoder_pages.py),[panel](host/decoder_scan_gui.py),işlem/uyarı ayrı önceki/sonraki/doğrudan erişim,1105 işlem+1100 uyarı R27 tam CSV sıra eşitliği,source SHA256 ve snapshot doğrulama,1002. işlem başlangıç/bitiş,uyarıda bitiş yok,TR/EN progress/iptal/kapanış. C01 40c00b963f74bc521bbc5393b30ff85a7c6ce20d,5/5 hedefli;3/3 yeni GUI,148 benzersiz host PASS iki parçalı (121 tamamlanan+27 kalan;60s timeout),8 yeni test. [R28 devir](docs/engineering/79_LA08_R28_DECODER_PAGES.md). Her sayfa tam tarama; benchmark/Windows/fiziksel NOT_RUN. R27 scanner/export ve R24/R25 birebir korunur. R29 UART ürün geliştirme.
+
+- R29 G5 gerçek ürün: [UART çekirdeği](host/uart_scan.py),[TR/EN panel](host/uart_scan_gui.py),1..600 baud nominal 8N1,CH1–8,10 merkez örneği,1536 eski UART karşılaştırması,1200 çerçeve,byte filtresi,LA02 ayrı/LOST koruma,SHA256,HEX/ondalık/ASCII,başlangıç ve gözlenmiş stop merkezi navigasyonu,framing/truncated uyarı,iptal/kapanış. C01 e68766e8adccdd374d1629e2c00e653399eab9dc,5/5 hedefli;3/3 yeni GUI,40/40 hedefli bütünleşik PASS,8 yeni test. [R29 devir](docs/engineering/81_LA08_R29_UART_SCAN.md). R28 148 tarihsel PASS korunur,156/156 yeni tam kabul iddiası yok. UART CSV/sayfalama açık,Windows/fiziksel NOT_RUN; R30 raporlama. R27/R28 ve darbe kaynakları korunur.
 
 ## 4. Kanıt arşivleri ve kalıcılık
 Aşağıdakiler tarihsel doğrulanmış teslim kayıtlarıdır, bu manifesto turunda ZIP baytları yeniden edinilmedi. GitHub ikili aktarımı tamamlanmış sayılmaz. Her tur gerçek arşivi erişilebilir kaynaktan edin, SHA256/byte/CRC/manifest doğrula, nested zinciri koru; dosya kimliği veya URL uydurma. Yeni arşiv için gerçek erişilebilir konum ve restore komutu kaydet; sohbet sandbox geçicidir. Kalıcı Library veya yetkili repo ikili saklama başarıyla doğrulanmadıkça PERSISTENCE_OPEN. Kota veya aktarım engeli varsa izinsiz silme yok, durumu açık yaz.
@@ -104,7 +106,7 @@ R27-C01 tarihsel PARTIAL: [tam protokol CSV çekirdeği](host/decoder_export.py)
 
 R28-C01 tarihsel PARTIAL: [bağımsız protokol sonuç sayfaları](host/decoder_pages.py), [5/5 hedefli test](host/test_decoder_pages.py), [ara devir](docs/engineering/78_LA08_R28_C01_PAGES.md). GUI o checkpoint'te bekliyordu; R28 finalinde tamamlandı. R27 çekirdek ve CSV aynen korunur.
 
-R29-C01 PARTIAL: [kayıt geneli UART çekirdeği](host/uart_scan.py), [5/5 hedefli test](host/test_uart_scan.py), [ara devir](docs/engineering/80_LA08_R29_C01_UART.md). GUI bekliyor, R28 ve eski protokol çekirdekleri korunur.
+R29-C01 tarihsel PARTIAL: [kayıt geneli UART çekirdeği](host/uart_scan.py), [5/5 hedefli test](host/test_uart_scan.py), [ara devir](docs/engineering/80_LA08_R29_C01_UART.md). GUI o checkpoint'te bekliyordu; R29 finalinde tamamlandı. R28 ve eski protokol çekirdekleri korunur.
 
 ## 5. Ana yol haritası (kapı temelli; takvim veya garanti değil)
 | Kapı | Hedef ve çıkış ölçütü | Durum |
@@ -129,6 +131,7 @@ Kapanış: yeni numaralı engineering devir belgesi, doküman indeksi, bu manife
 Bu komut, tarihsel uzun promptların yerine giriş noktasıdır; canlı kayıt okunmadan kendi başına bütün geçmişi temsil etmez.
 
 ## 8. Değişiklik kaydı
+M1.20 2026-12-07: R29 kayıt geneli UART,8 yeni test,40/40 hedefli host PASS. Parent e68766e8adccdd374d1629e2c00e653399eab9dc. Tam regresyon bu turda çalıştırılmadı. Actions/Library yok, fiziksel kabul yok.
 M1.19 2026-12-07: R28 bağımsız işlem/uyarı sayfalama,8 yeni test,148 benzersiz host PASS (121+27,timeout sonrası kalanlar). Parent 40c00b963f74bc521bbc5393b30ff85a7c6ce20d. Actions/Library yok, fiziksel kabul yok.
 M1.18 2026-12-07: R27 tam protokol CSV ve gözlenmiş bitiş navigasyonu,9 yeni test,140/140 host PASS. Parent b2b85b9a3a8f0059eb9206dc79483f27a3caf2a0. Actions/Library yok, fiziksel kabul yok.
 M1.17 2026-12-07: R26 kayıt geneli SPI/I2C arama,9 yeni test,131/131 host PASS. Parent a2d710daebc61b860edeb48524c069e104f871d7. Actions/Library yok, fiziksel kabul yok.
@@ -232,3 +235,5 @@ Git blob SHA-1 ve byte sayısı; tüm dosyalar orijinal yerinde, içerikleri de�
 | [76_LA08_R27_C01_EXPORT.md](docs/engineering/76_LA08_R27_C01_EXPORT.md) | `fee9d4f83c4f6d8e4e5631935ae0763eed88158d` | 2375 |
 | [77_LA08_R27_FULL_DECODER_REPORT.md](docs/engineering/77_LA08_R27_FULL_DECODER_REPORT.md) | `267026fdd71c1a1e53538a822b725daf83aef3d3` | 5255 |
 | [78_LA08_R28_C01_PAGES.md](docs/engineering/78_LA08_R28_C01_PAGES.md) | `a794e9e77c9445b5269438243de0e827ca3bab94` | 1671 |
+| [79_LA08_R28_DECODER_PAGES.md](docs/engineering/79_LA08_R28_DECODER_PAGES.md) | `0ea845e2acae86de9d4431b8f30a3801e49a0b65` | 5033 |
+| [80_LA08_R29_C01_UART.md](docs/engineering/80_LA08_R29_C01_UART.md) | `a25241bc69dfb51e0612bffc18d1f90e0bc34469` | 2090 |
