@@ -1,0 +1,2 @@
+# LA08 record browser repair
+Run python host/gui_la05.py. JSONL header and each row must be an object. Malformed records retain only the verified prefix, show an error and no valid terminal completion; observed LOST remains indicated. Previous wire formats and nominal timing/decoder limits are unchanged. Run python tools/regression_la08.py for reproducible software/model verification (Python 3.10+, Tk, node, g++; Linux Xvfb). No physical hardware, AVR build, Windows/COM, KiCad/ERC/DRC or fabrication acceptance.

@@ -53,7 +53,7 @@ class Workbench:
         self.segments=self.index.page(self.page_no) if self.index.offsets else []
         if self.segments:self.cursors=[self.segments[0][0],self.segments[-1][1]]
         note="LA02: BLOCK GAP" if self.index.version=="LA02" else ("INCOMPLETE" if self.index.terminal is None else "terminal="+str(self.index.terminal))
-        if self.index.terminal==5:note+=" | LOST"
+        if self.index.observed_terminal==5:note+=" | LOST"
         if self.index.error:note+=" | "+self.index.error
         self.status.configure(text=self.index.version+" | "+note)
         self.draw()

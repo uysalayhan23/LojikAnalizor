@@ -1,0 +1,3 @@
+# LA08 kayıt tarayıcı onarımı
+Önceki LA05 başlatıcısını kullan: python host/gui_la05.py. Kayıt başlıkları ve satırlar JSON nesnesi olmalıdır. Bozuk satır görülürse INCOMPLETE ve hata bilgisi görünür, yalnız doğrulanmış önceki aralıklar tutulur. Gözlenmiş LOST ayrı korunur. Bozuk kayıt yeniden tamamlanmış kabul edilmez. LA02/03/04 protokol ve nominal zaman çözünürlüğü değişmedi. LA05 UART/SPI/I2C sınırları değişmedi. Gerçek COM/Windows ve donanım kabulü açık. 
+Regresyon: python tools/regression_la08.py. Python 3.10+, Tk, node ve g++ gerektirir; Linux'ta Xvfb tercih edilir. Script 69 host,4 R2,4 risk ve native model işaretlerini kontrol eder; fiziksel kabul değildir.

@@ -87,3 +87,13 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [R2 tests](../hardware/R2/test_model.py)
 - [PCB placement plan](../hardware/R2/PLACEMENT.csv)
 - [OpenSCAD enclosure](../mechanical/LA07/enclosure.scad)
+
+## LA08 bütünleşik kabul
+- [28_LA08_RISK_VE_KABUL.md](../docs/engineering/28_LA08_RISK_VE_KABUL.md)
+- [29_LA08_TEST_KANITI.md](../docs/engineering/29_LA08_TEST_KANITI.md)
+- [18_LA08_KULLANIM_TR.md](../docs/software/18_LA08_KULLANIM_TR.md)
+- [19_LA08_USER_EN.md](../docs/software/19_LA08_USER_EN.md)
+- [30_LA08_DEVIR.md](../docs/engineering/30_LA08_DEVIR.md)
+- [Tek komut regresyon](../tools/regression_la08.py)
+- [Risk modeli](../hardware/qualification/risk_screen.py)
+- [Yeni kabul testleri](../host/test_la08_integration.py)

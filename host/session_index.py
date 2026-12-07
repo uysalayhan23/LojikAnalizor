@@ -8,10 +8,11 @@ class SessionIndex:
     PAGE=128
     def __init__(self,path):
         self.path=path;self.offsets=[];self.count=0;self.terminal=None
-        self.error=None
+        self.error=None;self.observed_terminal=None
         with open(path,"rb") as f:
             self.signature=self._signature(f)
             header=json.loads(f.readline())
+            if not isinstance(header,dict):raise ValueError("Invalid session header")
             self.version=header.get("version")
             if header.get("type")!="session" or self.version not in ("LA02","LA03","LA04"):
                 raise ValueError("Unknown session")
@@ -36,9 +37,9 @@ class SessionIndex:
                             self.count+=1
                         previous=e
                         core=v.events if self.version=="LA04" else v
-                        if core.terminal:self.terminal=e.kind
+                        if core.terminal:self.terminal=self.observed_terminal=e.kind
                 except (ValueError,KeyError,TypeError) as exc:
-                    self.error=str(exc);break
+                    self.error=str(exc);self.terminal=None;break
             if self._signature(f)!=self.signature:
                 raise ValueError("Recording changed during indexing")
     @staticmethod
@@ -47,14 +48,14 @@ class SessionIndex:
         return (st.st_dev,st.st_ino,st.st_size,st.st_mtime_ns,st.st_ctime_ns)
     @staticmethod
     def event(row):
-        if row.get("type")!="event":raise ValueError("Invalid event row")
+        if not isinstance(row,dict) or row.get("type")!="event":raise ValueError("Invalid event row")
         e=Event(row["kind"],row["device_tick"],row["state"])
         if any(type(x) is not int for x in (e.kind,e.tick,e.state)) or not 1<=e.kind<=7 or not 0<=e.tick<=MAX_TICK or not 0<=e.state<=255:
             raise ValueError("Invalid event fields")
         return e
     @staticmethod
     def block(row):
-        if row.get("type")!="frame" or row.get("nominal_period_us")!=100:
+        if not isinstance(row,dict) or row.get("type")!="frame" or row.get("nominal_period_us")!=100:
             raise ValueError("Invalid LA02 block")
         data=bytes.fromhex(row["samples_hex"])
         if len(data)!=1024:raise ValueError("Invalid block size")
