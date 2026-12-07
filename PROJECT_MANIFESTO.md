@@ -1,5 +1,5 @@
 # Lojik Analizör — Kalıcı proje manifestosu
-Sürüm M1.9 · 2026-12-07 · Sahibi: proje sahibi Ayhan Uysal
+Sürüm M1.10 · 2026-12-07 · Sahibi: proje sahibi Ayhan Uysal
 Durum: R21 nicel saha DC ve örneklenmiş waveform değerlendirme; G1 BLOCKED, G2 açık, R22 sırada. Fiziksel üretim kabulü YOK.
 Bu dosya proje için tek ana kılavuzdur; AGENTS.md başlangıç protokolünü uygular. Geçmiş mühendislik belgeleri silinmez, bu özet onların yerine geçmez.
 
@@ -69,6 +69,9 @@ Amaç: hiçbir çalışma, kaynak, benzersiz kanıt, ara ilerleme veya önceki k
 - **Kapanış ve devam:** Son kalıcı checkpoint, korunan kazanımlar, açık engeller, tamamlanmamış işler, canlı bütçe ve devam komutu manifestoda/numaralı devirde güncellenir. Kullanıcıya kalıcı GitHub bağlantısı, gerçek doğrulama sonucu, eksiksiz yeni sohbet devri ve Devam Et verilir. Kesintiden sonra en son doğrulanmış checkpoint'ten devam edilir; kayıp varsa önce kurtarılır veya açıkça yeniden geliştirilir.
 - **Sınırlar:** Bu protokol fiziksel kabul, G1–G7 kapıları, Actions bütçesi, diğer proje/otomasyon yasağı ve minimal depolama politikasını gevşetmez. G1 BLOCKED, G2 OPEN, R14 özgün arşivi PERSISTENCE_OPEN. Kullanıcı cihazına kurulum yok. Kanıtlanamayan sıfır kayıp garantisi verilmez.
 
+## 4C. Geriye dönük kazanım denetimi (P01)
+PARTIAL: R21 özgün hesap raporu gerçek yerel baytlarından kurtarıldı, 27980 bayt SHA256 8db373b059602279c7009036d561c991b3e0a7d2881e68b75991bf7e7ea78370; [kayıpsız gzip](docs/artifacts/LA08_R21_ORIGINAL.json.gz) 4673 bayt, [checkpoint](docs/engineering/63_LA08_PRESERVATION_AUDIT.md). Bağımsız uzak binary okuma UTF-8 erişim sınırı nedeniyle OPEN. Diğer eski arşivler ve tam commit geçmişi denetimi sürüyor; G0 kısmi, R14 ZIP PERSISTENCE_OPEN. 4A/4B bağlayıcı.
+
 ## 5. Ana yol haritası (kapı temelli; takvim veya garanti değil)
 | Kapı | Hedef ve çıkış ölçütü | Durum |
 |---|---|---|
@@ -92,6 +95,7 @@ Kapanış: yeni numaralı engineering devir belgesi, doküman indeksi, bu manife
 Bu komut, tarihsel uzun promptların yerine giriş noktasıdır; canlı kayıt okunmadan kendi başına bütün geçmişi temsil etmez.
 
 ## 8. Değişiklik kaydı
+M1.10 2026-12-07: P01 özgün R21 rapor kurtarma checkpoint; tam denetim henüz PARTIAL. Parent 5dde2127ef4172c5739a55621d73c21eab3c2a8b. Actions/Library yok.
 M1.9 2026-12-07: Kullanıcı talimatıyla Kalıcı Kazanım Koruma Protokolü V1.0 (4B) ve AGENTS başlangıç kuralı bağlayıcı. R21 canlı teknik commit 95ca8dbce4c12850d562503ce41f3e4d7e958fd1, tree 22852f627b4cb15fe8257679b7c54d2dcc92585c, 262 blob; önceki 258 blob birebir,2 yeni2 değişen0 silme. R21 teknik kaynak ve devir uzak mevcut; eski R14 ZIP PERSISTENCE_OPEN. Bu güncelleme yalnız kural dokümanları, teknik değişiklik/test/Actions/Library yok.
 M1.8 2026-12-07: R21 gerçek saha kaynaklı nicel DC ve waveform örnek kapısı,5/5 yerel test,78 sayısal çözüm,2 model sınır dışı. Parent 34b41b284d3cc191c8365ddde575674ff819e89b; G1 BLOCKED,G2 açık. Actions/Library yok.
 M1.7 2026-12-07: R20 reverse deney adayı, pin-specific fault inventory, BBM ve hash/temperature/sequence kayıt kapısı,6/6 yerel test. Parent 287ad085660baadbfde685ad89ba565d500774e0; G1 BLOCKED,G2 açık. Actions/Library yok.
