@@ -12,6 +12,7 @@ from level_rule_gui import open_level_rule
 from multi_rule_gui import open_multi_rule
 from rule_profile_gui import open_profile_tool
 from state_matrix_gui import open_state_matrix
+from transition_reference_gui import open_reference
 
 class ProtocolWorkbench(Workbench):
     def __init__(self,window,port='',language='TR'):
@@ -30,6 +31,8 @@ class ProtocolWorkbench(Workbench):
         profile.pack(side='left',padx=4);self.controls.append(profile)
         matrix=ttk.Button(advanced,text=self.t('Durum ve geçiş teşhisi','State and transition diagnosis'),command=lambda:open_state_matrix(self))
         matrix.pack(side='left',padx=4);self.controls.append(matrix)
+        reference=ttk.Button(advanced,text=self.t('Referans geçiş teşhisi','Reference transition diagnosis'),command=lambda:open_reference(self))
+        reference.pack(side='left',padx=4);self.controls.append(reference)
         selection=ttk.Frame(window);selection.pack(fill='x')
         self.decode_pages=tk.StringVar(window,value='1')
         ttk.Label(selection,text=self.t('Çözümleme sayfası (1–32)','Decode pages (1–32)')).pack(side='left')
