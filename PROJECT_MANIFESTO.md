@@ -104,6 +104,8 @@ R27-C01 tarihsel PARTIAL: [tam protokol CSV çekirdeği](host/decoder_export.py)
 
 R28-C01 tarihsel PARTIAL: [bağımsız protokol sonuç sayfaları](host/decoder_pages.py), [5/5 hedefli test](host/test_decoder_pages.py), [ara devir](docs/engineering/78_LA08_R28_C01_PAGES.md). GUI o checkpoint'te bekliyordu; R28 finalinde tamamlandı. R27 çekirdek ve CSV aynen korunur.
 
+R29-C01 PARTIAL: [kayıt geneli UART çekirdeği](host/uart_scan.py), [5/5 hedefli test](host/test_uart_scan.py), [ara devir](docs/engineering/80_LA08_R29_C01_UART.md). GUI bekliyor, R28 ve eski protokol çekirdekleri korunur.
+
 ## 5. Ana yol haritası (kapı temelli; takvim veya garanti değil)
 | Kapı | Hedef ve çıkış ölçütü | Durum |
 |---|---|---|
