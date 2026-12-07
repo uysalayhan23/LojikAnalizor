@@ -76,6 +76,8 @@ P02: 50/50 erişilebilir tarihsel commit, sıfır kayıp eski path. R21 bağıms
 
 P03: 24 özgün ZIP gerçek byte kontrolü,22 benzersiz; toplam1115 CRC/1091 manifest,tekil1019/997 PASS; 919 önceki geçici sayı düzeltildi. [Arşiv kimlikleri](docs/artifacts/P03_ARCHIVES.tsv). Run10 özgün 26 seçili araç/solver raporu 47628 bayt, [7046 bayt kayıpsız gzip](docs/artifacts/LA08_RUN10_SELECTED_ORIGINAL.json.gz),lokal26/26 exact, blob741291c39f1e233bc759f4f087b33fbaf28d4064. R21 ve R16–R20 uzak SHA256 PASS. [P03 devir](docs/engineering/65_LA08_ARCHIVE_RECOVERY.md). Tam Run10 ZIP ve R10–R14 özgün birleşik paketler PERSISTENCE_OPEN; 21 Aralık 2026 süresi öncelikli. R22 ürün geliştirmesi R21 tabanından; aynı denetimleri tekrarlama. G0 PARTIAL,G1 BLOCKED,G2 OPEN,G5 bağımsız yazılım geliştirme mümkün.
 
+R22-C01 PARTIAL: [darbe arama çekirdeği](host/pulse_search.py) ve [7/7 hedefli test](host/test_pulse_search.py) ayrı güvenli checkpoint, [kanıt/devir](docs/engineering/66_LA08_R22_C01_PULSE_CORE.md). GUI henüz entegre edilmedi. P03 korunur.
+
 ## 5. Ana yol haritası (kapı temelli; takvim veya garanti değil)
 | Kapı | Hedef ve çıkış ölçütü | Durum |
 |---|---|---|
