@@ -1,6 +1,6 @@
 # Lojik Analizör — Kalıcı proje manifestosu
-Sürüm M1.22 · 2026-12-07 · Sahibi: proje sahibi Ayhan Uysal
-Durum: R31 G5 gözlenmiş uyarı konumu ve sekiz kanal olay çevresi; G1 BLOCKED, G2 açık, R32 sırada. Fiziksel üretim kabulü YOK.
+Sürüm M1.23 · 2026-12-07 · Sahibi: proje sahibi Ayhan Uysal
+Durum: R32 G5 kanallar arası tepki süresi; G1 BLOCKED, G2 açık, R33 sırada. Fiziksel üretim kabulü YOK.
 Bu dosya proje için tek ana kılavuzdur; AGENTS.md başlangıç protokolünü uygular. Geçmiş mühendislik belgeleri silinmez, bu özet onların yerine geçmez.
 
 ## 1. Amaç ve değişmez ürün kapsamı
@@ -57,6 +57,8 @@ Manifest oluşturulmadan önce doğrulanan teknik commit: 2c70bc3f78cdc68e7752ca
 - R30 G5 gerçek ürün: [UART rapor ve sayfalama](host/uart_report.py),[panel](host/uart_scan_gui.py),1002 çerçeve+1002 uyarı tam CSV ve4 bağımsız sayfa kombinasyonu,source SHA256 ve snapshot eşitliği,fsync/os.link atomik ezmesiz yayın,TR/EN progress/iptal/kapanış,1002. çerçeve başlangıç/stop örneği,uyarıda stop yok. C01 214de6567bff0cfbf969d6971b09a4e2ff66f0a1,9/9 hedefli;6/6 ilgili GUI,47/47 hedefli bütünleşik PASS,7 yeni test. [R30 devir](docs/engineering/83_LA08_R30_UART_REPORT.md). Tam regresyon NOT_RUN; hard-link olmayan dosya sistemi güvenli reddedilir,Windows/fiziksel NOT_RUN. R24–R28 korunur, R31 somut tanılama.
 
 - R31 G5 gerçek ürün: [uyarı konumu](host/decoder_scan.py),[olay çevresi](host/diagnostic_context.py),[TR/EN panel](host/decoder_scan_gui.py),ilk gözlenen ihlal/karar kenarı ve doğru sayfa,LA02 bağımsız,eksik işlemde başlangıç,8 kanal durum/kenar/nominal fark,1..10000 tick yarıçap,LOST kırpma,source SHA256,asenkron iptal. C01 8bf29557f03b8632bba5da8b7b20a8595c6431aa,32/32;4 yeni context core,2 yeni GUI,61 benzersiz hedefli PASS (32+4+25),9 yeni test. [R31 devir](docs/engineering/85_LA08_R31_DIAGNOSTIC_CONTEXT.md). Eski decoder varsayılanı korunur, kayıt geneli uyarı konumu kasıtlı güncellendi. Tam regresyon/Windows/fiziksel NOT_RUN. Nedensellik kanıtı değil. UART context açık, R32 kenar yanıtı ölçümü.
+
+- R32 G5 gerçek ürün: [tepki süresi çekirdeği](host/response_core.py),[TR/EN panel](host/response_gui.py),CH1–8 bağımsız kenar yönü,1..10000000 tick dahil yanıt sınırı,ilk yanıt,örtüşme karantinası,aynı tick,missing/censored/LOST/LA02 ayrımı,unassigned,all-pair min/max/mean ve10 sınıf,1200 eşleşme/3 retained test,source SHA256,gerçek tetik/yanıt navigasyonu,asenkron iptal. C01 439e4c23ed5206e77116e68e12e97c79bcfc7343,6/6;3 yeni GUI,26 benzersiz hedefli PASS (6+20),9 yeni test. [R32 devir](docs/engineering/87_LA08_R32_RESPONSE_TIMING.md). İlk1000 ayrıntı, tam regresyon/Windows/fiziksel NOT_RUN. R24–R31 korunur, R33 çok adımlı sinyal sırası.
 
 ## 4. Kanıt arşivleri ve kalıcılık
 Aşağıdakiler tarihsel doğrulanmış teslim kayıtlarıdır, bu manifesto turunda ZIP baytları yeniden edinilmedi. GitHub ikili aktarımı tamamlanmış sayılmaz. Her tur gerçek arşivi erişilebilir kaynaktan edin, SHA256/byte/CRC/manifest doğrula, nested zinciri koru; dosya kimliği veya URL uydurma. Yeni arşiv için gerçek erişilebilir konum ve restore komutu kaydet; sohbet sandbox geçicidir. Kalıcı Library veya yetkili repo ikili saklama başarıyla doğrulanmadıkça PERSISTENCE_OPEN. Kota veya aktarım engeli varsa izinsiz silme yok, durumu açık yaz.
@@ -116,7 +118,7 @@ R30-C01 tarihsel PARTIAL: [UART tam CSV ve sayfalama](host/uart_report.py), [9/9
 
 R31-C01 tarihsel PARTIAL: [gözlenmiş SPI/I2C uyarı konumu](host/decoder_scan.py), [32/32 hedefli PASS](host/test_warning_locations.py), [ara devir](docs/engineering/84_LA08_R31_C01_WARNING_LOCATION.md). Teşhis arayüzü o checkpoint'te bekliyordu, R31 finalinde tamamlandı; eski decoder varsayılanı ve UART/darbe kaynakları korunur.
 
-R32-C01 PARTIAL: [kanallar arası tepki çekirdeği](host/response_core.py), [6/6 hedefli test](host/test_response_core.py), [ara devir](docs/engineering/86_LA08_R32_C01_RESPONSE.md). GUI bekliyor, R24–R31 kaynakları korunur.
+R32-C01 tarihsel PARTIAL: [kanallar arası tepki çekirdeği](host/response_core.py), [6/6 hedefli test](host/test_response_core.py), [ara devir](docs/engineering/86_LA08_R32_C01_RESPONSE.md). GUI o checkpoint'te bekliyordu; R32 finalinde tamamlandı, R24–R31 kaynakları korunur.
 
 ## 5. Ana yol haritası (kapı temelli; takvim veya garanti değil)
 | Kapı | Hedef ve çıkış ölçütü | Durum |
@@ -141,6 +143,7 @@ Kapanış: yeni numaralı engineering devir belgesi, doküman indeksi, bu manife
 Bu komut, tarihsel uzun promptların yerine giriş noktasıdır; canlı kayıt okunmadan kendi başına bütün geçmişi temsil etmez.
 
 ## 8. Değişiklik kaydı
+M1.23 2026-12-07: R32 kanal tepki süresi,9 yeni test,26 benzersiz hedefli PASS. Parent 439e4c23ed5206e77116e68e12e97c79bcfc7343. Tam regresyon NOT_RUN; Actions/Library yok, fiziksel kabul yok.
 M1.22 2026-12-07: R31 gözlenmiş uyarı konumu ve8 kanal olay çevresi,9 yeni test,61 benzersiz hedefli PASS. Parent 8bf29557f03b8632bba5da8b7b20a8595c6431aa. Tam regresyon NOT_RUN; Actions/Library yok, fiziksel kabul yok.
 M1.21 2026-12-07: R30 tam UART CSV ve bağımsız sayfalama,7 yeni test,47/47 hedefli PASS. Parent 214de6567bff0cfbf969d6971b09a4e2ff66f0a1. Tam regresyon NOT_RUN; Actions/Library yok, fiziksel kabul yok.
 M1.20 2026-12-07: R29 kayıt geneli UART,8 yeni test,40/40 hedefli host PASS. Parent e68766e8adccdd374d1629e2c00e653399eab9dc. Tam regresyon bu turda çalıştırılmadı. Actions/Library yok, fiziksel kabul yok.
@@ -253,3 +256,5 @@ Git blob SHA-1 ve byte sayısı; tüm dosyalar orijinal yerinde, içerikleri de�
 | [82_LA08_R30_C01_REPORT.md](docs/engineering/82_LA08_R30_C01_REPORT.md) | `da9bbb04d8367988e670585b40c5f3cbff6b63b6` | 1775 |
 | [83_LA08_R30_UART_REPORT.md](docs/engineering/83_LA08_R30_UART_REPORT.md) | `b0c7030e1c28a0ffa913237c6c9740a039973b21` | 5255 |
 | [84_LA08_R31_C01_WARNING_LOCATION.md](docs/engineering/84_LA08_R31_C01_WARNING_LOCATION.md) | `808e1103c1ef07a8f4059f9fbb4aeb525db1d1e9` | 1890 |
+| [85_LA08_R31_DIAGNOSTIC_CONTEXT.md](docs/engineering/85_LA08_R31_DIAGNOSTIC_CONTEXT.md) | `65614e83bc57886aa2fd34ef7fa5876e2e26e22b` | 5468 |
+| [86_LA08_R32_C01_RESPONSE.md](docs/engineering/86_LA08_R32_C01_RESPONSE.md) | `7f431d68373304601cfe89c9d18e9eeb6d95ee10` | 2158 |

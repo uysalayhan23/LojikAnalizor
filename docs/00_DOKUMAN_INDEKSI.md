@@ -264,3 +264,8 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [C01 observed warning locations](engineering/84_LA08_R31_C01_WARNING_LOCATION.md)
 - [R31 evidence and devir](engineering/85_LA08_R31_DIAGNOSTIC_CONTEXT.md)
 - [Context core](../host/diagnostic_context.py), [core tests](../host/test_diagnostic_context.py), [GUI tests](../host/test_diagnostic_context_gui.py)
+
+## LA08-R32 channel response timing
+- [C01 checkpoint](engineering/86_LA08_R32_C01_RESPONSE.md)
+- [R32 evidence and devir](engineering/87_LA08_R32_RESPONSE_TIMING.md)
+- [Response core](../host/response_core.py), [panel](../host/response_gui.py), [core tests](../host/test_response_core.py), [GUI tests](../host/test_response_gui.py)

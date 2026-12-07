@@ -6,10 +6,14 @@ from decoder_gui import DecoderPanel
 from pulse_panel import PulsePanel
 from decoder_scan_gui import DecoderScanPanel
 from uart_scan_gui import UARTScanPanel
+from response_gui import ResponsePanel
 
 class ProtocolWorkbench(Workbench):
     def __init__(self,window,port='',language='TR'):
         super().__init__(window,port,language)
+        diagnostics=ttk.Frame(window);diagnostics.pack(fill='x')
+        response=ttk.Button(diagnostics,text=self.t('Kanal tepki süresi','Channel response timing'),command=self.response_scan)
+        response.pack(side='left',padx=4);self.controls.append(response)
         selection=ttk.Frame(window);selection.pack(fill='x')
         self.decode_pages=tk.StringVar(window,value='1')
         ttk.Label(selection,text=self.t('Çözümleme sayfası (1–32)','Decode pages (1–32)')).pack(side='left')
@@ -23,6 +27,11 @@ class ProtocolWorkbench(Workbench):
         scan.pack(side='left',padx=4);self.controls.append(scan)
         pulse=ttk.Button(selection,text=self.t("Darbe ara / CSV","Pulse search / CSV"),command=self.pulse_search)
         pulse.pack(side="left",padx=4);self.controls.append(pulse)
+    def response_scan(self):
+        if self.worker or not self.index:return
+        win=tk.Toplevel(self.window);win.transient(self.window)
+        ResponsePanel(win,self)
+        win.grab_set();self.window.wait_window(win);self.window.grab_set()
     def uart_scan(self):
         if self.worker or not self.index:return
         win=tk.Toplevel(self.window);win.transient(self.window)
