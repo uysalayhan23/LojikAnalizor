@@ -9,6 +9,7 @@ from uart_scan_gui import UARTScanPanel
 from response_gui import ResponsePanel
 from signal_order_gui import open_signal_order
 from level_rule_gui import open_level_rule
+from multi_rule_gui import open_multi_rule
 
 class ProtocolWorkbench(Workbench):
     def __init__(self,window,port='',language='TR'):
@@ -20,6 +21,8 @@ class ProtocolWorkbench(Workbench):
         sequence.pack(side='left',padx=4);self.controls.append(sequence)
         level=ttk.Button(diagnostics,text=self.t('Seviye koşulu','Level rule'),command=lambda:open_level_rule(self))
         level.pack(side='left',padx=4);self.controls.append(level)
+        multi=ttk.Button(diagnostics,text=self.t('Çoklu kural teşhisi','Multi-rule diagnosis'),command=lambda:open_multi_rule(self))
+        multi.pack(side='left',padx=4);self.controls.append(multi)
         selection=ttk.Frame(window);selection.pack(fill='x')
         self.decode_pages=tk.StringVar(window,value='1')
         ttk.Label(selection,text=self.t('Çözümleme sayfası (1–32)','Decode pages (1–32)')).pack(side='left')
