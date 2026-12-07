@@ -152,3 +152,8 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 ## LA08-R11 calibrated UART window
 - [R11 conditional design and evidence](engineering/52_LA08_R11_CALIBRATED_WINDOW.md)
 - [Calibrated window model](../hardware/R2DTR11/calibrated_window.py)
+
+## LA08-R12 dynamic UART guard
+- [R12 dynamic model and qualification gates](engineering/53_LA08_R12_DYNAMIC_GUARD.md)
+- [R12 delay circuit](../hardware/R2DTR12/dynamic_guard.py)
+- [Actual historical raw data margin](../hardware/R2DTR12/field_margin.py)
