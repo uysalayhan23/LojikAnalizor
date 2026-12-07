@@ -1,6 +1,6 @@
 # Lojik Analizör — Kalıcı proje manifestosu
-Sürüm M1.4 · 2026-12-07 · Sahibi: proje sahibi Ayhan Uysal
-Durum: R17 ayrı Ioff tampon/ham inhibit adayı; G1 açık, R18 sırada. Fiziksel üretim kabulü YOK.
+Sürüm M1.5 · 2026-12-07 · Sahibi: proje sahibi Ayhan Uysal
+Durum: R18 aktif idle yardımı ve G1 karar kapısı; üretim seçimi BLOCKED, R19 G2 bağımsız mühendislik. Fiziksel üretim kabulü YOK.
 Bu dosya proje için tek ana kılavuzdur; AGENTS.md başlangıç protokolünü uygular. Geçmiş mühendislik belgeleri silinmez, bu özet onların yerine geçmez.
 
 ## 1. Amaç ve değişmez ürün kapsamı
@@ -30,6 +30,8 @@ Manifest oluşturulmadan önce doğrulanan teknik commit: 2c70bc3f78cdc68e7752ca
 
 - R17 R16 gerçek kaynak ve rapor hash eşit; ayrı SN74LV125AN DIP14 tampon, BAT85 OR, 222ref601pin154net10domain, 8 saha bloğu eşit, 10/10 yeni yerel test. R16 227ref ve R13 233ref ayrı korunur. 48 RX corner (<=50pF koşullu PASS,100pF16/16 FAIL),16 TX,1024 raw,16 off budget; 25.555556uA ve .056784V koşullu, Ioff yalnız 0V katalog koşulu. OE stuck/open, missed capture, partial rail, TX idle transient, gerçek stok ve fiziksel ölçüm açık. [R17 devir](docs/engineering/58_LA08_R17_IOFF_BUFFER.md), [kaynak ve test](hardware/R2DTR17/buffer_guard.py). G1 OPEN; R18 gerçek karar kapısı, gereksiz parça artışı yok. R14 ZIP PERSISTENCE_OPEN, yeni ZIP/Library yok.
 
+- R18 gerçek R17 topolojisinden ayrı 224ref605pin156net10domain,8 saha bloğu eşit; 2 yeni direnç,4 eski kayıt değişikliği. Spare LV125 channel3 internal TX active idle,2.2k OR pulldown;9/9 yerel test,128 RC +1024 raw corner. 100pF 13.316603->.765684us,500pF66.583014->3.828419us koşullu; OR low margin .275578V. Tek arıza ve missed capture FAIL,partial rail UNKNOWN,actual adapter/physical NOT_RUN. R18 bench karşılaştırma önceliği, üretim seçimi BLOCKED. Yeni G1 varyantı yalnız yeni somut kanıtla; G2 bağımsız saha geliştirmesi ilerleyebilir. [R18 devir](docs/engineering/59_LA08_R18_IDLE_DECISION.md), [kaynak/test](hardware/R2DTR18/idle_guard.py). R14 ZIP PERSISTENCE_OPEN, yeni Library/ZIP yok.
+
 ## 4. Kanıt arşivleri ve kalıcılık
 Aşağıdakiler tarihsel doğrulanmış teslim kayıtlarıdır, bu manifesto turunda ZIP baytları yeniden edinilmedi. GitHub ikili aktarımı tamamlanmış sayılmaz. Her tur gerçek arşivi erişilebilir kaynaktan edin, SHA256/byte/CRC/manifest doğrula, nested zinciri koru; dosya kimliği veya URL uydurma. Yeni arşiv için gerçek erişilebilir konum ve restore komutu kaydet; sohbet sandbox geçicidir. Kalıcı Library veya yetkili repo ikili saklama başarıyla doğrulanmadıkça PERSISTENCE_OPEN. Kota veya aktarım engeli varsa izinsiz silme yok, durumu açık yaz.
 | Arşiv | Bayt | SHA256 | CRC/manifest |
@@ -53,8 +55,8 @@ R14 içinde R13, R13 içinde R12, R12 içinde R11, R11 içinde R10 ve eski zinci
 | Kapı | Hedef ve çıkış ölçütü | Durum |
 |---|---|---|
 | G0 | Kaynak, kanıt zinciri, geçmiş devir, canlı bütçe, eksik artefaktların gerçek erişimi | Kısmi; teknik tree doğrulandı, ikili kalıcılık açık |
-| G1 / R15–R18 | R10–R14 adaylarını gerçek datasheet/MPN/stock/fit ile karşılaştır; az parçalı otomatik bağımsız fault inhibit veya denetlenen besleme mimarisi seçimine aday geliştir; missed trigger, kısa dip, startup, brownout, rail collapse, backfeed, tek arıza ve otomatik güvenli yeniden etkinleştirme negatif kontrolleri. R14 manuel servis olarak korunur | OPEN; R17 Ioff ayrı aday ve koşullu ters besleme bütçesi; R18 slew, rearm, partial rail ve fault karar kapısı |
-| G2 | Sekiz kanal gerçek IF/CTR/termal/SOA/reverse/surge, tolerans ve yük, 3.3V negatif headroom, kalibrasyon ölçüm bütçesi; BBM SW9, gerçek adapter pin/VIO/ground/supply izolasyon ve harici bağlar | OPEN |
+| G1 / R15–R18 karar | R10–R14 adaylarını gerçek datasheet/MPN/stock/fit ile karşılaştır; az parçalı otomatik bağımsız fault inhibit veya denetlenen besleme mimarisi seçimine aday geliştir; missed trigger, kısa dip, startup, brownout, rail collapse, backfeed, tek arıza ve otomatik güvenli yeniden etkinleştirme negatif kontrolleri. R14 manuel servis olarak korunur | BLOCKED üretim seçimi; R18 bench karşılaştırma, yeni kanıt olmadan yeni varyant yok |
+| G2 | Sekiz kanal gerçek IF/CTR/termal/SOA/reverse/surge, tolerans ve yük, 3.3V negatif headroom, kalibrasyon ölçüm bütçesi; BBM SW9, gerçek adapter pin/VIO/ground/supply izolasyon ve harici bağlar | OPEN; R19 bağımsız saha mühendisliği öncelikli |
 | G3 | Seçilen mimari için standart okunabilir tam bağlantılı çok sayfalı KiCad şeması, pin/footprint ve netlist doğrulama, kesin THT BOM/tedarik, gerçek ERC hatalarının kök nedeni | OPEN |
 | G4 | Mimari seçiminden sonra ayrı yeni PCB, yönlendirme, izolasyon/creepage/clearance ve güç/termal, gerçek KiCad DRC, mekanik fit/kutu/STL. Eski kart değişmez | BLOCKED G1–G3 |
 | G5 | Firmware/host geriye uyumluluk, gerçek AVR ve zamanlama, buffer/LOST, kayıt bütünlüğü, tetikleme/ölçüm/decoder, TR/EN kullanılabilirlik, Windows/COM, bütün regresyon | Kısmi tarihsel; gerçek donanım açık |
@@ -72,6 +74,7 @@ Kapanış: yeni numaralı engineering devir belgesi, doküman indeksi, bu manife
 Bu komut, tarihsel uzun promptların yerine giriş noktasıdır; canlı kayıt okunmadan kendi başına bütün geçmişi temsil etmez.
 
 ## 8. Değişiklik kaydı
+M1.5 2026-12-07: R18 aktif TX idle, daha güçlü OR pulldown, 9/9 yerel test; G1 karar BLOCKED, R19 G2 bağımsız ilerleme. Parent 56726ff4ed56e762f5e3bce71a82f32243b6f2fc; canlı commit sonraki açılışta doğrulanır. Actions/Library yok.
 M1.4 2026-12-07: R17 gerçek kaynaklı Ioff tampon adayı, 10/10 yerel test, 5 parça azalma; G1 açık. Parent 8a1ccf43e753b0e180db51dc038676d6da33cd5e; canlı teknik commit sonraki açılışta doğrulanır. Library/Actions yok.
 M1.3 2026-12-07: R16 gerçek 5 kaynaklı entegrasyon, 13/13 yerel test ve ayrı pencere/raw inhibit aday; G1 açık. Parent 2d2069db503c4bab95a9259ccc9e4329de9db71f; canlı teknik commit sonraki açılışta doğrulanır. Actions/Library yok.
 M1.2 2026-12-07: R15 ayrı UV guard model ve negatif kontroller, gerçek kaynak/kanıt minimal teslim; G1 açık. Teknik taban bu turun parent dad0af575980fa0cc472e7eda55ae91906ed9602; canlı teknik commit sonraki açılışta doğrulanır. Library/Actions yok, fiziksel kabul yok.
@@ -139,3 +142,4 @@ Git blob SHA-1 ve byte sayısı; tüm dosyalar orijinal yerinde, içerikleri de�
 | [55_LA08_R14_SERVICE_ISOLATION.md](docs/engineering/55_LA08_R14_SERVICE_ISOLATION.md) | `a5a2e9c5e015bc283caf2a6b5244b8f219417b7d` | 4333 |
 | [56_LA08_R15_UV_GUARD.md](docs/engineering/56_LA08_R15_UV_GUARD.md) | `8d4d045ed88da25bcb5e672c969a8e105623cf88` | 4572 |
 | [57_LA08_R16_WINDOW_RAW_GUARD.md](docs/engineering/57_LA08_R16_WINDOW_RAW_GUARD.md) | `ed25a7e4cd52410b1fd733bbc1423b350d96f0ad` | 7046 |
+| [58_LA08_R17_IOFF_BUFFER.md](docs/engineering/58_LA08_R17_IOFF_BUFFER.md) | `f30726f9ac1fa8cf7297296771090d71d55657a6` | 7414 |

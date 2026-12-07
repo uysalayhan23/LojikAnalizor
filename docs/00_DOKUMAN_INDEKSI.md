@@ -185,3 +185,7 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 ## LA08-R17 Ioff UART buffer experiment
 - [R17 devir and evidence](engineering/58_LA08_R17_IOFF_BUFFER.md)
 - [R17 integrated candidate and tests](../hardware/R2DTR17/buffer_guard.py)
+
+## LA08-R18 fault-only idle assist and decision
+- [R18 engineering decision and evidence](engineering/59_LA08_R18_IDLE_DECISION.md)
+- [R18 source and tests](../hardware/R2DTR18/idle_guard.py)
