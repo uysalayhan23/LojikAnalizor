@@ -128,3 +128,8 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [R6 protection model and mechanical evidence](engineering/45_LA08_R6_PROTECTION.md)
 - [R3 candidate model and pin definitions](../hardware/R3/protection.py)
 - [R6 retention enclosure](../mechanical/LA08-R6/retention.scad)
+
+## LA08-R7 Turkey-market candidate
+- [Local-market design and qualification gates](engineering/46_LA08_R7_TR.md)
+- [R3-TR design model](../hardware/R3TR/local_design.py)
+- [Turkey BOM generator](../hardware/R3TR/procurement.py)
