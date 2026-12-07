@@ -1,5 +1,5 @@
 name: LA engineering qualification
-# Authorized run 4: isolated library configuration, pin roles, real partial PCB
+# Authorized run 5: targeted routed R2 subset, no redundant tool installation.
 on:
   push:
     branches: [main]
@@ -13,22 +13,15 @@ concurrency:
 jobs:
   engineering:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Install base tools
-        continue-on-error: true
-        run: bash tools/install_engineering_linux.sh base
-      - name: Install AVR toolchain
-        continue-on-error: true
-        run: bash tools/install_engineering_linux.sh avr
-      - name: Install KiCad
-        continue-on-error: true
+      - name: Install KiCad only
         run: bash tools/install_engineering_linux.sh cad
-      - name: Execute and capture independent checks
-        run: bash tools/cloud_engineering.sh "$RUNNER_TEMP/la-engineering"
+      - name: Validate R2 partial routing
+        run: bash tools/cloud_cad_route.sh "$RUNNER_TEMP/la-engineering"
       - name: Upload evidence even on failures
         if: always()
         uses: actions/upload-artifact@v4
