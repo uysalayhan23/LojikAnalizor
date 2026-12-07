@@ -1,0 +1,18 @@
+# R36-R1 — actual LA05 profile integration and bounded layout
+Base e091a19c8c1773747b0915de63eaf071b03b5296, tree 7bbe16c08559a9ba35be0212689c271ac39cac44, parent aa0e5f4430dada96eeb6184388e9aad59db7eec9,356 sources. AGENTS, M1.33 current opening/rules, 96/97 full devir read; earlier manifesto history not fully reread. Local /tmp/la35 and /tmp/la36 recovered into independent /tmp/la36r1; 42 Python modules/test files exact live blob/size/mode, no import shim, actual gui.App, IntegratedApp, ProtocolWorkbench. Full repository not checked out. Live Actions 10/20,10 runs10 attempts. R36 core unchanged,5 core PASS historical; R35 21/21 retained. 
+Profile tool TR/EN actual LA05 Workbench diagnostics button, preloads active recording A, modal grab restored. Standalone entry preserved. Scrollable 16-row editor and summary/detail tables, translated detail headings, count legend and verified snapshot disclaimer. Navigation now clears previous waveform before verifying (also on new comparison and rule/side change), checks source again after page read; worker completion rejected if current selected side/row differs. Mutation error clears canvas, historical comparison remains. Wave is verified snapshot, not live acquisition; no physical causality or safety guarantee. Full native DPI/Windows/COM/physical NOT_RUN.
+Actual Python3.13.5/Tk/Xvfb: xvfb-run -a python -m unittest -v test_profile_integration test_rule_profile_gui test_multi_rule_gui test_level_rule_gui test_la08_r33_launcher: 18 tests,17 PASS,1 FAIL,6.577s,0 ERROR/SKIP. Failure in new English test's widget selector (ttk.Combobox subclasses Entry, thus incorrect field identity before compare); no product code change after test. Corrected exact Entry type; xvfb-run -a python -m unittest -v test_profile_integration.IntegrationTests.test_real_la05_english_profile: 1/1 PASS,0.354s. 18 unique targeted tests across runs, including 2 new integration,3 affected profile,4 multi-rule,4 level-rule,5 launcher. 850x500 16th row visible after scrollbar, English actual modal prefilled A and B outcome/heading, existing TR profile actual file I/O, source mutation blank canvas, active close. No repeated unchanged core. First log3147 bytes SHA256 b567a7f06bc93f6e70337930f9e9afd818209dbb2c3f1692b60082e95fbedb22; final log210 bytes SHA256 678cf7925429be60a24c66187555d7e552d2d752b785174683b011b6be0b4429.
+- rule_profile_gui.py 15588 blob 6f6e89061347df8f99903e4723729d30b6da289b SHA256 f527a7a3e63069fe09157c7c612b0e710d57cc07f6e5986f86c6dec14ad10ed9
+- gui_la05.py 5050 blob 70f963f4f371c45fde964831e730b4a5ad709587 SHA256 343ed08f052b17a4f4c11b4a0cceeb8326bd919ac77587aeafedee0febbdb95a
+- test_rule_profile_gui.py 2781 blob 651fffd8c10dd021ab17b2e13e14f42c36c8fe52 SHA256 559e6382430b33252b62a69fbcf2537a89aeb89b87d22e8176ecfd573db8f2a9
+- test_profile_integration.py 2095 blob b58e88f3031ab887d7121398623e9c506f8ef83e SHA256 5780e703e50a004a3194bde5d108fd8f6d02d58661ff9c4272959d210c7bbc21
+Final raw log:
+```
+test_real_la05_english_profile (test_profile_integration.IntegrationTests.test_real_la05_english_profile) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.354s
+
+OK
+```
+Next R37 independent G5 development: machine diagnostic signal-state occupancy and transition matrix, observed dwell and transition evidence; no inferred cross-block or LOST transitions, actual navigation. G0 PARTIAL G1 BLOCKED G2 OPEN. P03 historical 50/50,24 ZIP/22 unique,1019 CRC/997 manifest,45957 R16–R21 and47628 Run10 selected bytes; full R10–R14 ZIP/full Run10 PERSISTENCE_OPEN expiry2026-12-21. No Actions, Library write/delete, PCB/production, other projects/automation. Expected-HEAD force:false [skip ci].

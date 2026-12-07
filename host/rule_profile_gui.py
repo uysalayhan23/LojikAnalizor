@@ -7,7 +7,15 @@ from tkinter import ttk, filedialog
 from rule_profile import profile, load, save, compare_files
 from multi_rule import locate
 from session_index import SessionIndex
-from pulse_search import ScanCancelled
+from pulse_search import ScanCancelled, fingerprint
+
+
+def open_profile_tool(wb):
+    if wb.worker or not wb.index:return
+    win=tk.Toplevel(wb.window);win.transient(wb.window)
+    panel=ProfileApp(win,'TR' if wb.tr else 'EN')
+    panel.files[0].set(str(wb.index.path))
+    win.grab_set();wb.window.wait_window(win);wb.window.grab_set()
 
 
 class ProfileApp:
@@ -24,7 +32,12 @@ class ProfileApp:
         self.open=ttk.Button(bar,text=self.t('Profil yükle','Load profile'),command=self.open_profile);self.open.pack(side='left')
         self.save=ttk.Button(bar,text=self.t('Profil kaydet','Save profile'),command=self.save_profile);self.save.pack(side='left')
         ttk.Label(edit,text=self.t('Sekiz karakter: CH1–8 için 0, 1 veya - (önemsiz). Süre nominal tick (100 µs).','Eight characters: 0, 1 or - (ignore) for CH1–8. Duration in nominal ticks (100 µs).')).pack(fill='x',pady=5)
-        grid=ttk.Frame(edit);grid.pack(fill='x');self.vars=[];self.widgets=[]
+        holder=ttk.Frame(edit);holder.pack(fill='both',expand=True)
+        self.rule_canvas=tk.Canvas(holder,height=250,highlightthickness=0);self.rule_canvas.pack(side='left',fill='both',expand=True)
+        scroll=ttk.Scrollbar(holder,orient='vertical',command=self.rule_canvas.yview);scroll.pack(side='right',fill='y');self.rule_canvas.configure(yscrollcommand=scroll.set)
+        grid=ttk.Frame(self.rule_canvas);self.rule_canvas.create_window((0,0),window=grid,anchor='nw')
+        grid.bind('<Configure>',lambda e:self.rule_canvas.configure(scrollregion=self.rule_canvas.bbox('all')))
+        self.vars=[];self.widgets=[]
         for j,label in enumerate((self.t('Kural adı','Rule name'),'CH1–8',self.t('Asgari tick','Min ticks'))):ttk.Label(grid,text=label).grid(row=0,column=j)
         for i in range(16):
             v=(tk.StringVar(root,f'R{i+1}'),tk.StringVar(root,'11------' if i==0 else '-10-----'),tk.StringVar(root,'3'))
@@ -35,16 +48,21 @@ class ProfileApp:
             bar=ttk.Frame(edit);bar.pack(fill='x',pady=3);ttk.Label(bar,text='AB'[i]).pack(side='left');ttk.Entry(bar,textvariable=var).pack(side='left',fill='x',expand=True)
             ttk.Button(bar,text=self.t('Kayıt seç','Choose recording'),command=lambda n=i:self.choose(n)).pack(side='left')
         self.coverage=ttk.Label(report,wraplength=1050);self.coverage.pack(fill='x')
-        self.table=ttk.Treeview(report,columns=('rule','a','b','ca','cb','fa','fb','delta'),show='headings',height=5,selectmode='browse')
+        summary_frame=ttk.Frame(report);summary_frame.pack(fill='x')
+        self.table=ttk.Treeview(summary_frame,columns=('rule','a','b','ca','cb','fa','fb','delta'),show='headings',height=5,selectmode='browse')
         for key,label in zip(self.table['columns'],(self.t('Kural','Rule'),self.t('A sonucu','A outcome'),self.t('B sonucu','B outcome'),'A Q/S/C','B Q/S/C','A %','B %','B−A pp')):self.table.heading(key,text=label);self.table.column(key,width=120)
-        self.table.pack(fill='x');self.table.bind('<<TreeviewSelect>>',lambda e:self.details())
+        self.table.pack(side='left',fill='both',expand=True);self.table.bind('<<TreeviewSelect>>',lambda e:self.details())
+        scrollbar=ttk.Scrollbar(summary_frame,orient='vertical',command=self.table.yview);scrollbar.pack(side='right',fill='y');self.table.configure(yscrollcommand=scrollbar.set)
         controls=ttk.Frame(report);controls.pack(fill='x');self.side=tk.StringVar(root,'A');s=ttk.Combobox(controls,textvariable=self.side,values=('A','B'),state='readonly',width=4);s.pack(side='left');s.bind('<<ComboboxSelected>>',lambda e:self.details())
-        self.rows=ttk.Treeview(report,columns=('status','first','proof','last','exit','ticks'),show='headings',height=5,selectmode='browse')
-        for key in self.rows['columns']:self.rows.heading(key,text=key);self.rows.column(key,width=145)
-        self.rows.pack(fill='x');self.rows.bind('<<TreeviewSelect>>',lambda e:self.refresh())
+        detail_frame=ttk.Frame(report);detail_frame.pack(fill='x')
+        self.rows=ttk.Treeview(detail_frame,columns=('status','first','proof','last','exit','ticks'),show='headings',height=5,selectmode='browse')
+        for key,label in zip(self.rows['columns'],(self.t('Durum','Status'),self.t('İlk','First'),self.t('Eşik','Threshold'),self.t('Son','Last'),self.t('Çıkış','Exit'),'Tick')):self.rows.heading(key,text=label);self.rows.column(key,width=145)
+        self.rows.pack(side='left',fill='both',expand=True);self.rows.bind('<<TreeviewSelect>>',lambda e:self.refresh())
+        scrollbar=ttk.Scrollbar(detail_frame,orient='vertical',command=self.rows.yview);scrollbar.pack(side='right',fill='y');self.rows.configure(yscrollcommand=scrollbar.set)
         self.buttons={}
         for key,tr,en in [('first','İlk','First'),('proof','Eşik','Threshold'),('last','Son','Last'),('exit','Çıkış','Exit')]:
             b=ttk.Button(controls,text=self.t(tr,en),command=lambda k=key:self.navigate(k),state='disabled');b.pack(side='left');self.buttons[key]=b
+        ttk.Label(report,text=self.t('Q/S/C: eşik gözlendi / kısa / sınırı belirsiz. Dalga biçimi yalnız doğrulanan kayıt anlık görüntüsüdür.','Q/S/C: threshold observed / short / censored. Waveform is a verified recording snapshot only.')).pack(fill='x')
         self.canvas=tk.Canvas(report,bg='#101827',height=210,highlightthickness=0);self.canvas.pack(fill='both',expand=True);self.wave=None;self.canvas.bind('<Configure>',lambda e:self.draw())
         bar=ttk.Frame(root,padding=8);bar.pack(fill='x');self.run=ttk.Button(bar,text=self.t('A/B karşılaştır','Compare A/B'),command=self.start);self.run.pack(side='left');ttk.Button(bar,text=self.t('İptal','Cancel'),command=self.stop.set).pack(side='left');self.info=ttk.Label(bar,wraplength=800);self.info.pack(side='left',padx=8)
         root.protocol('WM_DELETE_WINDOW',self.close);self.timer=root.after(50,self.poll)
@@ -94,7 +112,7 @@ class ProfileApp:
         try:value=self.value();paths=tuple(v.get() for v in self.files)
         except (ValueError,KeyError) as e:self.info.configure(text=str(e));return
         if not all(paths):self.info.configure(text=self.t('İki kayıt seçin','Choose two recordings'));return
-        self.info.configure(text=self.t('İnceleniyor…','Scanning…'));q=self.messages
+        self.wave=None;self.draw();self.info.configure(text=self.t('İnceleniyor…','Scanning…'));q=self.messages
         def work(stop):
             last=None
             def progress(side,done,total,count):
@@ -113,7 +131,11 @@ class ProfileApp:
             if self.stop.is_set() or k=='cancel':self.info.configure(text=self.t('İptal edildi','Cancelled'))
             elif k=='error':self.info.configure(text=v)
             elif k=='result':self.paths,self.result=v;self.render();self.info.configure(text=self.t('Tamamlandı','Completed'))
-            elif k=='wave':self.wave=v;self.draw();self.info.configure(text=self.t('Konum doğrulandı','Location verified'))
+            elif k=='wave':
+                request,wave=v
+                if request==(self.side.get(),self.selected()):
+                    self.wave=wave;self.draw();self.info.configure(text=self.t('Konum doğrulandı','Location verified'))
+                else:self.info.configure(text=self.t('Seçim değişti','Selection changed'))
             self.refresh()
         self.timer=self.root.after(50,self.poll)
     def render(self):
@@ -130,7 +152,7 @@ class ProfileApp:
     def details(self):
         sel=self.table.selection();key=(self.side.get(),int(sel[0])) if self.result and sel else None
         if key==self.detail_key:self.refresh();return
-        self.detail_key=key;self.rows.delete(*self.rows.get_children())
+        self.wave=None;self.draw();self.detail_key=key;self.rows.delete(*self.rows.get_children())
         if key is not None:
             e=self.result[self.side.get().lower()]['rules'][int(sel[0])]
             loc=lambda v:'—' if v is None else f'{v[0]+1}:{v[1]}'
@@ -147,10 +169,11 @@ class ProfileApp:
     def navigate(self,key):
         sel=self.selected()
         if self.job or not sel:return
-        side=self.side.get();snapshot=self.result[side.lower()];path=self.paths['AB'.index(side)];self.info.configure(text=self.t('Konum doğrulanıyor…','Verifying location…'))
+        self.wave=None;self.draw();side=self.side.get();snapshot=self.result[side.lower()];path=self.paths['AB'.index(side)];self.info.configure(text=self.t('Konum doğrulanıyor…','Verifying location…'))
         def work(stop):
             idx=SessionIndex(path);p,t,ch=locate(idx,snapshot,*sel,key,stop);segments=idx.page(p)
-            return 'wave',(side,p,t,ch,segments)
+            if fingerprint(idx,stop)!=snapshot['source_sha256']:raise ValueError('Recording differs from snapshot')
+            return 'wave',((side,sel),(side,p,t,ch,segments))
         self.launch(work)
     def draw(self):
         c=self.canvas;c.delete('all')

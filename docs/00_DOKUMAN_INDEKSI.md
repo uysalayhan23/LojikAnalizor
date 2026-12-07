@@ -289,3 +289,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [96 — R36-C01 profil çekirdeği (PARTIAL)](engineering/96_LA08_R36_C01_PROFILE.md)
 
 - [97 — R36 bağımsız profil karşılaştırma arayüzü](engineering/97_LA08_R36_PROFILE_GUI.md)
+
+- [98 — R36-R1 LA05 profil entegrasyonu](engineering/98_LA08_R36_R1_PROFILE_INTEGRATION.md)

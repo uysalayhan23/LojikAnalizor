@@ -43,6 +43,6 @@ class GuiTests(unittest.TestCase):
         self.assertEqual(a.wave[:4],('B',0,4,1));self.assertGreaterEqual(len(a.canvas.find_all()),18)
         self.assertEqual(a.result['profile'],VALUE)
         with open(a.paths[1],'a') as f:f.write(' ')
-        a.navigate('proof');self.wait(lambda:a.job is None);self.assertIn('snapshot',a.info['text']);self.assertEqual(a.wave[:4],('B',0,4,1))
+        a.navigate('proof');self.wait(lambda:a.job is None);self.assertIn('snapshot',a.info['text']);self.assertIsNone(a.wave);self.assertFalse(a.canvas.find_all())
     def test_close_active_and_no_overwrite(self):
         a=self.app;a.apply(VALUE);self.files();a.start();job=a.job;a.close();self.wait(lambda:not self.exists());self.assertFalse(job.is_alive())
