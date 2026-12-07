@@ -1,0 +1,2 @@
+# LA07 kullanım farkları
+LA04 firmware ve LA05 GUI değişmedi. R0 seçilebilir pasif, R1 8 bağımsız saha beslemeli komparatör, R2 sinyal beslemeli var/yok adayı. R2'de kademe anahtarı yok; yazılım gerilim etiketleri sadece bilgi. PC817 aktif düşük çıkış ve firmware terslemesi korunur. Fiziksel doğrulama bekliyor; makineye bağlama, zayıf sürücüyü/I2C'yi doğrudan yükleme. R2 kaynak akımı LED akımından daha büyük olabilir. 100us nominal örnek, UART1–600 baud ve SPI/I2C200Hz deneysel yazılım sınırları değişmez. Kutu STL yalnız prototip geometrisi, fiziksel uyum bekliyor.

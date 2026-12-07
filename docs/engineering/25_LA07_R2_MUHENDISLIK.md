@@ -1,0 +1,13 @@
+# LA07 R2 — ekonomik sinyal beslemeli akım sınırlayıcı adayı
+R0 ve R1 korunur. R2, saha beslemesi gerektirmeyen iki transistörlü giriş; dört kademe seçimi YOK, gerilim var/yok algılama adayı. R0/R1 yerine otomatik seçim veya üretim onayı yok. Her kanal ayrı saha dönüşü; PC817 çıkışı ve 4.7k lojik pullup aynı, D2–D9 ve UART korunur.
+## Parçalar
+- onsemi 2N5551: https://www.onsemi.com/pdf/datasheet/2n5551t-d.pdf ; TO92 E1 B2 C3, VCEO 160V, PD 625mW @25°C, 5mW/°C derating, RthetaJA 200°C/W veri sayfası montaj koşuluna bağlı. Exact lead form doğrulanmalı.
+- onsemi 2N3904: https://www.onsemi.com/pdf/datasheet/2n3904-d.pdf ; E1 B2 C3, VCEO 40V. Bu devrede düşük VCE ile çalışması amaçlanır; arızada garanti yok.
+- Vishay 1N5819: https://www.vishay.com/docs/88525/1n5817.pdf ; 40V VRRM, DO41; yüksek sıcaklıkta ters kaçak olabilir, transient garantisi yok.
+- Sharp PC817X: https://media.digikey.com/pdf/Data%20Sheets/Sharp%20PDFs/PC817X%20Series.pdf ; 50–600% CTR IF=5mA koşulu, düşük IF/ısıl/gecikme doğrulanmadı.
+## Topoloji
+D_R seri A IN+ K RECT; LED A RECT K LED_K, 1N4148 ters paralel. QP 2N5551 C LED_K, B BASE, E SENSE. QS 2N3904 C BASE, B SENSE, E RET. RB 10k RECT–BASE, RS 100R SENSE–RET. QS akım arttığında QP baz sürüşünü azaltır. Her iki transistor ve diyot gerçek pin dizilimi netlistte. Tek hata emniyeti yok; QP kısa devresi LED hasarı yaratabilir. Gerilimler ±28.8V nominal laboratuvar kapsamı ancak ters yönde model/ölçüm yok; >28.8V veya transient deneyi kalifiye tasarım olmadan yapılmaz.
+## DC tarama
+model.py: parça VBE/VF/beta aralıkları varsayımsal tarama, SPICE değil. 7 Vin x 256 köşe =1792. 3.3V: LED 4.8299–8.0441mA; 24V: 4.8399–8.0961mA; 28.8V: 4.8422–8.1082mA, maksimum toplam yük 10.8658mA, QP 0.21773W, RB 0.07695W. 200°C/W ile QP model sıcaklık artışı ~43.55°C; 85°C ortamda 128.55°C teorik, gerçek sekiz kanal ısısı/SOA ve PCB koşulları açık. 0.325W sınır 85°C datasheet derating hesabı, SOA kabulü değil. 3.3V IF bazı köşelerde 5mA altında; CTR garantisi yok. R2 yüksek empedanslı değildir; I2C ve zayıf sürücüye doğrudan bağlanmaz. OFF eşiği/kaçak, ters gerilim, darbe, ESR ve tolerans sıcaklık korelasyonu açık.
+## R1 inceleme
+Açık girişte 5V ve gate 4.95V nominal sense 1.16569V; 330k IN–RET pulldown önerisi 1.15231V, açık uç 0.57615V. Bu nominal 13.39mV marj kazancı; gerçek offset/bias/clamp kaçağıyla yeniden test edilmeli. İdeal gerilim kaynağı giriş eşikleri değişmez ancak 24V'ta ilave 72.7uA yük. R1 değiştirilmedi. Beslemesiz pozitif clamp akımının üst basit 28.8/330k ~87uA; tüm akım 2.2k bleed'e giderse ~0.192V rail tahmini. Bu backpower garantisi değil, diğer yollar ve sekans ölçülmeli. R1 aktif yüksek empedans seçeneği; R0 basit referans; R2 ekonomik var/yok adayı. Mimari fiziksel kabulden sonra seçilmeli.

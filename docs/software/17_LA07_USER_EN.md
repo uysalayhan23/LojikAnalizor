@@ -1,0 +1,2 @@
+# LA07 operation supplement
+R0 selectable passive, R1 separately powered comparator, R2 signal-powered current-limiter presence-detection candidate. R2 has no threshold range selector. GUI voltage labels are informational; existing firmware/GUI unchanged. No weak-driver or I2C direct connection. No qualified reverse, surge, thermal or logic threshold behavior; bench validation only, no machine use. Existing nominal sampling and experimental decoder limits unchanged. Case geometry not verified against final board or terminals.

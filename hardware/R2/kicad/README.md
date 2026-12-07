@@ -1,0 +1,1 @@
+80 symbols, 218 mapped endpoints. Candidate legacy pin-labelled symbols with passive pin types. Actual numbered PC817/BJT pins and K=1/A=2 diode footprint mapping. Proposed footprint library names not independently resolved. Module header numbering logical. Import/ERC/DRC not executed; no routed board or fabrication approval.

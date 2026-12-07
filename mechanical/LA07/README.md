@@ -1,0 +1,2 @@
+# LA07 case draft
+OpenSCAD: base 180x88x36 mm, lid 180x88x3, board envelope assumed 158x66; board holes 4mm from corners. 8 front openings 13x13, USB/5V openings provisional. No certified isolation/ingress/fire rating. Dimensions are not verified on actual PCB or terminal parts; no field use. Export base/lid with OpenSCAD -D 'part="base"' / 'part="lid"'. Actual local STL files delivered in chat, not stored as repo binaries. Geometry watertight single body for each, not physical fit or print test.

@@ -1,0 +1,74 @@
+ref,x_mm,y_mm,rotation,notes
+J1,9,5,0,5.08 pitch candidate
+D1R,9,14,90,DO41
+D1L,14,23,90,DO35
+R1B,5,24,90,axial
+Q1P,9,33,0,TO92
+Q1S,14,33,0,TO92
+R1S,5,34,90,axial
+U1,9,43,0,DIP4 barrier
+R1P,9,54,0,logic
+J2,28,5,0,5.08 pitch candidate
+D2R,28,14,90,DO41
+D2L,33,23,90,DO35
+R2B,24,24,90,axial
+Q2P,28,33,0,TO92
+Q2S,33,33,0,TO92
+R2S,24,34,90,axial
+U2,28,43,0,DIP4 barrier
+R2P,28,54,0,logic
+J3,47,5,0,5.08 pitch candidate
+D3R,47,14,90,DO41
+D3L,52,23,90,DO35
+R3B,43,24,90,axial
+Q3P,47,33,0,TO92
+Q3S,52,33,0,TO92
+R3S,43,34,90,axial
+U3,47,43,0,DIP4 barrier
+R3P,47,54,0,logic
+J4,66,5,0,5.08 pitch candidate
+D4R,66,14,90,DO41
+D4L,71,23,90,DO35
+R4B,62,24,90,axial
+Q4P,66,33,0,TO92
+Q4S,71,33,0,TO92
+R4S,62,34,90,axial
+U4,66,43,0,DIP4 barrier
+R4P,66,54,0,logic
+J5,85,5,0,5.08 pitch candidate
+D5R,85,14,90,DO41
+D5L,90,23,90,DO35
+R5B,81,24,90,axial
+Q5P,85,33,0,TO92
+Q5S,90,33,0,TO92
+R5S,81,34,90,axial
+U5,85,43,0,DIP4 barrier
+R5P,85,54,0,logic
+J6,104,5,0,5.08 pitch candidate
+D6R,104,14,90,DO41
+D6L,109,23,90,DO35
+R6B,100,24,90,axial
+Q6P,104,33,0,TO92
+Q6S,109,33,0,TO92
+R6S,100,34,90,axial
+U6,104,43,0,DIP4 barrier
+R6P,104,54,0,logic
+J7,123,5,0,5.08 pitch candidate
+D7R,123,14,90,DO41
+D7L,128,23,90,DO35
+R7B,119,24,90,axial
+Q7P,123,33,0,TO92
+Q7S,128,33,0,TO92
+R7S,119,34,90,axial
+U7,123,43,0,DIP4 barrier
+R7P,123,54,0,logic
+J8,142,5,0,5.08 pitch candidate
+D8R,142,14,90,DO41
+D8L,147,23,90,DO35
+R8B,138,24,90,axial
+Q8P,142,33,0,TO92
+Q8S,147,33,0,TO92
+R8S,138,34,90,axial
+U8,142,43,0,DIP4 barrier
+R8P,142,54,0,logic
+U9,79,58,0,18x33 envelope orientation pending
