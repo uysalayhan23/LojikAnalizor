@@ -277,3 +277,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [90 — LA08-R33 çok adımlı sinyal sırası](engineering/90_LA08_R33_SIGNAL_ORDER.md)
 
 - [91 — LA08-R33-R1 gerçek LA05 başlatıcı kabulü](engineering/91_LA08_R33_R1_LAUNCHER_ACCEPTANCE.md)
+
+- [92 — R34-C01 seviye koşulu çekirdeği (PARTIAL)](engineering/92_LA08_R34_C01_LEVEL_RULE.md)
