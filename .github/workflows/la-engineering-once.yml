@@ -1,5 +1,5 @@
 name: LA engineering qualification
-# Authorized run 6: physical interface pad mapping, field terminals and exact route audit
+# Authorized run 7: complete logic routing draft, exact API readback and full board DRC
 on:
   push:
     branches: [main]
@@ -20,7 +20,7 @@ jobs:
           persist-credentials: false
       - name: Install KiCad only
         run: bash tools/install_engineering_linux.sh cad
-      - name: Validate R2 routing and physical interface candidate
+      - name: Validate complete R2 routing draft
         run: bash tools/cloud_cad_route.sh "$RUNNER_TEMP/la-engineering"
       - name: Upload evidence even on failures
         if: always()
