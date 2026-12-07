@@ -254,3 +254,8 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [C01 checkpoint](engineering/80_LA08_R29_C01_UART.md)
 - [R29 evidence and devir](engineering/81_LA08_R29_UART_SCAN.md)
 - [UART core](../host/uart_scan.py), [panel](../host/uart_scan_gui.py), [core tests](../host/test_uart_scan.py), [GUI tests](../host/test_uart_scan_gui.py)
+
+## LA08-R30 full UART report and pages
+- [C01 checkpoint](engineering/82_LA08_R30_C01_REPORT.md)
+- [R30 evidence and devir](engineering/83_LA08_R30_UART_REPORT.md)
+- [UART report/page core](../host/uart_report.py), [core tests](../host/test_uart_report.py), [GUI tests](../host/test_uart_report_gui.py)
