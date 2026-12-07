@@ -1,0 +1,156 @@
+"""TR/EN recording-wide SPI/I2C search in the LA05 workbench."""
+import gc
+import json
+import queue
+import threading
+import tkinter as tk
+from tkinter import ttk, filedialog, messagebox
+from decoder_scan import scan, export_csv
+from pulse_search import ScanCancelled
+
+
+class DecoderScanPanel:
+    def __init__(self, win, wb):
+        self.win, self.wb, self.index = win, wb, wb.index
+        self.t = wb.t
+        self.result = None
+        self.locations = []
+        self.job = None
+        self.stop = threading.Event()
+        self.queue = queue.Queue()
+        win.title(self.t('Kayıt geneli protokol arama', 'Recording-wide protocol search'))
+        win.geometry('1050x680')
+        self.kind = tk.StringVar(win, 'SPI')
+        self.ch = [tk.StringVar(win, str(i+1)) for i in range(4)]
+        self.mode = tk.StringVar(win, '0')
+        self.order = tk.StringVar(win, 'MSB')
+        self.duplex = tk.BooleanVar(win, False)
+        self.queries = {self.t('Tümü','All'):'all',self.t('Veri baytı','Payload byte'):'byte',
+                        self.t('I2C adresi','I2C address'):'address','I2C NACK':'nack'}
+        self.query = tk.StringVar(win, next(iter(self.queries)))
+        self.value = tk.StringVar(win, '0xA5')
+        bar = ttk.Frame(win, padding=8);bar.pack(fill='x')
+        ttk.Label(bar,text=self.t('Protokol','Protocol')).grid(row=0,column=0)
+        ttk.Combobox(bar,textvariable=self.kind,values=('SPI','I2C'),width=8,state='readonly').grid(row=0,column=1)
+        for i,label in enumerate(('CLK/SCL','MOSI/SDA','CS','MISO')):
+            ttk.Label(bar,text=label).grid(row=1,column=i*2)
+            ttk.Combobox(bar,textvariable=self.ch[i],values=tuple(range(1,9)),width=4,state='readonly').grid(row=1,column=i*2+1)
+        ttk.Label(bar,text='SPI mode').grid(row=2,column=0)
+        ttk.Combobox(bar,textvariable=self.mode,values=('0','1','2','3'),width=4,state='readonly').grid(row=2,column=1)
+        ttk.Combobox(bar,textvariable=self.order,values=('MSB','LSB'),width=5,state='readonly').grid(row=2,column=2)
+        ttk.Checkbutton(bar,text='MISO',variable=self.duplex).grid(row=2,column=3)
+        ttk.Combobox(bar,textvariable=self.query,values=tuple(self.queries),width=17,state='readonly').grid(row=3,column=0,columnspan=2)
+        ttk.Entry(bar,textvariable=self.value,width=10).grid(row=3,column=2)
+        self.run=ttk.Button(bar,text=self.t('Kayıt genelinde ara','Search recording'),command=self.start);self.run.grid(row=3,column=3,columnspan=2)
+        ttk.Button(bar,text=self.t('İptal','Cancel'),command=self.stop.set).grid(row=3,column=5)
+        ttk.Label(win,text=self.t('Deneysel SPI/I2C ≤200 Hz; fiziksel doğrulama yok. LA02 blokları ayrı. En çok 1000 eşleşme ve 1000 uyarı saklanır. NACK her zaman hata değildir.', 'Experimental SPI/I2C ≤200 Hz; hardware unverified. LA02 blocks separate. Retain up to 1000 matches and 1000 issues. NACK is not always a fault.'),wraplength=1000).pack(fill='x',padx=8)
+        self.info=ttk.Label(win,padding=8,wraplength=1000);self.info.pack(fill='x')
+        frame=ttk.Frame(win);frame.pack(fill='both',expand=True,padx=8)
+        cols=('type','page','tick','summary')
+        self.table=ttk.Treeview(frame,columns=cols,show='headings',selectmode='browse')
+        for col,title,width in zip(cols,(self.t('Tür','Type'),self.t('Kayıt sayfası','Recording page'),self.t('Nominal µs','Nominal µs'),self.t('İçerik','Content')),(100,110,130,630)):
+            self.table.heading(col,text=title);self.table.column(col,width=width,stretch=col=='summary')
+        scroll=ttk.Scrollbar(frame,orient='vertical',command=self.table.yview);self.table.configure(yscrollcommand=scroll.set)
+        scroll.pack(side='right',fill='y');self.table.pack(fill='both',expand=True)
+        self.detail=tk.Text(win,height=5,wrap='word',state='disabled');self.detail.pack(fill='x',padx=8)
+        self.table.bind('<<TreeviewSelect>>',lambda e:self.show_detail())
+        actions=ttk.Frame(win,padding=8);actions.pack(fill='x')
+        self.go=ttk.Button(actions,text=self.t('Başlangıca git','Go to start'),command=self.navigate,state='disabled');self.go.pack(side='left')
+        self.save=ttk.Button(actions,text=self.t('Saklanan sonuçlar CSV','Retained results CSV'),command=self.export,state='disabled');self.save.pack(side='left')
+        win.protocol('WM_DELETE_WINDOW',self.close)
+        self.timer=win.after(100,self.poll)
+
+    def start(self):
+        if self.job is not None:return
+        try:
+            kind=self.kind.get();n=2 if kind=='I2C' else 4 if self.duplex.get() else 3
+            chs=tuple(int(v.get())-1 for v in self.ch[:n]);query=self.queries[self.query.get()]
+            raw=self.value.get().strip();value=int(raw,16 if raw.lower().startswith('0x') else 10) if query in ('byte','address') else None
+            args=(self.index,kind,chs,int(self.mode.get()),self.order.get()=='LSB',query,value)
+        except (ValueError,KeyError) as exc:
+            self.info.configure(text=str(exc));return
+        self.stop.clear();self.result=None;self.locations=[];self.table.delete(*self.table.get_children());self.show_detail()
+        for b in (self.run,self.go,self.save):b.configure(state='disabled')
+        self.info.configure(text=self.t('Kayıt taranıyor…','Scanning recording…'))
+        gc.collect()
+        queue_,cancelled=self.queue,self.stop.is_set
+        def worker():
+            last=-1
+            def progress(done,total,count):
+                nonlocal last
+                percent=100*done//max(1,total)
+                if percent!=last:
+                    last=percent;queue_.put(('progress',(done,total,count)))
+            try:queue_.put(('ok',scan(*args,cancelled=cancelled,progress=progress)))
+            except ScanCancelled:queue_.put(('cancel',None))
+            except Exception as exc:queue_.put(('error',str(exc)))
+        self.job=threading.Thread(target=worker,daemon=True);self.job.start()
+
+    def poll(self):
+        while True:
+            try:status,value=self.queue.get_nowait()
+            except queue.Empty:break
+            if status=='progress':
+                self.info.configure(text=self.t('Kayıt sayfası','Recording page')+f' {value[0]}/{value[1]} | {value[2]} | '+self.t('Doğrulama bekleniyor','Awaiting verification'))
+                continue
+            self.job.join();self.job=None;self.run.configure(state='normal')
+            if status=='ok':self.render(value)
+            else:self.info.configure(text=self.t('İptal edildi','Cancelled') if status=='cancel' else value)
+        self.timer=self.win.after(100,self.poll)
+
+    def render(self,result):
+        self.result=result
+        note=f"{result['kind']} | {self.t('Tam','Complete')}: {result['complete']} | {self.t('Eşleşme','Matches')}: {result['matches']} ({len(result['rows'])}) | {self.t('Uyarı','Issues')}: {result['issue_count']} ({len(result['issues'])}) | SHA256 {result['source_sha256'][:12]}…"
+        if result['discontinuous']:note+=' | BLOCK GAP'
+        elif result['terminal'] is None:note+=' | INCOMPLETE'
+        if result['observed_terminal']==5:note+=' | LOST'
+        if result['prefix_error']:note+=' | '+self.t('Doğrulanmış önek','Validated prefix')
+        self.info.configure(text=note)
+        for row in result['rows']:
+            if result['kind']=='SPI':
+                text='MOSI: '+' '.join(f'{b:02X}' for b in row['mosi'])
+                if row['miso'] is not None:text+=' | MISO: '+' '.join(f'{b:02X}' for b in row['miso'])
+            else:
+                text=f"0x{row['address']:02X} {'R' if row['read'] else 'W'} {'ACK' if row['address_ack'] else 'NACK'} | "+' '.join(f"{b:02X}({'ACK' if ack else 'NACK'})" for b,ack in row['data'])+' | '+row['end']
+            self.add_row(row['page'],row['tick'],self.t('İşlem','Frame'),text,json.dumps(row,ensure_ascii=False))
+        for page,tick,message in result['issues']:
+            self.add_row(page,tick,self.t('Uyarı','Issue'),message,message)
+        if self.locations:self.go.configure(state='normal')
+        self.save.configure(state='normal')
+
+    def add_row(self,page,tick,kind,text,detail):
+        self.table.insert('','end',iid=str(len(self.locations)),values=(kind,page+1,tick*100,text))
+        self.locations.append((page,tick,detail))
+
+    def show_detail(self):
+        selection=self.table.selection()
+        self.detail.configure(state='normal');self.detail.delete('1.0','end')
+        if selection:self.detail.insert('end',self.locations[int(selection[0])][2])
+        self.detail.configure(state='disabled')
+
+    def navigate(self):
+        selection=self.table.selection()
+        if self.job is not None or not selection or self.wb.index is not self.index:return
+        page,tick,_=self.locations[int(selection[0])]
+        old=self.wb.page_no
+        try:self.wb.page_no=page;self.wb.load_page()
+        except (ValueError,OSError,KeyError,TypeError,IndexError) as exc:
+            self.wb.page_no=old;self.info.configure(text=str(exc));return
+        self.wb.channel.set(self.result['channels'][0]+1)
+        self.wb.cursors=[tick,tick];self.wb.draw();self.close()
+
+    def export(self):
+        if self.job is not None or self.result is None:return
+        path=filedialog.asksaveasfilename(parent=self.win,defaultextension='.csv',filetypes=[('CSV','*.csv')])
+        if not path:return
+        try:
+            with open(path,'x',encoding='utf-8-sig',newline='') as f:export_csv(f,self.result)
+        except (OSError,ValueError) as exc:messagebox.showerror('LA26',str(exc),parent=self.win)
+
+    def close(self):
+        self.stop.set()
+        if self.timer is not None:self.win.after_cancel(self.timer);self.timer=None
+        if self.job is not None and self.job.is_alive():
+            self.win.withdraw();self.timer=self.win.after(50,self.close);return
+        if self.job is not None:self.job.join();self.job=None
+        self.win.destroy()

@@ -234,3 +234,8 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [C01 pages core checkpoint](engineering/72_LA08_R25_C01_PAGES.md)
 - [R25 feature evidence and devir](engineering/73_LA08_R25_RESULT_PAGES.md)
 - [Page core](../host/pulse_pages.py), [core tests](../host/test_pulse_pages.py), [GUI tests](../host/test_pulse_pages_gui.py)
+
+## LA08-R26 whole-record SPI/I2C search
+- [C01 decoder core checkpoint](engineering/74_LA08_R26_C01_DECODER.md)
+- [R26 evidence and devir](engineering/75_LA08_R26_DECODER_SCAN.md)
+- [Decoder scan](../host/decoder_scan.py), [panel](../host/decoder_scan_gui.py), [core tests](../host/test_decoder_scan.py), [GUI tests](../host/test_decoder_scan_gui.py)

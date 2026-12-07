@@ -1,6 +1,6 @@
 # Lojik Analizör — Kalıcı proje manifestosu
-Sürüm M1.16 · 2026-12-07 · Sahibi: proje sahibi Ayhan Uysal
-Durum: R25 G5 doğrulanmış sonuç sayfalama ve geç darbe navigasyonu; G1 BLOCKED, G2 açık, R26 sırada. Fiziksel üretim kabulü YOK.
+Sürüm M1.17 · 2026-12-07 · Sahibi: proje sahibi Ayhan Uysal
+Durum: R26 G5 kayıt geneli SPI/I2C arama, navigasyon ve CSV; G1 BLOCKED, G2 açık, R27 sırada. Fiziksel üretim kabulü YOK.
 Bu dosya proje için tek ana kılavuzdur; AGENTS.md başlangıç protokolünü uygular. Geçmiş mühendislik belgeleri silinmez, bu özet onların yerine geçmez.
 
 ## 1. Amaç ve değişmez ürün kapsamı
@@ -45,6 +45,8 @@ Manifest oluşturulmadan önce doğrulanan teknik commit: 2c70bc3f78cdc68e7752ca
 - R24 G5 gerçek ürün: [tam eşleşme akışlı CSV](host/pulse_export.py), [panel](host/pulse_panel.py),son arama filtre/hash/statistik yeniden doğrulama,19200 gerçek sentetik CSV satırı/3 retained, aynı dizin .partial,fsync,os.link atomik ezmesiz yayın,iptal/hata/çakışmada tamamlanmış çıktı yok,TR/EN arka plan ilerleme ve kapanış. Hard-link olmayan dosya sistemi güvenli reddedilir;Windows/COM NOT_RUN. C01 983bf4f9030f1929890a2016ce41638263b5c11b,19/19 hedefli;3/3 yeni GUI,114/114 host PASS,9 yeni test. [R24 devir](docs/engineering/71_LA08_R24_FULL_EXPORT.md). İlk1000 detay/istatistik korunur, sonuç sayfalama R25. P03 korunur.
 
 - R25 G5 gerçek ürün: [sayfalama](host/pulse_pages.py), [panel](host/pulse_panel.py),önceki/sonraki/doğrudan sonuç sayfası,1000 satır/sayfa,19200 sentetik eşleşme20 sayfa tam R24 CSV sıra eşitliği,son200,önce/sonra SHA256 ve snapshot eşitliği,TR/EN,1000 sonrası başlangıç/bitiş navigasyonu,iptal ve kaynak değişikliğinde eski görünüm korunur. R24 search/export değişmedi. C01 69e4d91357892e95f2916b76470a377ef1a8045c,5/5 hedefli;3/3 yeni GUI,122/122 host PASS,8 yeni test. [R25 devir](docs/engineering/73_LA08_R25_RESULT_PAGES.md). Her sayfa tam tarama,performans benchmark yok,Windows/fiziksel NOT_RUN. R26 somut decoder geliştirmesi. P03 korunur.
+
+- R26 G5 gerçek ürün: [kayıt geneli SPI/I2C tarayıcı](host/decoder_scan.py),[TR/EN panel](host/decoder_scan_gui.py),gözlenmiş işlem sınırları,4096 ilgili aralık/işlem,1000 eşleşme ve1000 uyarı,4 SPI mode/2 order,byte/adres/NACK arama,LA02 ayrı/LOST koruma,önce/sonra SHA256,hex tablo ve başlangıç navigasyonu,saklanan CSV. C01 a2d710daebc61b860edeb48524c069e104f871d7,6/6 hedefli;3/3 yeni GUI,131/131 host PASS,9 yeni test. [R26 devir](docs/engineering/75_LA08_R26_DECODER_SCAN.md). İlk3 fixture hatası düzeltildi. Decoder tam CSV/atomik yayın ve gerçek4096 limit testi açık; fiziksel/Windows NOT_RUN. R25 ve eski decoder kaynakları korunur.
 
 ## 4. Kanıt arşivleri ve kalıcılık
 Aşağıdakiler tarihsel doğrulanmış teslim kayıtlarıdır, bu manifesto turunda ZIP baytları yeniden edinilmedi. GitHub ikili aktarımı tamamlanmış sayılmaz. Her tur gerçek arşivi erişilebilir kaynaktan edin, SHA256/byte/CRC/manifest doğrula, nested zinciri koru; dosya kimliği veya URL uydurma. Yeni arşiv için gerçek erişilebilir konum ve restore komutu kaydet; sohbet sandbox geçicidir. Kalıcı Library veya yetkili repo ikili saklama başarıyla doğrulanmadıkça PERSISTENCE_OPEN. Kota veya aktarım engeli varsa izinsiz silme yok, durumu açık yaz.
@@ -92,7 +94,7 @@ R24-C01 tarihsel PARTIAL: [tam ayrıntı akışlı CSV](host/pulse_export.py), [
 
 R25-C01 tarihsel PARTIAL: [sonuç sayfalama çekirdeği](host/pulse_pages.py), [5/5 hedefli test](host/test_pulse_pages.py), [ara devir](docs/engineering/72_LA08_R25_C01_PAGES.md). GUI o checkpoint'te bekliyordu, R25 finalinde tamamlandı. R24 çekirdek ve aktarım aynen korunur.
 
-R26-C01 PARTIAL: [kayıt geneli SPI/I2C arama çekirdeği](host/decoder_scan.py), [6/6 hedefli test](host/test_decoder_scan.py), [ara devir](docs/engineering/74_LA08_R26_C01_DECODER.md). GUI bekliyor. R25 ve eski çözümleyiciler korunur.
+R26-C01 tarihsel PARTIAL: [kayıt geneli SPI/I2C arama çekirdeği](host/decoder_scan.py), [6/6 hedefli test](host/test_decoder_scan.py), [ara devir](docs/engineering/74_LA08_R26_C01_DECODER.md). GUI o checkpoint'te bekliyordu; R26 finalinde tamamlandı. R25 ve eski çözümleyiciler korunur.
 
 ## 5. Ana yol haritası (kapı temelli; takvim veya garanti değil)
 | Kapı | Hedef ve çıkış ölçütü | Durum |
@@ -117,6 +119,7 @@ Kapanış: yeni numaralı engineering devir belgesi, doküman indeksi, bu manife
 Bu komut, tarihsel uzun promptların yerine giriş noktasıdır; canlı kayıt okunmadan kendi başına bütün geçmişi temsil etmez.
 
 ## 8. Değişiklik kaydı
+M1.17 2026-12-07: R26 kayıt geneli SPI/I2C arama,9 yeni test,131/131 host PASS. Parent a2d710daebc61b860edeb48524c069e104f871d7. Actions/Library yok, fiziksel kabul yok.
 M1.16 2026-12-07: R25 doğrulanmış sonuç sayfalama,8 yeni test,122/122 host PASS. Parent 69e4d91357892e95f2916b76470a377ef1a8045c. Actions/Library yok, fiziksel kabul yok.
 M1.15 2026-12-07: R24 tam eşleşme akışlı CSV ve ezmesiz atomik yayın,9 yeni test,114/114 host PASS. Parent 983bf4f9030f1929890a2016ce41638263b5c11b. Actions/Library yok, fiziksel kabul yok.
 M1.14 2026-12-07: R23 tüm eşleşme istatistikleri, histogram, kaynak SHA256 ve özet CSV,9 yeni test,105/105 host PASS. Parent 05872c028af1d6115e551ad3b016eb79acf4604e. Actions/Library yok, fiziksel kabul yok.
@@ -211,3 +214,5 @@ Git blob SHA-1 ve byte sayısı; tüm dosyalar orijinal yerinde, içerikleri de�
 | [70_LA08_R24_C01_EXPORT.md](docs/engineering/70_LA08_R24_C01_EXPORT.md) | `f425fb5f4c1aabefcadb2de0be06559f88811501` | 2065 |
 | [71_LA08_R24_FULL_EXPORT.md](docs/engineering/71_LA08_R24_FULL_EXPORT.md) | `5524e2759fd5d0302bf6f5cd2a81f8bc571c3623` | 5709 |
 | [72_LA08_R25_C01_PAGES.md](docs/engineering/72_LA08_R25_C01_PAGES.md) | `aaaa88a22f994a9e9d10d0092adfb5e8f57a37a6` | 1717 |
+| [73_LA08_R25_RESULT_PAGES.md](docs/engineering/73_LA08_R25_RESULT_PAGES.md) | `e61e40f22b4546a8c5dfdc774a6f460e5dd4405f` | 4983 |
+| [74_LA08_R26_C01_DECODER.md](docs/engineering/74_LA08_R26_C01_DECODER.md) | `8c7c79ba53f1ee4981501913078a175222f3121e` | 2373 |
