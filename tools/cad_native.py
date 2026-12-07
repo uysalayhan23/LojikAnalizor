@@ -16,6 +16,18 @@ def mm(mil):return f'{mil*.0254:.4f}'.rstrip('0').rstrip('.') or '0'
 def at(x,y,angle=0):return f'(at {mm(x)} {mm(y)} {angle})'
 def prop(name,value,x,y):return f'(property {q(name)} {q(value)} {at(x,y)} (effects (font (size 1 1))))'
 
+def pin_type(ref,pname,value):
+    # Actual functional roles. Discrete transistor pins are passive per schematic convention.
+    if ref=='U9':
+        if pname in ('VCC','GND','RAW'):return 'power_in'
+        if pname in ('D0','RST') or pname in tuple('D'+str(i) for i in range(2,10)):return 'input'
+        if pname=='D1':return 'output'
+        return 'bidirectional' if pname.startswith(('D','A')) else 'passive'
+    if 'LM393B' in value:
+        return {'1':'open_collector','2':'input','3':'input','4':'power_in','5':'input','6':'input','7':'open_collector','8':'power_in'}[pname]
+    if '2N7002' in value and pname=='1':return 'input'
+    return 'passive'
+
 def generate(rev,dest):
     directory,stem,ncomp,npin=SPECS[rev]
     source=ROOT/directory
@@ -50,15 +62,15 @@ def generate(rev,dest):
                     f'(symbol {q(symbol_name)} (pin_names (offset 0.508)) (exclude_from_sim no) (in_bom yes) (on_board yes)',
                     prop('Reference',re.match('[A-Za-z]+',ref).group(),0,200),
                     prop('Value',sym,0,-end-200),
-                    prop('Footprint',footprints[ref],0,0),prop('Datasheet','',0,0),prop('Description','Passive draft pin map',0,0),
+                    prop('Footprint',footprints[ref],0,0),prop('Datasheet','',0,0),prop('Description','Functional pin-role draft; logical module pads',0,0),
                     f'(symbol {q(sym+"_0_1")} (rectangle (start {mm(-600)} {mm(100)}) (end {mm(600)} {mm(-end-100)}) (stroke (width 0.254) (type default)) (fill (type background))))',
                     f'(symbol {q(sym+"_1_1")}',
-                    *[f'(pin passive line {at(800,-j*100,180)} (length 5.08) (name {q(pname)} (effects (font (size 1 1)))) (number {q(pin)} (effects (font (size 1 1)))))' for j,(pin,pname,net) in enumerate(pins)],
+                    *[f'(pin {pin_type(ref,pname,values[ref])} line {at(800,-j*100,180)} (length 5.08) (name {q(pname)} (effects (font (size 1 1)))) (number {q(pin)} (effects (font (size 1 1)))))' for j,(pin,pname,net) in enumerate(pins)],
                     '))'])
             embedded.append(definition(full));library.append(definition(sym))
             placed.extend([f'(symbol (lib_id {q(full)}) {at(x,y)} (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid {uid(rev,ref)})',
                            prop('Reference',ref,x,y-200),prop('Value',values[ref],x,y+end+200),
-                           prop('Footprint',footprints[ref],x,y),prop('Datasheet','',x,y),prop('Description','Passive draft pin map',x,y),
+                           prop('Footprint',footprints[ref],x,y),prop('Datasheet','',x,y),prop('Description','Functional pin-role draft; logical module pads',x,y),
                            *[f'(pin {q(pin)} (uuid {uid(rev,ref,pin)}))' for pin,_,_ in pins],
                            f'(instances (project {q(project)} (path {q("/"+json.loads(root))} (reference {q(ref)}) (unit 1))))',
                            ')'])
@@ -73,12 +85,13 @@ def generate(rev,dest):
     assert y<32500,(rev,y)
     content=['(kicad_sch (version 20250114) (generator "la_cloud") (generator_version "1.0")',
              f'(uuid {root}) (paper "A0")',
-             '(title_block (title "Native connectivity candidate - passive draft") (rev "Cloud R3"))',
+             '(title_block (title "Native connectivity candidate - pin-role draft") (rev "Cloud R4"))',
              '(lib_symbols',*embedded,')',*placed,'(sheet_instances (path "/" (page "1")))','(embedded_fonts no)',')']
     (dest/(project+'.kicad_sch')).write_text('\n'.join(content)+'\n')
     (dest/(libname+'.kicad_sym')).write_text('\n'.join(['(kicad_symbol_lib (version 20241209) (generator "la_cloud")',*library,')'])+'\n')
-    (dest/'sym-lib-table').write_text('(sym_lib_table (version 7) (lib (name "'+libname+'")(type "KiCad")(uri "${KIPRJMOD}/'+libname+'.kicad_sym")(options "")(descr "Passive draft")) )\n')
+    (dest/'sym-lib-table').write_text('(sym_lib_table (version 7) (lib (name "'+libname+'")(type "KiCad")(uri "${KIPRJMOD}/'+libname+'.kicad_sym")(options "")(descr "Pin-role draft")) )\n')
     (dest/'PIN_MAP.csv').write_bytes((source/'PIN_MAP.csv').read_bytes())
+    (dest/(project+'.kicad_pro')).write_text('{}\n')
     print(rev,ncomp,npin,'native embedded-symbol draft generated')
 
 if __name__=='__main__':

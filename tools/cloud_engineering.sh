@@ -28,6 +28,8 @@ for sketch in LA01 LA03 LA04; do
 done
 run kicad_version kicad-cli version
 run cad_native /usr/bin/python3 tools/cad_native.py "$out/native"
+export KICAD_CONFIG_HOME="$out/kicad-config"
+run cad_config /usr/bin/python3 tools/cad_config.py "$out/native" "$KICAD_CONFIG_HOME"
 for entry in "R0:$out/native/R0/R0Native.kicad_sch" "R1:$out/native/R1/R1Native.kicad_sch" "R2:$out/native/R2/R2Native.kicad_sch"; do
   name="${entry%%:*}"; path="${entry#*:}"
   run "netlist_$name" kicad-cli sch export netlist --output "$out/$name.net" "$path"
@@ -36,7 +38,9 @@ for entry in "R0:$out/native/R0/R0Native.kicad_sch" "R1:$out/native/R1/R1Native.
   run "erc_$name" kicad-cli sch erc --severity-all --exit-code-violations --output "$out/$name.erc.txt" "$path"
 done
 # No routed PCB: do not fabricate an empty board to claim DRC.
-printf 'pcb_drc\tNA\tBLOCKED_NO_ROUTED_PCB\n' >> "$out/status.tsv"
+run pcb_placement /usr/bin/python3 tools/pcb_r2_placement.py "$out/native/R2" "$out/pcb"
+run pcb_partial_drc kicad-cli pcb drc --severity-all --exit-code-violations --output "$out/pcb/R2-placement.drc.txt" "$out/pcb/R2-placement-only.kicad_pcb"
+printf 'pcb_full_drc\tNA\tBLOCKED_INCOMPLETE_UNROUTED_PCB\n' >> "$out/status.tsv"
 run ngspice_version ngspice --version
 run r2_generic_spice ngspice -b hardware/qualification/R2_screening.cir
 run openscad_base openscad -D 'part="base"' -o "$out/base.stl" mechanical/LA07/enclosure.scad

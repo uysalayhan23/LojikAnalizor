@@ -1,5 +1,5 @@
 name: LA engineering qualification
-# Authorized run 3: native embedded KiCad schematic candidates
+# Authorized run 4: isolated library configuration, pin roles, real partial PCB
 on:
   push:
     branches: [main]
