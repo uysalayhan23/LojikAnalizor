@@ -1,0 +1,3 @@
+(sym_lib_table
+ (lib (name "R1")(type "Legacy")(uri "${KIPRJMOD}/R1.lib")(options "")(descr "Draft logical symbols"))
+)

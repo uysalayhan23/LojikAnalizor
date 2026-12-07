@@ -1,0 +1,2 @@
+# R1 legacy KiCad draft
+224 symbols, 570 logical endpoints. All parts use custom pin-labelled placeholder symbols, including passive electrical types. Pin numbers are logical, not guaranteed physical pads; PIN_MAP.csv is authoritative for this draft. DTR optional NC, DNP TVS is shown but not fitted. Open/import with KiCad and replace placeholders with real symbols and footprint mappings before ERC/DRC. Layout not rendered in KiCad, no board or Gerbers. Do not manufacture. R0 remains unchanged.
