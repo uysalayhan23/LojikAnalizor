@@ -201,3 +201,9 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 ## LA08-R21 nonlinear DC and waveform sample evidence
 - [R21 engineering evidence and devir](engineering/62_LA08_R21_QUANTITATIVE_WAVEFORM.md)
 - [R21 solver, waveform parsers and tests](../hardware/R2DTR21/quantitative.py)
+
+## P01–P02 preservation and restart
+- [P01 recovery checkpoint](engineering/63_LA08_PRESERVATION_AUDIT.md)
+- [P02 restart and recovery evidence](engineering/64_LA08_PRESERVATION_RESTART.md)
+- [R21 original compressed report](artifacts/LA08_R21_ORIGINAL.json.gz)
+- [R16–R20 original compressed reports](artifacts/LA08_R16_R20_ORIGINAL.json.gz)
