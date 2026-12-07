@@ -1,6 +1,6 @@
 # Lojik Analizör — Kalıcı proje manifestosu
-Sürüm M1.36 · 2026-12-07 · Sahibi: proje sahibi Ayhan Uysal
-Durum: R37 gerçek durum/geçiş teşhisi hedefli PASS; R38 sırada; tam regresyon açık, G1 BLOCKED, G2 açık. Fiziksel üretim kabulü YOK.
+Sürüm M1.37 · 2026-12-07 · Sahibi: proje sahibi Ayhan Uysal
+Durum: R38-C01 referans geçiş çekirdeği PARTIAL; GUI sırada; tam regresyon açık, G1 BLOCKED, G2 açık. Fiziksel üretim kabulü YOK.
 Bu dosya proje için tek ana kılavuzdur; AGENTS.md başlangıç protokolünü uygular. Geçmiş mühendislik belgeleri silinmez, bu özet onların yerine geçmez.
 
 ## 1. Amaç ve değişmez ürün kapsamı
@@ -86,6 +86,8 @@ Manifest oluşturulmadan önce doğrulanan teknik commit: 2c70bc3f78cdc68e7752ca
 
 - R37 [TR/EN durum ve geçiş teşhisi](host/state_matrix_gui.py),[test](host/test_state_matrix_gui.py),8 çekirdek+3 yeni GUI+18 etkilenen kabul=29 benzersiz hedefli PASS; gerçek LA05,filtreli yönlü geçiş,nominal süre ve gerçek sayfa/imleç. İlk test toplam süre beklentisi onarıldı. [Devir](docs/engineering/100_LA08_R37_STATE_MATRIX_GUI.md). Tam regresyon/Windows/COM/fiziksel NOT_RUN. R38 referans geçiş teşhisi.
 
+- R38-C01 [referans geçiş çekirdeği](host/transition_reference.py),[test](host/test_transition_reference.py),7/7 yeni PASS; kesin şema,ezmesiz kayıt,ortak/yeni çift/yeni durum,referans-only gözlenmedi,gerçek konum. [Devir](docs/engineering/101_LA08_R38_C01_TRANSITION_REFERENCE.md). GUI NOT_RUN.
+
 ## 4. Kanıt arşivleri ve kalıcılık
 Aşağıdakiler tarihsel doğrulanmış teslim kayıtlarıdır, bu manifesto turunda ZIP baytları yeniden edinilmedi. GitHub ikili aktarımı tamamlanmış sayılmaz. Her tur gerçek arşivi erişilebilir kaynaktan edin, SHA256/byte/CRC/manifest doğrula, nested zinciri koru; dosya kimliği veya URL uydurma. Yeni arşiv için gerçek erişilebilir konum ve restore komutu kaydet; sohbet sandbox geçicidir. Kalıcı Library veya yetkili repo ikili saklama başarıyla doğrulanmadıkça PERSISTENCE_OPEN. Kota veya aktarım engeli varsa izinsiz silme yok, durumu açık yaz.
 | Arşiv | Bayt | SHA256 | CRC/manifest |
@@ -169,6 +171,7 @@ Kapanış: yeni numaralı engineering devir belgesi, doküman indeksi, bu manife
 Bu komut, tarihsel uzun promptların yerine giriş noktasıdır; canlı kayıt okunmadan kendi başına bütün geçmişi temsil etmez.
 
 ## 8. Değişiklik kaydı
+M1.37 2026-12-08: R38-C01 referans geçiş çekirdeği,7/7 PASS,PARTIAL. Parent b9cd0fc0402fc9fb0a8df14b566435db2ea07866. Actions/Library yok.
 M1.36 2026-12-07: R37 gerçek durum/geçiş paneli,8 çekirdek+3 GUI+18 etkilenen regresyon PASS. Parent 7145591ed486a897a72808c609dac6f726852fa1. Actions/Library yok.
 M1.35 2026-12-07: R37-C01 durum/geçiş çekirdeği,8/8 PASS,PARTIAL. Parent 71627f2091d35e26dface38a47d3ae32a27f022c. Actions/Library yok.
 M1.34 2026-12-07: R36-R1 LA05 profil entegrasyonu,18 hedefli PASS (17+1),16 satır ve güvenli dalga gösterimi. Parent e091a19c8c1773747b0915de63eaf071b03b5296. Actions/Library yok.

@@ -295,3 +295,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [99 — R37-C01 durum/geçiş çekirdeği (PARTIAL)](engineering/99_LA08_R37_C01_STATE_MATRIX.md)
 
 - [100 — R37 durum ve geçiş teşhisi ürün kabulü](engineering/100_LA08_R37_STATE_MATRIX_GUI.md)
+
+- [101 — R38-C01 referans geçiş çekirdeği (PARTIAL)](engineering/101_LA08_R38_C01_TRANSITION_REFERENCE.md)
