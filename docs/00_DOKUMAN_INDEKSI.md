@@ -46,3 +46,11 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [KiCad legacy şema adayı](../hardware/kicad/LA04_HW_R0.sch)
 - [KiCad pin eşleme](../hardware/kicad/PIN_MAP.csv)
 - [KiCad kullanım ve sınırlar](../hardware/kicad/README.md)
+
+## LA05 protokol dokümanları
+- [12_LA05_COZUMLEME_TR.md](../docs/software/12_LA05_COZUMLEME_TR.md)
+- [13_LA05_USER_EN.md](../docs/software/13_LA05_USER_EN.md)
+- [18_LA05_PROTOKOL_MUHENDISLIGI.md](../docs/engineering/18_LA05_PROTOKOL_MUHENDISLIGI.md)
+- [19_LA05_TEST_KANITI.md](../docs/engineering/19_LA05_TEST_KANITI.md)
+- [20_LA05_DEVIR.md](../docs/engineering/20_LA05_DEVIR.md)
+- [PDF engineering note](pdf/LA05-Protocol-Engineering.pdf)

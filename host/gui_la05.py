@@ -1,0 +1,31 @@
+"""LA05 launcher preserves LA04 workflow and adds a page decoder."""
+import tkinter as tk
+from tkinter import ttk,messagebox
+from gui_la04 import IntegratedApp,Workbench
+from decoder_gui import DecoderPanel
+
+class ProtocolWorkbench(Workbench):
+    def __init__(self,window,port='',language='TR'):
+        super().__init__(window,port,language)
+        button=ttk.Button(window,text=self.t('Protokol çözümleme','Protocol decode'),command=self.decode_page)
+        button.pack(fill='x');self.controls.append(button)
+    def decode_page(self):
+        if self.worker or not self.segments or not self.index:return
+        try:
+            segments=self.index.page(self.page_no)
+        except (ValueError,OSError,KeyError,TypeError) as exc:
+            messagebox.showerror('LA05',str(exc),parent=self.window);return
+        win=tk.Toplevel(self.window);win.transient(self.window)
+        DecoderPanel(win,segments,'TR' if self.tr else 'EN',self.status.cget('text'))
+        # Restore the existing modal grab after the child closes.
+        win.grab_set();self.window.wait_window(win);self.window.grab_set()
+
+class LA05App(IntegratedApp):
+    def events_window(self):
+        if self.worker:
+            messagebox.showwarning('LA05','Stop LA02 capture first / Önce LA02 kaydını durdurun');return
+        win=tk.Toplevel(self.root);win.transient(self.root);win.grab_set()
+        ProtocolWorkbench(win,self.port.get(),self.lang.get());self.root.wait_window(win)
+
+if __name__=='__main__':
+    root=tk.Tk();LA05App(root);root.mainloop()

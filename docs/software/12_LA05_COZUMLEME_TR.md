@@ -1,0 +1,8 @@
+# LA05 — Haberleşme çözümleme
+Python 3.10+, Tk/Tcl ve gerçek COM için pyserial. Proje kökünden python host/gui_la05.py. LA04 Olay/Events penceresinde mevcut LA02/03/04 JSONL kaydını aç, sayfa seç, Protokol çözümleme düğmesine bas. Kanal seçimleri CH1–8; firmware LA04 aynen korunur. Kaynak kayıt değişmişse yeniden açılır.
+- UART: RX, nominal baud 1–600, 8N1, idle high, LSB first; örnek merkezleriyle veri ve stop doğrulaması. Kayıt ortasında başlayan veri senkronu garanti değil, yanlış baud veya aliasing yanlış sonuç üretebilir.
+- SPI: CLK, MOSI, CS aktif düşük, opsiyonel MISO, mode 0–3, MSB/LSB, 8-bit words. CS başlangıcı ve bitişi gözlenmeli. Aynı tick'te örnekleme kenarı ve veri değişimi reddedilir.
+- I2C: SCL/SDA, 7-bit address, R/W, ACK/NACK, START/STOP ve tekrar START sınırı; 10-bit adres reddedilir. Repeated START için ayrı uçtan uca test henüz yok.
+- SPI/I2C saat kenar aralığı en az 25 tick (2.5ms), simetrik saat en çok 200Hz. Bu bir gözlenen örnek kuralı; aliasing ve gizli darbeler tümüyle tespit edilemez.
+Yalnız seçilen doğrulanmış sayfa çözülür; sayfa sınırında kesilen işlem birleştirilmez. Hatalı ve eksik işlemler uyarılır; hiçbir çözümleme gerçek fiziksel ölçüm doğruluğunu garanti etmez. LA02 blokları arasında ölçüm yok. LA03 sıra numarası yok; LA04 kayıp veya sıra hatası sonrasını çizmez. Çıktı JSON satırları; tick*100us nominal zaman.
+I2C ve zayıf sürücülere mevcut PC817 girişini doğrudan bağlama; uygun yüksek empedanslı saha tamponu ayrı tasarlanmalı. RS232 doğrudan yasak. Windows/COM ve bütünleşik GUI runtime henüz test edilmedi; yeni panel Linux/Xvfb'de test edildi.
