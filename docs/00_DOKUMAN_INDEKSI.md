@@ -138,3 +138,8 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [R8 decisions and limits](engineering/47_LA08_R8_TR_DUAL_LIMIT.md)
 - [R2DTR candidate](../hardware/R2DTR/dual_limit.py)
 - [Market evidence](../hardware/R2DTR/TEDARIK_TR.csv)
+
+## LA08-R9 simulation and actual cloud evidence
+- [R9 simulation matrix](engineering/48_LA08_R9_SIMULATION.md)
+- [Actual Run 9 results and source repair](engineering/49_LA08_CLOUD_RUN9.md)
+- [Independent DC solver](../hardware/R2DTR/dc_independent.py)

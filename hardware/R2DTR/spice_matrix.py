@@ -1,10 +1,10 @@
 """Real ngspice matrix generator/runner. Generic models, not qualification."""
-import csv,itertools,json,math,subprocess,sys
+import itertools,json,math,re,subprocess,sys
 from pathlib import Path
 FAULTS=('normal','high_short','low_short')
 MODELS={'r8_original':('1e-20',4700),'vf_nominal':('2e-15',4700),'stronger_bias':('2e-15',2200)}
 TEMPS=(-20,25,85)
-VECTORS=('v(in)','input_ma','led_ma','v(rect)','v(he)','v(hb)','v(leda)','v(ledk)','v(le)','v(lb)')
+VECTORS=('input_v','input_ma','led_ma','rect_v','high_em_v','high_base_v','led_a_v','led_k_v','low_em_v','low_base_v')
 
 def scenarios():
     return list(itertools.product(MODELS,FAULTS,TEMPS,('forward','reverse')))
@@ -12,11 +12,13 @@ def scenarios():
 def deck(model,fault,temp,direction):
     isled,rb=MODELS[model]
     assert fault in FAULTS and temp in TEMPS and direction in ('forward','reverse')
-    short={'normal':'','high_short':'RFAULT_H he leda .01','low_short':'RFAULT_L ledk le .01'}[fault]
-    stop,step=('28.8','.03') if direction=='forward' else ('-28.8','-.03')
+    short={'normal':'','high_short':'RFAULT_H he leda .01','low_short':'RFAULT_L ledk low_em .01'}[fault]
+    stop,step=('960','1') if direction=='forward' else ('-960','-1')
     return f'''R9 generic dual current limiter; no vendor model or physical approval
-Vin in 0 0
-Drect in rect DS
+Vindex idx 0 0
+Edrive drive 0 idx 0 .03
+Vin field_in drive 0
+Drect field_in rect DS
 RSH rect he 91
 RBH hb 0 {rb}
 QHP leda hb he QP
@@ -24,10 +26,10 @@ QHF hb he rect QP
 Vled leda ledp 0
 Dopto ledp ledk DLED
 Dclamp ledk leda DREV
-QLP ledk lb le QN
-QLF lb le 0 QN
-RSL le 0 91
-RBL rect lb {rb}
+QLP ledk low_base low_em QN
+QLF low_base low_em 0 QN
+RSL low_em 0 91
+RBL rect low_base {rb}
 {short}
 .model DS D(IS=1u N=1.1 RS=.5 BV=40 IBV=1m)
 .model DLED D(IS={isled} N=1.6 RS=5)
@@ -38,9 +40,17 @@ RBL rect lb {rb}
 .control
 set wr_singlescale
 set wr_vecnames
-dc Vin 0 {stop} {step}
+dc Vindex 0 {stop} {step}
+let input_v=v(field_in)
 let input_ma=-i(vin)*1000
 let led_ma=i(vled)*1000
+let rect_v=v(rect)
+let high_em_v=v(he)
+let high_base_v=v(hb)
+let led_a_v=v(leda)
+let led_k_v=v(ledk)
+let low_em_v=v(low_em)
+let low_base_v=v(low_base)
 wrdata sweep.tsv {' '.join(VECTORS)}
 quit
 .endc
@@ -57,7 +67,7 @@ def parse(path,direction):
         a=list(map(float,line.split()))
         if len(a)!=11 or not all(map(math.isfinite,a)):raise ValueError('invalid row')
         expected=sgn*.03*len(rows)
-        if abs(a[0]-expected)>1e-5 or abs(a[1]-expected)>1e-5:raise ValueError('incomplete or displaced sweep')
+        if abs(a[0]-sgn*len(rows))>1e-5 or abs(a[1]-expected)>1e-5:raise ValueError('incomplete or displaced sweep')
         rows.append(a)
     if len(rows)!=961:raise ValueError(f'wrong count {len(rows)}')
     return rows
@@ -73,16 +83,23 @@ def summary(rows,model):
             'max_sense_W':max(max((r[4]-r[5])**2,r[9]**2)/91 for r in rows)}
 
 def run(out,generate_only=False):
-    out=Path(out).resolve();out.mkdir(parents=True,exist_ok=True);results=[]
+    out=Path(out).resolve();out.mkdir(parents=True,exist_ok=True);results=[];failures=[]
     for model,fault,temp,direction in scenarios():
         name=f'{model}_{fault}_{temp}_{direction}';d=out/name;d.mkdir(exist_ok=True)
         (d/'circuit.cir').write_text(deck(model,fault,temp,direction))
         if generate_only:continue
-        with (d/'ngspice.log').open('w') as log:
-            p=subprocess.run(['ngspice','-b','circuit.cir'],cwd=d,stdout=log,stderr=subprocess.STDOUT,timeout=45)
-        if p.returncode:raise RuntimeError(f'{name} ngspice exit {p.returncode}')
-        rows=parse(d/'sweep.tsv',direction);r=summary(rows,model);results.append(dict(model=model,fault=fault,temp_C=temp,direction=direction,**r))
-    report={'scope':'generic model, no physical qualification','generated_cases':len(scenarios()),'executed_cases':len(results),'validated_points':sum(r['points'] for r in results),'results':results,'production_release':False}
+        (d/'sweep.tsv').unlink(missing_ok=True)
+        try:
+            with (d/'ngspice.log').open('w') as log:
+                p=subprocess.run(['ngspice','-b','circuit.cir'],cwd=d,stdout=log,stderr=subprocess.STDOUT,timeout=45)
+            logtext=(d/'ngspice.log').read_text(errors='replace')
+            if p.returncode or re.search(r'(?im)^\s*(?:PPerror|Error|Fatal|Warning:.*(?:failed|singular))',logtext):
+                raise RuntimeError(f'ngspice reported error, exit {p.returncode}')
+            rows=parse(d/'sweep.tsv',direction);r=summary(rows,model);results.append(dict(model=model,fault=fault,temp_C=temp,direction=direction,**r))
+        except (OSError,ValueError,RuntimeError,subprocess.TimeoutExpired) as exc:
+            failures.append({'case':name,'reason':str(exc)})
+    report={'scope':'generic model, no physical qualification','generated_cases':len(scenarios()),'executed_cases':len(results),'failed_cases':failures,'validated_points':sum(r['points'] for r in results),'results':results,'production_release':False}
     (out/'matrix.json').write_text(json.dumps(report,indent=2)+'\n');print(json.dumps({k:v for k,v in report.items() if k!='results'},indent=2))
+    if failures:raise SystemExit(1)
     return report
 if __name__=='__main__':run(sys.argv[1], '--generate-only' in sys.argv[2:])

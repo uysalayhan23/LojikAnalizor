@@ -18,6 +18,12 @@ run() {
     failed=1
   fi
 }
+# Candidate project-level footprint table; no fake power flags or ERC exclusions.
+register_footprints() {
+  local dir="$1"
+  cp -R hardware/R2/physical/LA08.pretty "$dir/LA08.pretty" || return
+  printf '%s\n' '(fp_lib_table (version 7) (lib (name "LA08") (type "KiCad") (uri "${KIPRJMOD}/LA08.pretty") (options "") (descr "LA08 draft footprints")))' > "$dir/fp-lib-table"
+}
 run ngspice_version ngspice --version
 run kicad_version kicad-cli version
 run r9_tests /usr/bin/python3 hardware/R2DTR/test_r9.py
@@ -28,10 +34,13 @@ for rev in R3TR R2DTR; do
   run "${rev}_generate" /usr/bin/python3 "hardware/$rev/generate_cad.py" "$dir"
   run "${rev}_netlist" kicad-cli sch export netlist --format kicadsexpr --output "$dir/$rev.net" "$dir/$rev.kicad_sch"
   run "${rev}_net_audit" /usr/bin/python3 tools/cad_net_audit.py "$rev" "$dir/PIN_MAP.csv" "$dir/$rev.net"
+  run "${rev}_footprint_table" register_footprints "$dir"
   run "${rev}_erc" kicad-cli sch erc --severity-all --exit-code-violations --output "$dir/$rev.erc.txt" "$dir/$rev.kicad_sch"
   run "${rev}_pdf" kicad-cli sch export pdf --output "$dir/$rev.pdf" "$dir/$rev.kicad_sch"
 done
 run mount_exact_source /usr/bin/python3 tools/mount_candidate.py "$previous" "$out/mount"
+run mount_footprint_table register_footprints "$out/mount"
+if [[ ! -e "$out/mount/R2-R6-mount-DRAFT.kicad_pro" ]]; then printf '{}\n' > "$out/mount/R2-R6-mount-DRAFT.kicad_pro"; fi
 run mount_drc kicad-cli pcb drc --severity-all --exit-code-violations --output "$out/mount/mount.drc.txt" "$out/mount/R2-R6-mount-DRAFT.kicad_pcb"
 printf 'physical_acceptance\tNA\tNOT_EXECUTED\n' >> "$out/status.tsv"
 printf 'Generic SPICE, CAD connectivity, ERC and mounting candidate only. No hardware qualification, no Gerber release. Previous AVR and PCB DRC evidence not rerun.\n' > "$out/README.txt"
