@@ -88,6 +88,8 @@ R23-C01 tarihsel PARTIAL: [istatistik ve SHA256 çekirdeği](host/pulse_search.p
 
 R24-C01 tarihsel PARTIAL: [tam ayrıntı akışlı CSV](host/pulse_export.py), [6 yeni test](host/test_pulse_export.py),19/19 hedefli PASS; [ara devir](docs/engineering/70_LA08_R24_C01_EXPORT.md). GUI o checkpoint'te bekliyordu, R24 finalinde tamamlandı. P03 korunur.
 
+R25-C01 PARTIAL: [sonuç sayfalama çekirdeği](host/pulse_pages.py), [5/5 hedefli test](host/test_pulse_pages.py), [ara devir](docs/engineering/72_LA08_R25_C01_PAGES.md). GUI bekliyor. R24 çekirdek ve aktarım aynen korunur.
+
 ## 5. Ana yol haritası (kapı temelli; takvim veya garanti değil)
 | Kapı | Hedef ve çıkış ölçütü | Durum |
 |---|---|---|
