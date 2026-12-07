@@ -1,0 +1,20 @@
+{
+  "run": 47779484232,
+  "job": 146494685503,
+  "artifact": 16042541211,
+  "source": "fed3baa0b998c1f9e2bdac03bfd5ae0808c0a891",
+  "archive_bytes": 381840,
+  "archive_sha256": "dcfa2d0ad5034fdd011f7cd310b38fea366ad005dc06bfa9cad0b0145b730c2e",
+  "crc_entries": 34,
+  "manifest_entries": 33,
+  "board_sha256": "f0ece0fe72dc6eec3dd670643f52e7bd8ea9ff36d0a44228f5b0ebe9f4f0e319",
+  "drc_violations": 0,
+  "unconnected": 0,
+  "footprint_errors": 0,
+  "track_exact": 884,
+  "widened": 130,
+  "unchanged": 754,
+  "power_width_tests": 5,
+  "local_physical_screen_tests": 6,
+  "production_release": false
+}

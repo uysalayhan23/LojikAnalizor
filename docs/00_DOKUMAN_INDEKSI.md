@@ -118,3 +118,8 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [Run 7 actual DRC evidence and open gates](engineering/42_LA08_CLOUD_RUN7.md)
 - [Independent result summary](artifacts/LA08_RUN7_EVIDENCE.json)
 - [Frozen route plan](../hardware/R2/physical/LOGIC_ROUTES.txt)
+
+## LA08-R5 power integrity
+- [Power optimization and acceptance gates](engineering/43_LA08_R5_POWER_AND_PHYSICAL.md)
+- [Actual Run 8 evidence](engineering/44_LA08_CLOUD_RUN8.md)
+- [Run 8 result manifest](artifacts/LA08_RUN8_EVIDENCE.json)
