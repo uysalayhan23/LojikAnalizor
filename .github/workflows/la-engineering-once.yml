@@ -1,5 +1,5 @@
 name: LA engineering qualification
-# Authorized run 2: firmware macro repair and real CAD connectivity audit
+# Authorized run 3: native embedded KiCad schematic candidates
 on:
   push:
     branches: [main]
