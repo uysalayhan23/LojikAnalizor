@@ -1,0 +1,66 @@
+{
+  "passed": [
+    "overlay_preserves_input_and_fields",
+    "overlay_correct_receiver_direction",
+    "overlay_rejects_wrong_baseline",
+    "static_corner_bounds",
+    "startup_and_seen_short_dip",
+    "missed_trigger_negative",
+    "upper_fault_not_detected_negative",
+    "external_level_fault_stipulated",
+    "collapse_is_unknown",
+    "shared_gate_fault_is_unknown",
+    "threshold_blind_zone",
+    "chatter_resets_delay",
+    "backfeed_prevents_discharge",
+    "time_order_rejected"
+  ],
+  "static": {
+    "cases": 512,
+    "ranges": {
+      "rstSink_mA": [
+        1.6123682325679374,
+        2.3356716097141623
+      ],
+      "rstHigh_V": [
+        4.747302105119578,
+        5.25
+      ],
+      "clampBase_mA": [
+        0.6102476205067314,
+        0.7016251625162516
+      ],
+      "clampSink_mA": [
+        2.002700270027003,
+        2.3875114784205693
+      ],
+      "forcedBeta": [
+        2.854373498870367,
+        3.912365076389894
+      ],
+      "gateLoad_mA": [
+        0.811038550663577,
+        1.0101010101010102
+      ]
+    },
+    "rxEnableLowSinkSpecified_mA": 1.6,
+    "rxEnableOpenIsEnabled": true,
+    "physicalAcceptance": false
+  },
+  "backfeed": {
+    "cases": 96,
+    "blockedDischarge": 64,
+    "equilibrium_V": [
+      0.17766878826941668,
+      4.508115419296663
+    ],
+    "initialInjection_mA": [
+      0.08531704234253212,
+      22.727272727272727
+    ],
+    "bleederBudget_uA": 135.01350135013502,
+    "physicalAcceptance": false
+  },
+  "scope": "V8 mathematical model and interface fixture; no physical or complete source regression",
+  "physicalAcceptance": false
+}

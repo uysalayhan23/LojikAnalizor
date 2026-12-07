@@ -171,3 +171,8 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [R14 separate candidate and open gates](engineering/55_LA08_R14_SERVICE_ISOLATION.md)
 - [R14 optical UART and isolation model](../hardware/R2DTR14/service_isolation.py)
 - [R14 local procurement evidence](../hardware/R2DTR14/TEDARIK_R14.csv)
+
+## LA08-R15 dedicated undervoltage guard candidate
+- [R15 devir](engineering/56_LA08_R15_UV_GUARD.md)
+- [R15 model and interface overlay](../hardware/R2DTR15/guard.mjs)
+- [R15 mathematical evidence](artifacts/LA08_R15_MODEL.json)

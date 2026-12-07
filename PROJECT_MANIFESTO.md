@@ -1,6 +1,6 @@
 # Lojik Analizör — Kalıcı proje manifestosu
-Sürüm M1.1 · 2026-12-07 · Sahibi: proje sahibi Ayhan Uysal
-Durum: R14 kaynak teslimi mevcut, R15 mühendislik geliştirmesi sırada. Fiziksel üretim kabulü YOK.
+Sürüm M1.2 · 2026-12-07 · Sahibi: proje sahibi Ayhan Uysal
+Durum: R15 ayrı düşük gerilim guard modeli; G1 açık, R16 sırada. Fiziksel üretim kabulü YOK.
 Bu dosya proje için tek ana kılavuzdur; AGENTS.md başlangıç protokolünü uygular. Geçmiş mühendislik belgeleri silinmez, bu özet onların yerine geçmez.
 
 ## 1. Amaç ve değişmez ürün kapsamı
@@ -23,6 +23,8 @@ Manifest oluşturulmadan önce doğrulanan teknik commit: 2c70bc3f78cdc68e7752ca
 - R13 233ref631pin605 wired26NC168net,43 BOM,11/11 yerel. Seçilmiş E24 çift low750+15000, high1000+10000 ohm, nominal threshold4.622032/5.384892V; 394/512 nominal ±5mV, measured_pair sentetik envanter fiziksel ölçüm değil; 1048576 drift, wide FAIL, conditional static PASS. Dört tek direnç kısa devre güvensiz. HC123 8 corner hold5.8806–15.8873ms koşullu, 24948 trace sample, missed trigger FAIL, gerçek rail collapse/backfeed/retrigger açık. 15 fiziksel kapı NOT_EXECUTED.
 - R14 ayrı sade optik UART manuel servis adayı: 157ref425pin399 wired26NC120net,31 BOM,11 net etiketli sayfa,10/10 yerel; 8 R10 saha bloğu aynen, 10 iletken domain modelinde ayrık. 2x6N137/74HCT14/BC547, JE101/102 TX ve JR101/102 RX varsayılan açık, 220R seri, 10k idle, 2.2k bleeder. Otomatik gerilim penceresi/rearm yok. 1152 idari politika (9 bench candidate,135 incomplete,63 disconnected,945 blocked-with-links) fiziksel inhibit değildir. 256 koşullu statik köşe, IF7.950795–12.549740mA, low≤.713186V, high≥4.676068V, sink≤5.871918mA, RC rise≤.764926us; 8 discharge corner ≤.769537s to .3V yalnız harici backfeed yokken. 13 fiziksel kapı NOT_EXECUTED. R14 yerel atlas standart bağlı şema değil. SN74HCT14N stok göstergesi tarihsel, Vishay 6N137 yerel stok kesin değil. R10–R14 yeni PCB yok. R14 nihai koruma seçimi değildir.
 - Son ayrıntı: [R14 teknik devir](docs/engineering/55_LA08_R14_SERVICE_ISOLATION.md), [13 bench kapısı](hardware/R2DTR14/BENCH_R14.md), [tedarik](hardware/R2DTR14/TEDARIK_R14.csv). Bütün sayı ve hash'ler eski kaynakta saklı, bu oturum yeni fiziksel test yapmadı.
+
+- R15 G1 kısmi: DS1233-5+ ve HCT14 spare gate ile ayrı TX base clamp/RX enable patch; 14 ek parça önerisi, tam topoloji NOT_RUN. 14/14 V8 model test, 512 statik, 96 backfeed senaryosu (64 .3V deşarj engeli). Üst gerilim, missed trigger, gate fault, rail collapse ve open enable açık; fiziksel kabul yok. Taze kanıt ZIP restore engeli PERSISTENCE_OPEN. [R15 devir](docs/engineering/56_LA08_R15_UV_GUARD.md), [model](hardware/R2DTR15/guard.mjs), [kanıt](docs/artifacts/LA08_R15_MODEL.json).
 
 ## 4. Kanıt arşivleri ve kalıcılık
 Aşağıdakiler tarihsel doğrulanmış teslim kayıtlarıdır, bu manifesto turunda ZIP baytları yeniden edinilmedi. GitHub ikili aktarımı tamamlanmış sayılmaz. Her tur gerçek arşivi erişilebilir kaynaktan edin, SHA256/byte/CRC/manifest doğrula, nested zinciri koru; dosya kimliği veya URL uydurma. Yeni arşiv için gerçek erişilebilir konum ve restore komutu kaydet; sohbet sandbox geçicidir. Kalıcı Library veya yetkili repo ikili saklama başarıyla doğrulanmadıkça PERSISTENCE_OPEN. Kota veya aktarım engeli varsa izinsiz silme yok, durumu açık yaz.
@@ -47,7 +49,7 @@ R14 içinde R13, R13 içinde R12, R12 içinde R11, R11 içinde R10 ve eski zinci
 | Kapı | Hedef ve çıkış ölçütü | Durum |
 |---|---|---|
 | G0 | Kaynak, kanıt zinciri, geçmiş devir, canlı bütçe, eksik artefaktların gerçek erişimi | Kısmi; teknik tree doğrulandı, ikili kalıcılık açık |
-| G1 / R15 | R10–R14 adaylarını gerçek datasheet/MPN/stock/fit ile karşılaştır; az parçalı otomatik bağımsız fault inhibit veya denetlenen besleme mimarisi seçimine aday geliştir; missed trigger, kısa dip, startup, brownout, rail collapse, backfeed, tek arıza ve otomatik güvenli yeniden etkinleştirme negatif kontrolleri. R14 manuel servis olarak korunur | OPEN |
+| G1 / R15–R16 | R10–R14 adaylarını gerçek datasheet/MPN/stock/fit ile karşılaştır; az parçalı otomatik bağımsız fault inhibit veya denetlenen besleme mimarisi seçimine aday geliştir; missed trigger, kısa dip, startup, brownout, rail collapse, backfeed, tek arıza ve otomatik güvenli yeniden etkinleştirme negatif kontrolleri. R14 manuel servis olarak korunur | OPEN; R15 UV modeli kısmi, R16 bağımsız üst sınır ve tam entegrasyon |
 | G2 | Sekiz kanal gerçek IF/CTR/termal/SOA/reverse/surge, tolerans ve yük, 3.3V negatif headroom, kalibrasyon ölçüm bütçesi; BBM SW9, gerçek adapter pin/VIO/ground/supply izolasyon ve harici bağlar | OPEN |
 | G3 | Seçilen mimari için standart okunabilir tam bağlantılı çok sayfalı KiCad şeması, pin/footprint ve netlist doğrulama, kesin THT BOM/tedarik, gerçek ERC hatalarının kök nedeni | OPEN |
 | G4 | Mimari seçiminden sonra ayrı yeni PCB, yönlendirme, izolasyon/creepage/clearance ve güç/termal, gerçek KiCad DRC, mekanik fit/kutu/STL. Eski kart değişmez | BLOCKED G1–G3 |
@@ -66,6 +68,7 @@ Kapanış: yeni numaralı engineering devir belgesi, doküman indeksi, bu manife
 Bu komut, tarihsel uzun promptların yerine giriş noktasıdır; canlı kayıt okunmadan kendi başına bütün geçmişi temsil etmez.
 
 ## 8. Değişiklik kaydı
+M1.2 2026-12-07: R15 ayrı UV guard model ve negatif kontroller, gerçek kaynak/kanıt minimal teslim; G1 açık. Teknik taban bu turun parent dad0af575980fa0cc472e7eda55ae91906ed9602; canlı teknik commit sonraki açılışta doğrulanır. Library/Actions yok, fiziksel kabul yok.
 M1.1 2026-12-07: Kullanıcı talimatıyla GitHub main birincil, Library yeni yükleme yok, minimal gerekli aktarım, dedup ve yeniden üretim öncelikli; eski dosyalar silinmez.
 M1.0 2026-12-07: R14 teknik tabanı üzerine kök kılavuz, AGENTS, README ve doküman indeksi bağlantıları. Teknik kaynak/PCB/workflow değişikliği yok; yeni fiziksel/araç regresyonu yok. Geçmiş belgelerin tamamı blob kimlikleriyle aşağıda sabitlenmiştir; bu turda özellikle 32,45,51–55 metinleri incelendi, tüm eski metinlerin birebir okunduğu iddia edilmez. Sonraki başlangıçta eksik belgeler okunur. İkili kalıcılık açık.
 
