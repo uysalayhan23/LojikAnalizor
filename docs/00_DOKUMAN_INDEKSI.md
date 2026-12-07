@@ -189,3 +189,7 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 ## LA08-R18 fault-only idle assist and decision
 - [R18 engineering decision and evidence](engineering/59_LA08_R18_IDLE_DECISION.md)
 - [R18 source and tests](../hardware/R2DTR18/idle_guard.py)
+
+## LA08-R19 field thermal and measurement record qualification
+- [R19 engineering evidence and devir](engineering/60_LA08_R19_FIELD_QUALIFICATION.md)
+- [R19 field-only candidate, model and tests](../hardware/R2DTR19/field_qualification.py)
