@@ -157,3 +157,8 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [R12 dynamic model and qualification gates](engineering/53_LA08_R12_DYNAMIC_GUARD.md)
 - [R12 delay circuit](../hardware/R2DTR12/dynamic_guard.py)
 - [Actual historical raw data margin](../hardware/R2DTR12/field_margin.py)
+
+## LA08-R13 fixed resistors and recovery pulse guard
+- [R13 new model, evidence and open gates](engineering/54_LA08_R13_FIXED_REARM.md)
+- [R13 separate circuit](../hardware/R2DTR13/fixed_rearm.py)
+- [R13 dynamic traces](../hardware/R2DTR13/rearm_trace.py)
