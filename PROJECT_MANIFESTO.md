@@ -1,6 +1,6 @@
 # Lojik Analizör — Kalıcı proje manifestosu
-Sürüm M1.32 · 2026-12-07 · Sahibi: proje sahibi Ayhan Uysal
-Durum: R36-C01 profil ve kayıt karşılaştırma çekirdeği PARTIAL; GUI sırada; tam regresyon açık, G1 BLOCKED, G2 açık. Fiziksel üretim kabulü YOK.
+Sürüm M1.33 · 2026-12-07 · Sahibi: proje sahibi Ayhan Uysal
+Durum: R36 bağımsız profil ve A/B karşılaştırma GUI hedefli PASS; LA05 entegrasyonu açık; tam regresyon açık, G1 BLOCKED, G2 açık. Fiziksel üretim kabulü YOK.
 Bu dosya proje için tek ana kılavuzdur; AGENTS.md başlangıç protokolünü uygular. Geçmiş mühendislik belgeleri silinmez, bu özet onların yerine geçmez.
 
 ## 1. Amaç ve değişmez ürün kapsamı
@@ -77,6 +77,8 @@ Manifest oluşturulmadan önce doğrulanan teknik commit: 2c70bc3f78cdc68e7752ca
 - R35 [çoklu kural TR/EN paneli](host/multi_rule_gui.py),[test](host/test_multi_rule_gui.py),4/4 yeni GUI ve9/9 etkilenen önceki kabul PASS; C01 8/8 korunur,21 benzersiz hedefli PASS. İlk GUI seçim kusuru ve test importu onarıldı. Asenkron kaynak/konum kontrolü,bağımsız kural sonuçları,gözlem birleşim/örtüşme ve gerçek navigasyon. [Devir](docs/engineering/95_LA08_R35_MULTI_RULE_ACCEPTANCE.md). Tam regresyon/Windows/COM/fiziksel NOT_RUN. R36 yeniden kullanılabilir kural profilleri.
 
 - R36-C01 [profil ve karşılaştırma çekirdeği](host/rule_profile.py),[test](host/test_rule_profile.py),5/5 yeni PASS; kesin JSON şeması,ezmesiz yayın,iki farklı kayıt,iki SHA256 tekrar kontrolü ve gözlem oran farkı. [Devir](docs/engineering/96_LA08_R36_C01_PROFILE.md). GUI NOT_RUN.
+
+- R36 [bağımsız profil ve A/B karşılaştırma GUI](host/rule_profile_gui.py),[test](host/test_rule_profile_gui.py),3/3 yeni gerçek Tk PASS; C01 5/5 korunur,8 benzersiz yeni PASS. Gerçek profil I/O, A/B oran ve kayıt konumu/dalga biçimi, hash doğrulaması. [Devir](docs/engineering/97_LA08_R36_PROFILE_GUI.md). LA05 entegrasyonu/EN kabul/tam regresyon/Windows/COM/fiziksel NOT_RUN; R36-R1 sırada.
 
 ## 4. Kanıt arşivleri ve kalıcılık
 Aşağıdakiler tarihsel doğrulanmış teslim kayıtlarıdır, bu manifesto turunda ZIP baytları yeniden edinilmedi. GitHub ikili aktarımı tamamlanmış sayılmaz. Her tur gerçek arşivi erişilebilir kaynaktan edin, SHA256/byte/CRC/manifest doğrula, nested zinciri koru; dosya kimliği veya URL uydurma. Yeni arşiv için gerçek erişilebilir konum ve restore komutu kaydet; sohbet sandbox geçicidir. Kalıcı Library veya yetkili repo ikili saklama başarıyla doğrulanmadıkça PERSISTENCE_OPEN. Kota veya aktarım engeli varsa izinsiz silme yok, durumu açık yaz.
@@ -161,6 +163,7 @@ Kapanış: yeni numaralı engineering devir belgesi, doküman indeksi, bu manife
 Bu komut, tarihsel uzun promptların yerine giriş noktasıdır; canlı kayıt okunmadan kendi başına bütün geçmişi temsil etmez.
 
 ## 8. Değişiklik kaydı
+M1.33 2026-12-07: R36 bağımsız profil GUI,5 çekirdek+3 GUI PASS; LA05 entegrasyonu açık. Parent aa0e5f4430dada96eeb6184388e9aad59db7eec9. Actions/Library yok.
 M1.32 2026-12-07: R36-C01 profil ve karşılaştırma çekirdeği,5/5 PASS,PARTIAL. Parent 4d898bedd324b919934338cbebac02d3b2a1d56f. Actions/Library yok.
 M1.31 2026-12-07: R35 gerçek çoklu kural paneli,8 çekirdek+4 GUI+9 etkilenen regresyon PASS; seçim kusuru onarıldı. Parent a3b772e1a8d1ac228958876e7fb4b17459be395f. Actions/Library yok; tam regresyon/fiziksel NOT_RUN.
 M1.30 2026-12-07: R35-C01 çoklu kural çekirdeği,8/8 PASS,PARTIAL,GUI NOT_RUN. Parent 42b92f5cb9c202dd3a36f98d49c24ae3b785ea99. Actions/Library yok.
