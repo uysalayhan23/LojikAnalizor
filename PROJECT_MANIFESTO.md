@@ -1,6 +1,6 @@
 # Lojik Analizör — Kalıcı proje manifestosu
-Sürüm M1.24 · 2026-12-07 · Sahibi: proje sahibi Ayhan Uysal
-Durum: R33-C01 G5 bağımsız sinyal sırası çekirdeği PARTIAL; G1 BLOCKED, G2 açık, gerçek kayıt/GUI kabulü sırada. Fiziksel üretim kabulü YOK.
+Sürüm M1.25 · 2026-12-07 · Sahibi: proje sahibi Ayhan Uysal
+Durum: R33-C02 G5 sinyal sırası çekirdeği ve kayıt adaptörü PARTIAL; G1 BLOCKED, G2 açık, GUI kabulü sırada. Fiziksel üretim kabulü YOK.
 Bu dosya proje için tek ana kılavuzdur; AGENTS.md başlangıç protokolünü uygular. Geçmiş mühendislik belgeleri silinmez, bu özet onların yerine geçmez.
 
 ## 1. Amaç ve değişmez ürün kapsamı
@@ -61,6 +61,8 @@ Manifest oluşturulmadan önce doğrulanan teknik commit: 2c70bc3f78cdc68e7752ca
 - R32 G5 gerçek ürün: [tepki süresi çekirdeği](host/response_core.py),[TR/EN panel](host/response_gui.py),CH1–8 bağımsız kenar yönü,1..10000000 tick dahil yanıt sınırı,ilk yanıt,örtüşme karantinası,aynı tick,missing/censored/LOST/LA02 ayrımı,unassigned,all-pair min/max/mean ve10 sınıf,1200 eşleşme/3 retained test,source SHA256,gerçek tetik/yanıt navigasyonu,asenkron iptal. C01 439e4c23ed5206e77116e68e12e97c79bcfc7343,6/6;3 yeni GUI,26 benzersiz hedefli PASS (6+20),9 yeni test. [R32 devir](docs/engineering/87_LA08_R32_RESPONSE_TIMING.md). İlk1000 ayrıntı, tam regresyon/Windows/fiziksel NOT_RUN. R24–R31 korunur, R33 çok adımlı sinyal sırası.
 
 - R33-C01 G5 PARTIAL: [bağımsız çekirdek](host/signal_order.py), [8/8 sentetik interval testi](host/test_signal_order.py), [ara devir](docs/engineering/88_LA08_R33_C01_SIGNAL_ORDER.md). Gerçek SessionIndex/GUI/LOST/Windows/fiziksel NOT_RUN. R32 ve önceki kaynaklar değiştirilmedi.
+
+- R33-C02 G5 PARTIAL: [gerçek SessionIndex kayıt testleri](host/test_signal_order_record.py),4/4 PASS (LA03/04,LA02,LOST,bozuk prefix,hash/iptal),12 benzersiz hedefli PASS toplam. [Ara devir](docs/engineering/89_LA08_R33_C02_SIGNAL_RECORD.md). GUI/tam regresyon/Windows/fiziksel NOT_RUN.
 
 ## 4. Kanıt arşivleri ve kalıcılık
 Aşağıdakiler tarihsel doğrulanmış teslim kayıtlarıdır, bu manifesto turunda ZIP baytları yeniden edinilmedi. GitHub ikili aktarımı tamamlanmış sayılmaz. Her tur gerçek arşivi erişilebilir kaynaktan edin, SHA256/byte/CRC/manifest doğrula, nested zinciri koru; dosya kimliği veya URL uydurma. Yeni arşiv için gerçek erişilebilir konum ve restore komutu kaydet; sohbet sandbox geçicidir. Kalıcı Library veya yetkili repo ikili saklama başarıyla doğrulanmadıkça PERSISTENCE_OPEN. Kota veya aktarım engeli varsa izinsiz silme yok, durumu açık yaz.
@@ -145,6 +147,7 @@ Kapanış: yeni numaralı engineering devir belgesi, doküman indeksi, bu manife
 Bu komut, tarihsel uzun promptların yerine giriş noktasıdır; canlı kayıt okunmadan kendi başına bütün geçmişi temsil etmez.
 
 ## 8. Değişiklik kaydı
+M1.25 2026-12-07: R33-C02 gerçek kayıt adaptörü,4/4 yeni PASS,12 benzersiz hedefli PASS, PARTIAL. Parent d6b3b1b376ca6946355e40335317de64912ba57b. GUI NOT_RUN. Actions/Library yok.
 M1.24 2026-12-07: R33-C01 bağımsız sinyal sırası,8/8 çekirdek testi, PARTIAL. Parent fc1c988eb176510481fddffe49e10633c968d89a. Gerçek kayıt/GUI kabulü NOT_RUN. Actions/Library yok.
 M1.23 2026-12-07: R32 kanal tepki süresi,9 yeni test,26 benzersiz hedefli PASS. Parent 439e4c23ed5206e77116e68e12e97c79bcfc7343. Tam regresyon NOT_RUN; Actions/Library yok, fiziksel kabul yok.
 M1.22 2026-12-07: R31 gözlenmiş uyarı konumu ve8 kanal olay çevresi,9 yeni test,61 benzersiz hedefli PASS. Parent 8bf29557f03b8632bba5da8b7b20a8595c6431aa. Tam regresyon NOT_RUN; Actions/Library yok, fiziksel kabul yok.

@@ -271,3 +271,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [Response core](../host/response_core.py), [panel](../host/response_gui.py), [core tests](../host/test_response_core.py), [GUI tests](../host/test_response_gui.py)
 
 - [88 — LA08-R33-C01 sinyal sırası çekirdeği (PARTIAL)](engineering/88_LA08_R33_C01_SIGNAL_ORDER.md)
+
+- [89 — LA08-R33-C02 gerçek kayıt adaptörü (PARTIAL)](engineering/89_LA08_R33_C02_SIGNAL_RECORD.md)
