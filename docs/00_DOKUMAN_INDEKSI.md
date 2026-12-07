@@ -101,3 +101,8 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 ## LA08-R2
 - [TR/EN çok sayfalı çözümleme](software/20_LA08R2_KULLANIM_TR_EN.md)
 - [Test ve devir](engineering/31_LA08R2_TEST_DEVIR.md)
+
+## LA08-R3
+- [TR/EN kayıt güvenilirliği](software/21_LA08R3_KULLANIM_TR_EN.md)
+- [Test ve devir](engineering/32_LA08R3_TEST_DEVIR.md)
+- [Önceki binary teslim SHA256 envanteri](artifacts/LA08R3_ARTIFACTS.tsv)

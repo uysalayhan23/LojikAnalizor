@@ -73,6 +73,8 @@ def spi(segments,clk=0,data=1,cs=2,mode=0,lsb=False,miso=None):
 def i2c(segments,scl=0,sda=1):
     channels(scl,sda);tr=Trace(segments);rows=[];issues=[]
     active=False;bad=False;start=last=None;bits=[];words=[]
+    if not (tr.bit(tr.lo,scl) and tr.bit(tr.lo,sda)):
+        issues.append((tr.lo,'unobserved I2C start or non-idle bus'))
     for t,a,b in tr.changes():
         ac,bc=(a>>scl)&1,(b>>scl)&1;ad,bd=(a>>sda)&1,(b>>sda)&1
         if ac==bc==1 and ad!=bd:

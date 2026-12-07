@@ -1,0 +1,9 @@
+artifact	bytes	sha256	verified_source
+LA07-R2-Prototip-Paketi.zip	97614	009953f861e52a15eda9292092e8e259ce431b1a67cf702d4ba91a0ddf35ea85	local archive CRC and 10/10 manifest
+LA08-Kanit-ve-Prototip-Paketi.zip	417184	d4bf822ddfe84d81cc9cdc1ef3b856c98a6ad38f343ca45f20758af1465b3cec	local archive CRC and 47/47 manifest
+LA08R2-Kanit.zip	10833	1ecde67362e7e9c64eeac4c1089e83bbaefff17cc4b0a2ce20a24dae58ed61a5	local archive CRC and 9/9 manifest
+LA08-Muhendislik-Kabul.pdf	73427	ca787b6b63a64ffc5cb383498085f7764fc841c02973c4010e6379e45b0885bd	local PDF
+LA06-R1-Engineering.pdf	11501	e0de9e803e43bb269e85485943d31181366c369c4b9cd0908f67068cc8239a86	LA07 archive member
+LA07-R2-Muhendislik.pdf	51389	1999118990dab8cef12cf7b08ac93598db13f6d1b4561f4ff98373180dc98601	LA07 archive member
+mechanical/base.stl	379148	e0b529c1b224cb713abe693ec4c39024560912836d56bd69dd0cab11701407d9	LA07 archive member
+mechanical/lid.stl	127369	01d17ef645fb4fe81388f663cb31f90096c3bfbfacf796483b0ffb414b5e900a	LA07 archive member

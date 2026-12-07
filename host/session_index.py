@@ -1,5 +1,6 @@
 """Disk-backed JSONL indexing: only offsets and current page are retained."""
 import json
+import math
 import os
 from event_core import Event,Validator,BASE,CHANGE,HEART,LOST,MAX_TICK
 from sequence_core import SequenceValidator
@@ -13,7 +14,18 @@ def strict_json(raw):
         return result
     def bad_constant(value):
         raise ValueError("Non-finite JSON constant: "+value)
-    return json.loads(raw,object_pairs_hook=unique,parse_constant=bad_constant)
+    def finite_float(value):
+        parsed=float(value)
+        if not math.isfinite(parsed):raise ValueError("Non-finite JSON number: "+value)
+        return parsed
+    return json.loads(raw,object_pairs_hook=unique,parse_constant=bad_constant,parse_float=finite_float)
+
+MAX_LINE_BYTES=65536
+
+def bounded_line(file):
+    raw=file.readline(MAX_LINE_BYTES+1)
+    if len(raw)>MAX_LINE_BYTES:raise ValueError("JSONL line limit exceeded")
+    return raw
 
 class SessionIndex:
     PAGE=128
@@ -22,7 +34,7 @@ class SessionIndex:
         self.error=None;self.observed_terminal=None
         with open(path,"rb") as f:
             self.signature=self._signature(f)
-            header=strict_json(f.readline())
+            header=strict_json(bounded_line(f))
             if not isinstance(header,dict):raise ValueError("Invalid session header")
             self.version=header.get("version")
             if header.get("type")!="session" or self.version not in ("LA02","LA03","LA04"):
@@ -32,9 +44,10 @@ class SessionIndex:
             v=SequenceValidator() if self.version=="LA04" else Validator()
             previous=None
             while True:
-                offset=f.tell();raw=f.readline()
-                if not raw:break
+                offset=f.tell()
                 try:
+                    raw=bounded_line(f)
+                    if not raw:break
                     row=strict_json(raw)
                     if self.version=="LA02":
                         self.block(row)
@@ -74,6 +87,7 @@ class SessionIndex:
         if len(data)!=1024:raise ValueError("Invalid block size")
         return data
     def page(self,index):
+        if type(index) is not int:raise ValueError("Page index must be integer")
         if not 0<=index<len(self.offsets):raise IndexError(index)
         offset,previous=self.offsets[index]
         with open(self.path,"rb") as f:
@@ -81,13 +95,13 @@ class SessionIndex:
                 raise ValueError("Recording changed after indexing")
             f.seek(offset)
             if self.version=="LA02":
-                result=[(i,i+1,s) for i,s in enumerate(self.block(strict_json(f.readline())))]
+                result=[(i,i+1,s) for i,s in enumerate(self.block(strict_json(bounded_line(f))))]
                 if self._signature(f)!=self.signature:raise ValueError("Recording changed during page read")
                 return result
             result=[]
             remaining=min(self.PAGE,self.count-index*self.PAGE)
             while len(result)<remaining:
-                raw=f.readline()
+                raw=bounded_line(f)
                 if not raw:raise ValueError("Recording changed after indexing")
                 e=self.event(strict_json(raw))
                 if previous.kind in (BASE,CHANGE,HEART) and previous.tick<e.tick and e.kind!=LOST:
