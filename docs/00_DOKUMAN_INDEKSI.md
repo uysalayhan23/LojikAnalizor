@@ -162,3 +162,8 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [R13 new model, evidence and open gates](engineering/54_LA08_R13_FIXED_REARM.md)
 - [R13 separate circuit](../hardware/R2DTR13/fixed_rearm.py)
 - [R13 dynamic traces](../hardware/R2DTR13/rearm_trace.py)
+
+## LA08-R14 simpler manual-service candidate
+- [R14 separate candidate and open gates](engineering/55_LA08_R14_SERVICE_ISOLATION.md)
+- [R14 optical UART and isolation model](../hardware/R2DTR14/service_isolation.py)
+- [R14 local procurement evidence](../hardware/R2DTR14/TEDARIK_R14.csv)
