@@ -1,5 +1,5 @@
 # Lojik Analizör — Kalıcı proje manifestosu
-Sürüm M1.8 · 2026-12-07 · Sahibi: proje sahibi Ayhan Uysal
+Sürüm M1.9 · 2026-12-07 · Sahibi: proje sahibi Ayhan Uysal
 Durum: R21 nicel saha DC ve örneklenmiş waveform değerlendirme; G1 BLOCKED, G2 açık, R22 sırada. Fiziksel üretim kabulü YOK.
 Bu dosya proje için tek ana kılavuzdur; AGENTS.md başlangıç protokolünü uygular. Geçmiş mühendislik belgeleri silinmez, bu özet onların yerine geçmez.
 
@@ -57,6 +57,18 @@ R14 içinde R13, R13 içinde R12, R12 içinde R11, R11 içinde R10 ve eski zinci
 - Her tur aktarım öncesi path/blob/mode ve SHA256 dedup, değişen ve eklenen toplam bayt, gereklilik gerekçesi; aktarım sonrası uzak okuma doğrulaması. Üretilebilir dosyalar için tam kaynak, araç sürümü, komut, deterministik üretim yöntemi ve beklenen hash saklanır. Hash tek başına kayıp benzersiz kanıtın yerine geçmez. Eski benzersiz kanıt erişimi yoksa PERSISTENCE_OPEN; kayıp kanıtı varmış gibi gösterme. Geçmiş ikili arşivleri topluca main'e taşımak yasaktır; yalnız somut ihtiyaç ve erişilebilir doğrulanmış içerik ile minimal aktarım.
 - Bu bölüm önceki bölüm 4'teki Library saklama alternatifinin yerini alır. Yeni sohbetler aynı depolama kuralını uygular; diğer güvenlik ve kabul sınırları aynen geçerlidir.
 
+## 4B. Kalıcı Kazanım Koruma Protokolü V1.0 — ZORUNLU (kullanıcı talimatı)
+Amaç: hiçbir çalışma, kaynak, benzersiz kanıt, ara ilerleme veya önceki kazanım kaybolmasın. Bu hedef her geliştirme turunda bağlayıcıdır; erişilemeyen veya doğrulanamayan içeriğin korunduğu iddia edilmez. Bölüm 4A ve bütün yetki/güvenlik sınırları yürürlüktedir.
+
+- **Başlangıçta kurtarma:** Canlı main HEAD/tree/parent, tam path/mode/blob envanteri, son teknik devir ve son kalıcı checkpoint okunur. Daha yeni canlı kazanım eski prompt için geri alınmaz. Önceki tamamlanmamış aşamaların gerçek kaynakları ve kanıtları bulunur; aynı girdiye ait tamamlanmış testler tekrar edilmez. Eksik benzersiz kanıt PERSISTENCE_OPEN olarak izlenir.
+- **Anlamlı ara kayıt zorunluluğu:** Yeni benzersiz kaynak, çalışan alt modül, tamamlanmış test grubu, önemli olumsuz bulgu, pahalı/uzun hesap sonucu veya mühendislik kararı ortaya çıktığında; bir sonraki uzun, riskli ya da kesilebilecek aşamaya geçmeden önce güvenli checkpoint oluşturulur. Yalnız sohbet sonunu beklemek, geçici dizine veya sohbet geçmişine güvenmek yasaktır. Tasarım aşaması sırasında düzenli ara kayıt noktaları planlanır. Kesinti veya süre sınırı öngörülüyorsa mevcut doğrulanabilir kazanım öncelikle kalıcılaştırılır; ani kesinti öncesi henüz kaydedilmeyen içeriğe korundu denmez.
+- **GitHub uyumlu kayıt:** Yalnız mevcut main üzerinde, her checkpoint için taze expected-HEAD, force:false, minimal diff ve [skip ci] kullanılır. Çalışan tabanı bozabilecek yarım işler yalnız açıkça ayrılmış deney/aday kaynakları ve PARTIAL/BLOCKED durumuyla kaydedilebilir; üretim dosyalarına veya kabul edilmiş davranışa zorla entegre edilmez. Her checkpoint ayrı kontrollü atomik commit olabilir; bölüm 2'deki tek kontrollü commit kuralı her aktarım için geçerlidir. Yeni dal/PR, force-push, geçmişi yeniden yazma, workflow değişikliği ve izinsiz silme yok.
+- **Kayıt içeriği:** Kaynak, gerekli test girdileri ve test kodu, gerçekten elde edilen PASS/FAIL/SKIP/NOT_RUN sonuçları, tamamlanmış/bekleyen kapsam, araç sürümü, komut, giriş ve çıktı kimlikleri/hash'leri, bağımlılıklar, olumsuz sonuçlar ve yeniden başlama adımı kaydedilir. Her checkpoint hangi kaynak tree'ye ait olduğunu açıkça belirtir. Önceki kanıtlar başka kaynak sürümüne otomatik taşınmaz.
+- **Kayıpsız ve minimal saklama:** Git geçmişinde bulunan aynı blob tekrar yüklenmez. Tam ZIP, cache, derleme çıktısı ve yeniden üretilebilir dosya rutin kopyalanmaz; kaynaktan geri üretim yöntemi, sürüm, komut ve doğrulama ölçütleri saklanır. Byte düzeyinde yeniden üretim doğrulanmadıysa yalnız hash ile yetinilmez. Yeniden üretilemeyen benzersiz test/ölçüm/hesap sonucu veya kaynak için mevcut kalıcı kopya gerçek erişim, boyut ve SHA256 ile doğrulanır; yoksa izinli, güvenli, gerekli tek kopya saklanır. Kayıp ya da erişim/boyut/lisans/mahremiyet engeli PERSISTENCE_OPEN olarak belgelenir; depolama sınırı aşılmaz, izinsiz yeni Library yüklemesi veya ücretli hizmet yok. Kimlik bilgileri, gizli anahtarlar ve paylaşılması uygun olmayan içerik depoya eklenmez.
+- **Aktarım sonrası doğrulama:** Canlı main HEAD/tree/parent, tam eski-yeni path/mode/blob farkı, değişen ve eklenen blobların uzak okunması kontrol edilir. Kayıp/izinsiz değişiklik varsa sonraki geliştirmeye geçilmez. Uzak doğrulama başarısızsa PERSISTENCE_OPEN/BLOCKED; başarı uydurulmaz. Yerel çıktı, erişilemeyen arşiv veya erişilebilirliği doğrulanmamış Git nesnesi tek başına kalıcı teslim sayılmaz.
+- **Kapanış ve devam:** Son kalıcı checkpoint, korunan kazanımlar, açık engeller, tamamlanmamış işler, canlı bütçe ve devam komutu manifestoda/numaralı devirde güncellenir. Kullanıcıya kalıcı GitHub bağlantısı, gerçek doğrulama sonucu, eksiksiz yeni sohbet devri ve Devam Et verilir. Kesintiden sonra en son doğrulanmış checkpoint'ten devam edilir; kayıp varsa önce kurtarılır veya açıkça yeniden geliştirilir.
+- **Sınırlar:** Bu protokol fiziksel kabul, G1–G7 kapıları, Actions bütçesi, diğer proje/otomasyon yasağı ve minimal depolama politikasını gevşetmez. G1 BLOCKED, G2 OPEN, R14 özgün arşivi PERSISTENCE_OPEN. Kullanıcı cihazına kurulum yok. Kanıtlanamayan sıfır kayıp garantisi verilmez.
+
 ## 5. Ana yol haritası (kapı temelli; takvim veya garanti değil)
 | Kapı | Hedef ve çıkış ölçütü | Durum |
 |---|---|---|
@@ -80,6 +92,7 @@ Kapanış: yeni numaralı engineering devir belgesi, doküman indeksi, bu manife
 Bu komut, tarihsel uzun promptların yerine giriş noktasıdır; canlı kayıt okunmadan kendi başına bütün geçmişi temsil etmez.
 
 ## 8. Değişiklik kaydı
+M1.9 2026-12-07: Kullanıcı talimatıyla Kalıcı Kazanım Koruma Protokolü V1.0 (4B) ve AGENTS başlangıç kuralı bağlayıcı. R21 canlı teknik commit 95ca8dbce4c12850d562503ce41f3e4d7e958fd1, tree 22852f627b4cb15fe8257679b7c54d2dcc92585c, 262 blob; önceki 258 blob birebir,2 yeni2 değişen0 silme. R21 teknik kaynak ve devir uzak mevcut; eski R14 ZIP PERSISTENCE_OPEN. Bu güncelleme yalnız kural dokümanları, teknik değişiklik/test/Actions/Library yok.
 M1.8 2026-12-07: R21 gerçek saha kaynaklı nicel DC ve waveform örnek kapısı,5/5 yerel test,78 sayısal çözüm,2 model sınır dışı. Parent 34b41b284d3cc191c8365ddde575674ff819e89b; G1 BLOCKED,G2 açık. Actions/Library yok.
 M1.7 2026-12-07: R20 reverse deney adayı, pin-specific fault inventory, BBM ve hash/temperature/sequence kayıt kapısı,6/6 yerel test. Parent 287ad085660baadbfde685ad89ba565d500774e0; G1 BLOCKED,G2 açık. Actions/Library yok.
 M1.6 2026-12-07: R19 saha-only 1W bias aday, 7/7 yerel test ve ölçüm kayıt kapısı. G1 BLOCKED, G2 açık. Parent 92ea84b3bd15ac6720feafb22d1688e6036cdc4f; canlı commit sonraki açılışta doğrulanır. Actions/Library yok.
@@ -155,3 +168,4 @@ Git blob SHA-1 ve byte sayısı; tüm dosyalar orijinal yerinde, içerikleri de�
 | [59_LA08_R18_IDLE_DECISION.md](docs/engineering/59_LA08_R18_IDLE_DECISION.md) | `f65ebd9a23f2c16d3a8703b103be1c1834f970bc` | 7663 |
 | [60_LA08_R19_FIELD_QUALIFICATION.md](docs/engineering/60_LA08_R19_FIELD_QUALIFICATION.md) | `5f1c0c89c0cc8888fa95766e82be944ff1169dcf` | 7355 |
 | [61_LA08_R20_FAULT_REVERSE_BBM.md](docs/engineering/61_LA08_R20_FAULT_REVERSE_BBM.md) | `7a6010257ad35d192cdfc2626af33cf15f4ec6be` | 7593 |
+| [62_LA08_R21_QUANTITATIVE_WAVEFORM.md](docs/engineering/62_LA08_R21_QUANTITATIVE_WAVEFORM.md) | `59751adff42a064e5eddc1cef78ca5971aee6276` | 8501 |
