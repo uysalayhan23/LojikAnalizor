@@ -275,3 +275,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [89 — LA08-R33-C02 gerçek kayıt adaptörü (PARTIAL)](engineering/89_LA08_R33_C02_SIGNAL_RECORD.md)
 
 - [90 — LA08-R33 çok adımlı sinyal sırası](engineering/90_LA08_R33_SIGNAL_ORDER.md)
+
+- [91 — LA08-R33-R1 gerçek LA05 başlatıcı kabulü](engineering/91_LA08_R33_R1_LAUNCHER_ACCEPTANCE.md)
