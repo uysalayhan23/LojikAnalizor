@@ -5,6 +5,7 @@ import threading
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 from pulse_search import search, export_csv, export_summary_csv, ScanCancelled, BIN_LABELS
+from pulse_export import export_all
 
 
 class PulsePanel:
@@ -63,6 +64,7 @@ class PulsePanel:
         self.end=ttk.Button(actions,text=self.t('Bitişe git','Go to end'),command=lambda:self.navigate(True),state='disabled');self.end.pack(side='left')
         self.save=ttk.Button(actions,text=self.t('CSV kaydet','Save CSV'),command=self.export,state='disabled');self.save.pack(side='left')
         self.save_summary=ttk.Button(actions,text=self.t('Özet CSV','Summary CSV'),command=lambda:self.export(True),state='disabled');self.save_summary.pack(side='left')
+        self.save_all=ttk.Button(actions,text=self.t('Tüm eşleşmeler CSV','All matches CSV'),command=self.export_full,state='disabled');self.save_all.pack(side='left')
         self.table.bind('<Double-1>',lambda e:self.navigate())
         self.info.configure(text=self.t('Yalnız iki kenarı gözlenen darbeler. İlk 1000 eşleşme gösterilir; tüm eşleşmeler sayılır. LA02 blokları ayrı, süre nominaldir.','Only pulses with both observed edges. First 1000 matches shown; all counted. LA02 blocks stay separate, timing is nominal.'))
         win.protocol('WM_DELETE_WINDOW',self.close)
@@ -78,7 +80,7 @@ class PulsePanel:
         self.stop.clear();self.result=None
         self.table.delete(*self.table.get_children())
         self.stats.delete(*self.stats.get_children());self.hist.delete('all')
-        for b in (self.run,self.go,self.end,self.save,self.save_summary):b.configure(state='disabled')
+        for b in (self.run,self.go,self.end,self.save,self.save_summary,self.save_all):b.configure(state='disabled')
         self.info.configure(text=self.t('Kayıt taranıyor…','Scanning recording…'))
         # Collect discarded Tk windows on their owning thread before starting IO.
         gc.collect()
@@ -93,6 +95,14 @@ class PulsePanel:
         try:status,value=self.results.get_nowait()
         except queue.Empty:pass
         else:
+            if status=='export_progress':
+                # At most 101 progress messages per job; show latest available.
+                while status=='export_progress':
+                    done,total,count=value
+                    self.info.configure(text=f"{self.t('Tam CSV: sayfa','Full CSV: page')} {done}/{total} | {count} | "+self.t('Doğrulama ve yayın bekleniyor','Awaiting verification and publication'))
+                    try:status,value=self.results.get_nowait()
+                    except queue.Empty:
+                        self.timer=self.win.after(100,self.poll);return
             self.job.join();self.job=None;self.run.configure(state='normal')
             if status=='ok':
                 self.result=value
@@ -105,7 +115,7 @@ class PulsePanel:
                 if value['error']:note+=' | '+self.t('Hatalı kayıt: doğrulanmış önek','Invalid record: validated prefix')
                 if value['truncated']:note+=' | '+self.t('İlk 1000 sonuç','First 1000 results')
                 note+=f" | {self.t('Nominal','Nominal')} {value['period_us']} µs | SHA256 {value['source_sha256'][:12]}…"
-                self.info.configure(text=note);self.save.configure(state='normal');self.save_summary.configure(state='normal')
+                self.info.configure(text=note);self.save.configure(state='normal');self.save_summary.configure(state='normal');self.save_all.configure(state='normal')
                 for j,g in enumerate(value['statistics']):
                     fmt=lambda n:'—' if n is None else f'{n:.2f}'
                     self.stats.insert('', 'end',iid=str(j),values=(g['channel'],g['level'],g['count'],fmt(g['min_us']),fmt(g['max_us']),fmt(g['mean_us'])))
@@ -114,7 +124,14 @@ class PulsePanel:
                     self.stats.selection_set(str(first));self.stats.see(str(first));self.draw_histogram()
                 if value['hits']:
                     self.go.configure(state='normal');self.end.configure(state='normal')
-            else:self.info.configure(text=self.t('İptal edildi','Cancelled') if status=='cancel' else value)
+            else:
+                if self.result is not None:
+                    for b in (self.save,self.save_summary,self.save_all):b.configure(state='normal')
+                    if self.result['hits']:
+                        self.go.configure(state='normal');self.end.configure(state='normal')
+                if status=='export_ok':
+                    self.info.configure(text=f"{self.t('Tam CSV kaydedildi','Full CSV saved')}: {value} | SHA256 {self.result['source_sha256'][:12]}…")
+                else:self.info.configure(text=self.t('İptal edildi','Cancelled') if status=='cancel' else value)
         self.timer=self.win.after(100,self.poll)
 
     def draw_histogram(self):
@@ -145,12 +162,34 @@ class PulsePanel:
         self.wb.draw();self.close()
 
     def export(self, summary=False):
-        if self.result is None:return
+        if self.result is None or self.job is not None:return
         path=filedialog.asksaveasfilename(parent=self.win,defaultextension='.csv',filetypes=[('CSV','*.csv')])
         if not path:return
         try:
             with open(path,'x',encoding='utf-8-sig',newline='') as f:(export_summary_csv if summary else export_csv)(f,self.result)
         except (ValueError,OSError) as exc:messagebox.showerror('LA22',str(exc),parent=self.win)
+
+    def export_full(self):
+        if self.result is None or self.job is not None:return
+        path=filedialog.asksaveasfilename(parent=self.win,defaultextension='.csv',filetypes=[('CSV','*.csv')])
+        if not path:return
+        self.stop.clear()
+        for b in (self.run,self.go,self.end,self.save,self.save_summary,self.save_all):b.configure(state='disabled')
+        self.info.configure(text=self.t('Son arama filtreleriyle tam CSV hazırlanıyor…','Preparing full CSV from last search filters…'))
+        gc.collect()
+        results,cancelled=self.results,self.stop.is_set
+        index,snapshot=self.index,self.result
+        def worker():
+            last=-1
+            def progress(done,total,count):
+                nonlocal last
+                percent=100*done//max(1,total)
+                if percent!=last:
+                    last=percent;results.put(('export_progress',(done,total,count)))
+            try:results.put(('export_ok',export_all(index,snapshot,path,cancelled,progress)))
+            except ScanCancelled:results.put(('cancel',None))
+            except Exception as exc:results.put(('error',str(exc)))
+        self.job=threading.Thread(target=worker,daemon=True);self.job.start()
 
     def close(self):
         self.stop.set()
