@@ -1,4 +1,5 @@
 name: LA engineering qualification
+# Authorized run 2: firmware macro repair and real CAD connectivity audit
 on:
   push:
     branches: [main]

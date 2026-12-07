@@ -27,9 +27,11 @@ for sketch in LA01 LA03 LA04; do
   run "avr_$sketch" arduino-cli compile --fqbn arduino:avr:pro:cpu=16MHzatmega328 --warnings all --output-dir "$out/avr/$sketch" "firmware/$sketch"
 done
 run kicad_version kicad-cli version
-for entry in "R0:hardware/kicad/LA04_HW_R0.sch" "R1:hardware/R1/kicad/R1.sch" "R2:hardware/R2/kicad/R2.sch"; do
+run cad_rebuild /usr/bin/python3 tools/cad_rebuild.py "$out/grid"
+for entry in "R0:$out/grid/R0/R0Grid.sch" "R1:$out/grid/R1/R1Grid.sch" "R2:$out/grid/R2/R2Grid.sch"; do
   name="${entry%%:*}"; path="${entry#*:}"
   run "netlist_$name" kicad-cli sch export netlist --output "$out/$name.net" "$path"
+  run "net_audit_$name" /usr/bin/python3 tools/cad_net_audit.py "$name" "$out/grid/$name/PIN_MAP.csv" "$out/$name.net"
   run "pdf_$name" kicad-cli sch export pdf --output "$out/$name.pdf" "$path"
   run "erc_$name" kicad-cli sch erc --severity-all --exit-code-violations --output "$out/$name.erc.txt" "$path"
 done

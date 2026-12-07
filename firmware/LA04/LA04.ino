@@ -7,7 +7,7 @@
 #endif
 constexpr uint16_t COUNT=1024;
 constexpr uint8_t N=64;
-enum Kind : uint8_t { BASE=1, CHANGE=2, HEART=3, STOP=4, LOST=5, TIMEOUT=6, LIMIT=7 };
+enum Kind : uint8_t { BASE=1, EVENT_CHANGE=2, HEART=3, STOP=4, LOST=5, TIMEOUT=6, LIMIT=7 };
 struct __attribute__((packed)) Event { uint32_t tick; uint8_t state, kind; };
 static_assert(sizeof(Event)==6,"event layout");
 union Storage { uint8_t samples[COUNT]; Event events[N]; };
@@ -49,7 +49,7 @@ ISR(TIMER1_COMPA_vect) {
   } else {
     bool changed=state!=previous;
     previous=state;
-    if(changed){if(!enqueue(CHANGE,state))return;}
+    if(changed){if(!enqueue(EVENT_CHANGE,state))return;}
     else if(tick%10000UL==0){if(!enqueue(HEART,state))return;}
   }
   if(tick>=6000000UL)halt(LIMIT);

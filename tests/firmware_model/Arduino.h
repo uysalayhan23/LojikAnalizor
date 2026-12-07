@@ -7,6 +7,7 @@
 #define F_CPU 16000000UL
 #define __AVR_ATmega328P__ 1
 #define INPUT 0
+#define CHANGE 1 // Mirror the actual Arduino core interrupt-mode macro.
 #define _BV(x) (1U<<(x))
 constexpr uint8_t OCIE1A=1,OCF1A=1,WGM12=3,CS11=1;
 inline uint8_t PIND=0,PINB=0,TIMSK1=0,TCCR1A=0,TCCR1B=0,TIFR1=0;
