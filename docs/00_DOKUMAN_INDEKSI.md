@@ -212,3 +212,10 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [Archive identity registry](artifacts/P03_ARCHIVES.tsv)
 - [Run10 selected original reports](artifacts/LA08_RUN10_SELECTED_ORIGINAL.json.gz)
 - [Recovery and R22 continuation](engineering/65_LA08_ARCHIVE_RECOVERY.md)
+
+## LA08-R22 actual recording pulse search
+- [C01 core checkpoint](engineering/66_LA08_R22_C01_PULSE_CORE.md)
+- [R22 feature usage, evidence and devir](engineering/67_LA08_R22_PULSE_SEARCH.md)
+- [Pulse search core](../host/pulse_search.py)
+- [Pulse search panel](../host/pulse_panel.py)
+- [Core and GUI tests](../host/test_pulse_search.py), [GUI](../host/test_pulse_panel.py)

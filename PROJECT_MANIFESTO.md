@@ -1,6 +1,6 @@
 # Lojik Analizör — Kalıcı proje manifestosu
-Sürüm M1.12 · 2026-12-07 · Sahibi: proje sahibi Ayhan Uysal
-Durum: R21 nicel saha DC ve örneklenmiş waveform değerlendirme; G1 BLOCKED, G2 açık, R22 sırada. Fiziksel üretim kabulü YOK.
+Sürüm M1.13 · 2026-12-07 · Sahibi: proje sahibi Ayhan Uysal
+Durum: R22 G5 darbe arama ve CSV kullanıcı özelliği; G1 BLOCKED, G2 açık, R23 sırada. Fiziksel üretim kabulü YOK.
 Bu dosya proje için tek ana kılavuzdur; AGENTS.md başlangıç protokolünü uygular. Geçmiş mühendislik belgeleri silinmez, bu özet onların yerine geçmez.
 
 ## 1. Amaç ve değişmez ürün kapsamı
@@ -37,6 +37,8 @@ Manifest oluşturulmadan önce doğrulanan teknik commit: 2c70bc3f78cdc68e7752ca
 - R20 G2 ayrı BAV21-TAP reverse deney adayı: DR1..8 value/foot,224ref605pin156net10domain,R19 bias/R18 logic birebir;6/6 yerel test,512 headroom corner,232 pin-specific fault FMEA,16 overlap+36 gap. BAV21 4.5V -.10V worst,1/32 negative;5V drop-in kabul yok;3.3V FAIL korunur. BBM 18/36 <4.5V,5A hypothetical overlap;gerçek anahtar/adapter kanıtı yok. Ölçüm kapısı temp belirsizliği,ON/OFF timestamp,lot,file root ve gerçek waveform byte hash/reuse;0/288 INCOMPLETE,ham waveform içerik/provenance açık. [R20 devir](docs/engineering/61_LA08_R20_FAULT_REVERSE_BBM.md), [kaynak/test](hardware/R2DTR20/fault_gate.py). G1 BLOCKED,G2 açık,R21 quantitative fault/trace semantics;Library/Actions yok.
 
 - R21 gerçek R19/R20 saha topolojisi üzerinden generic nonlinear KCL DC, 78/78 seçili uç çözüm (2 ters DR short BE model sınır dışı),5/5 yerel test. İlk geniş tarama timeout,76/78 ilk dar tarama,6 normal yeniden çözüm ile78. Max KCL9.76849e-9A,power error1.11417e-8W;nominal4.5V IF R19/R20 6.911498/6.839564mA,28.8V 7.615688/7.608092mA,forward max7.619265mA,valid-model pass max.198642W. DR short reverse BE12.429947V,avalans model yok,SOA UNKNOWN. Yeni field CSV ve BBM örnek analizi,hash/metadata ve zaman belirsizliği,0/288 gerçek INCOMPLETE. Fiziksel kabul değil,donanım/BOM değişmedi. [R21 devir](docs/engineering/62_LA08_R21_QUANTITATIVE_WAVEFORM.md), [kaynak/test](hardware/R2DTR21/quantitative.py). R22 yeni gerçek ters junction/CTR/SOA evidence veya G5 bağımsız ürün geliştirme; G1 BLOCKED,G2 OPEN,Actions/Library yok.
+
+- R22 G5 gerçek ürün: LA05 mevcut GUI içinde [darbe arama paneli](host/pulse_panel.py), [çekirdek](host/pulse_search.py), CH1–8/ALL, high/low/both süre filtresi, LA03/04 tüm doğrulanmış sayfalar arası, LA02 ayrı blok, LOST/eksik kayıt koruma,ilk1000 sonuç ve tüm eşleşme sayısı,CSV overwrite yok, başlangıç sayfası/imleç navigasyonu,asenkron iptal. C01 ara checkpoint 3058bcd6f5f3df7118c9a05141d7782e1e3fad90,7/7 core;3/3 gerçek Tk GUI,96/96 host regresyon,0 FAIL/ERROR/SKIP. İlk2 test cleanup hatası düzeltildi. Fiziksel/Windows/COM NOT_RUN. [R22 devir](docs/engineering/67_LA08_R22_PULSE_SEARCH.md). P03 aynen korunur. G1 BLOCKED,G2 OPEN,G5 ilerliyor.
 
 ## 4. Kanıt arşivleri ve kalıcılık
 Aşağıdakiler tarihsel doğrulanmış teslim kayıtlarıdır, bu manifesto turunda ZIP baytları yeniden edinilmedi. GitHub ikili aktarımı tamamlanmış sayılmaz. Her tur gerçek arşivi erişilebilir kaynaktan edin, SHA256/byte/CRC/manifest doğrula, nested zinciri koru; dosya kimliği veya URL uydurma. Yeni arşiv için gerçek erişilebilir konum ve restore komutu kaydet; sohbet sandbox geçicidir. Kalıcı Library veya yetkili repo ikili saklama başarıyla doğrulanmadıkça PERSISTENCE_OPEN. Kota veya aktarım engeli varsa izinsiz silme yok, durumu açık yaz.
@@ -76,7 +78,7 @@ P02: 50/50 erişilebilir tarihsel commit, sıfır kayıp eski path. R21 bağıms
 
 P03: 24 özgün ZIP gerçek byte kontrolü,22 benzersiz; toplam1115 CRC/1091 manifest,tekil1019/997 PASS; 919 önceki geçici sayı düzeltildi. [Arşiv kimlikleri](docs/artifacts/P03_ARCHIVES.tsv). Run10 özgün 26 seçili araç/solver raporu 47628 bayt, [7046 bayt kayıpsız gzip](docs/artifacts/LA08_RUN10_SELECTED_ORIGINAL.json.gz),lokal26/26 exact, blob741291c39f1e233bc759f4f087b33fbaf28d4064. R21 ve R16–R20 uzak SHA256 PASS. [P03 devir](docs/engineering/65_LA08_ARCHIVE_RECOVERY.md). Tam Run10 ZIP ve R10–R14 özgün birleşik paketler PERSISTENCE_OPEN; 21 Aralık 2026 süresi öncelikli. R22 ürün geliştirmesi R21 tabanından; aynı denetimleri tekrarlama. G0 PARTIAL,G1 BLOCKED,G2 OPEN,G5 bağımsız yazılım geliştirme mümkün.
 
-R22-C01 PARTIAL: [darbe arama çekirdeği](host/pulse_search.py) ve [7/7 hedefli test](host/test_pulse_search.py) ayrı güvenli checkpoint, [kanıt/devir](docs/engineering/66_LA08_R22_C01_PULSE_CORE.md). GUI henüz entegre edilmedi. P03 korunur.
+R22-C01 tamamlanan ara kayıt (tarihsel PARTIAL): [darbe arama çekirdeği](host/pulse_search.py) ve [7/7 hedefli test](host/test_pulse_search.py) ayrı güvenli checkpoint, [kanıt/devir](docs/engineering/66_LA08_R22_C01_PULSE_CORE.md). Bu ara kayıtta GUI henüz entegre edilmemişti; R22 finalinde entegre edildi. P03 korunur.
 
 ## 5. Ana yol haritası (kapı temelli; takvim veya garanti değil)
 | Kapı | Hedef ve çıkış ölçütü | Durum |
@@ -101,6 +103,7 @@ Kapanış: yeni numaralı engineering devir belgesi, doküman indeksi, bu manife
 Bu komut, tarihsel uzun promptların yerine giriş noktasıdır; canlı kayıt okunmadan kendi başına bütün geçmişi temsil etmez.
 
 ## 8. Değişiklik kaydı
+M1.13 2026-12-07: R22 gerçek G5 darbe arama/CSV, C01 ara checkpoint,10 yeni test ve96/96 host PASS. Parent 3058bcd6f5f3df7118c9a05141d7782e1e3fad90. Fiziksel kabul yok; P03 açık kanıtlar korunur. Actions/Library yok.
 M1.12 2026-12-07: P03 arşiv kimlikleri ve Run10 seçili gerçek rapor kurtarması, P02 uzak binary SHA256 PASS; Parent e18702e04af3ebf157097364a3ccc7a755962e2a. G0 PARTIAL. Actions/Library yok.
 M1.11 2026-12-07: P02 özgün R16–R20 raporları ve R21 uzak byte doğrulaması; 50 commit tam path denetimi. Parent 595e5e179fc5ef83dcd22eaeacf7346e3da7ae74. G0 PARTIAL, eksik ZIP açık. Actions/Library yok.
 M1.10 2026-12-07: P01 özgün R21 rapor kurtarma checkpoint; tam denetim henüz PARTIAL. Parent 5dde2127ef4172c5739a55621d73c21eab3c2a8b. Actions/Library yok.
@@ -183,3 +186,5 @@ Git blob SHA-1 ve byte sayısı; tüm dosyalar orijinal yerinde, içerikleri de�
 | [62_LA08_R21_QUANTITATIVE_WAVEFORM.md](docs/engineering/62_LA08_R21_QUANTITATIVE_WAVEFORM.md) | `59751adff42a064e5eddc1cef78ca5971aee6276` | 8501 |
 | [63_LA08_PRESERVATION_AUDIT.md](docs/engineering/63_LA08_PRESERVATION_AUDIT.md) | `8582de531936a3297909b4527896edba85581cff` | 1602 |
 | [64_LA08_PRESERVATION_RESTART.md](docs/engineering/64_LA08_PRESERVATION_RESTART.md) | `93e7bc3c537b073c65c55cc0a2ce9a3f8c492273` | 4178 |
+| [65_LA08_ARCHIVE_RECOVERY.md](docs/engineering/65_LA08_ARCHIVE_RECOVERY.md) | `967cf3b05ea01f4694a04fcf41a2b5c0e656cefb` | 5287 |
+| [66_LA08_R22_C01_PULSE_CORE.md](docs/engineering/66_LA08_R22_C01_PULSE_CORE.md) | `91d6801efdf142b8d1408a8b6a836c514e2c9965` | 1466 |

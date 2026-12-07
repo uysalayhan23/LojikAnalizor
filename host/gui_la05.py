@@ -3,6 +3,7 @@ import tkinter as tk
 from tkinter import ttk,messagebox
 from gui_la04 import IntegratedApp,Workbench
 from decoder_gui import DecoderPanel
+from pulse_panel import PulsePanel
 
 class ProtocolWorkbench(Workbench):
     def __init__(self,window,port='',language='TR'):
@@ -14,6 +15,13 @@ class ProtocolWorkbench(Workbench):
         self.page_count.pack(side='left')
         button=ttk.Button(selection,text=self.t('Protokol çözümleme','Protocol decode'),command=self.decode_page)
         button.pack(side='left',fill='x',expand=True);self.controls.append(button)
+        pulse=ttk.Button(selection,text=self.t("Darbe ara / CSV","Pulse search / CSV"),command=self.pulse_search)
+        pulse.pack(side="left",padx=4);self.controls.append(pulse)
+    def pulse_search(self):
+        if self.worker or not self.index:return
+        win=tk.Toplevel(self.window);win.transient(self.window)
+        PulsePanel(win,self)
+        win.grab_set();self.window.wait_window(win);self.window.grab_set()
     def decode_page(self):
         if self.worker or not self.segments or not self.index:return
         try:
