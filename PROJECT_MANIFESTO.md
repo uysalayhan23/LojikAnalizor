@@ -1,5 +1,5 @@
 # Lojik Analizör — Kalıcı proje manifestosu
-Sürüm M1.0 · 2026-12-07 · Sahibi: proje sahibi Ayhan Uysal
+Sürüm M1.1 · 2026-12-07 · Sahibi: proje sahibi Ayhan Uysal
 Durum: R14 kaynak teslimi mevcut, R15 mühendislik geliştirmesi sırada. Fiziksel üretim kabulü YOK.
 Bu dosya proje için tek ana kılavuzdur; AGENTS.md başlangıç protokolünü uygular. Geçmiş mühendislik belgeleri silinmez, bu özet onların yerine geçmez.
 
@@ -36,6 +36,13 @@ Aşağıdakiler tarihsel doğrulanmış teslim kayıtlarıdır, bu manifesto tur
 | LA08-Cloud-Run10.zip |5200250|b1d74eff2a343d400b1f42ac32e8b3c5e7fe346c570d10a48d4b3c8824441d0e|339/338|
 R14 içinde R13, R13 içinde R12, R12 içinde R11, R11 içinde R10 ve eski zincir. R14 kaydı R13–R10 nested 129 CRC125 manifest taze PASS. R14 kaynak blob pinleri: service_isolation.py 8394e4a455eeb45f60360dd76bbb90de69fa1322; generate_cad.py 76d529be29dffc59cd1294ab95b7b543966e1b01; procurement_r14.py de923bbd0f8f2dc7570427feac38aa66b82c1174; test_r14.py c5c899f3d7c40fcd2dcc4c4728797e936809e543; readable_sheets.py 082e683997e635ae860b8e9d08655d9903d17a68. Diğer pinler 01–55 belgelerinde. R14 teknik SHA256 şema 58f1ab542aa9b8351ff60d47dda1744351d30fc67f73022f98c583a34c50f7fc; model fd58d94c19928a50aec857b63b7876b92b21e81fc38bcb761bc114e28fff932e; atlas c5a6b06ad07ebea637df4749aed82883691c61164eb22549439c6641c602b344; policy 5bb105a6a960f050a9600519e99034622b5cef4f85972afe510b72f9cf98a085.
 
+## 4A. Kalıcı depolama ve minimum aktarım politikası (M1.1, kullanıcı talimatı)
+- GitHub mevcut main proje kaynakları ve zorunlu devir bilgilerinin birincil kalıcı yeridir. Library rutin arşiv/kanıt/teslim deposu olarak kullanılmaz; yeni Library yüklemesi yapılmaz. Önceden var olan Library dosyaları yalnız gerektiğinde okunabilir; açık ayrı silme onayı olmadan silinmez.
+- Yalnız gerekli, benzersiz ve yeniden üretim veya mühendislik kabulü için vazgeçilmez dosyaları main'e aktar: değişen kaynak, gerçek tasarım girdisi, test ve üretim betiği, kompakt sonuç/kanıt manifesti, güncel devir ve zorunlu belgeler. Mevcut blob aynıysa yeniden yükleme yok. Git geçmişi zaten eski kaynak sürümlerini saklar.
+- Tam kaynak ZIP'leri, iç içe eski ZIP zincirleri, tekrarlı PDF/PNG/STL/CAD çıktıları, cache, build klasörü, büyük ham log ve türetilebilir çıktı rutin olarak repoya konmaz. Gerçekten yeniden üretilemeyen ve kabul için zorunlu ikili kanıt için önce mevcut kalıcı kopyayı, boyutu, SHA256, lisansı, güvenli yayın kapsamını ve erişim yöntemini doğrula; yalnız gerekli tek kopyayı aktar. Büyük/uygunsuz dosyayı parçalara veya base64 metne bölerek depoyu şişirme; ücretli depolama veya LFS kullanımı varsayılmaz. Geçici sohbet teslimi gerektiğinde oluşturulabilir fakat kalıcı kabul edilmez.
+- Her tur aktarım öncesi path/blob/mode ve SHA256 dedup, değişen ve eklenen toplam bayt, gereklilik gerekçesi; aktarım sonrası uzak okuma doğrulaması. Üretilebilir dosyalar için tam kaynak, araç sürümü, komut, deterministik üretim yöntemi ve beklenen hash saklanır. Hash tek başına kayıp benzersiz kanıtın yerine geçmez. Eski benzersiz kanıt erişimi yoksa PERSISTENCE_OPEN; kayıp kanıtı varmış gibi gösterme. Geçmiş ikili arşivleri topluca main'e taşımak yasaktır; yalnız somut ihtiyaç ve erişilebilir doğrulanmış içerik ile minimal aktarım.
+- Bu bölüm önceki bölüm 4'teki Library saklama alternatifinin yerini alır. Yeni sohbetler aynı depolama kuralını uygular; diğer güvenlik ve kabul sınırları aynen geçerlidir.
+
 ## 5. Ana yol haritası (kapı temelli; takvim veya garanti değil)
 | Kapı | Hedef ve çıkış ölçütü | Durum |
 |---|---|---|
@@ -59,6 +66,7 @@ Kapanış: yeni numaralı engineering devir belgesi, doküman indeksi, bu manife
 Bu komut, tarihsel uzun promptların yerine giriş noktasıdır; canlı kayıt okunmadan kendi başına bütün geçmişi temsil etmez.
 
 ## 8. Değişiklik kaydı
+M1.1 2026-12-07: Kullanıcı talimatıyla GitHub main birincil, Library yeni yükleme yok, minimal gerekli aktarım, dedup ve yeniden üretim öncelikli; eski dosyalar silinmez.
 M1.0 2026-12-07: R14 teknik tabanı üzerine kök kılavuz, AGENTS, README ve doküman indeksi bağlantıları. Teknik kaynak/PCB/workflow değişikliği yok; yeni fiziksel/araç regresyonu yok. Geçmiş belgelerin tamamı blob kimlikleriyle aşağıda sabitlenmiştir; bu turda özellikle 32,45,51–55 metinleri incelendi, tüm eski metinlerin birebir okunduğu iddia edilmez. Sonraki başlangıçta eksik belgeler okunur. İkili kalıcılık açık.
 
 ## 9. Tarihsel mühendislik dosya envanteri (R14 teknik tree)
