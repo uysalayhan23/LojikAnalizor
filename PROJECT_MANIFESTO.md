@@ -84,6 +84,8 @@ R22-C01 tamamlanan ara kayıt (tarihsel PARTIAL): [darbe arama çekirdeği](host
 
 R23-C01 tarihsel PARTIAL: [istatistik ve SHA256 çekirdeği](host/pulse_search.py), [6 yeni test](host/test_pulse_stats.py),13/13 hedefli PASS; [ara devir](docs/engineering/68_LA08_R23_C01_STATS.md). GUI o checkpoint'te bekliyordu, R23 finalinde tamamlandı.
 
+R24-C01 PARTIAL: [tam ayrıntı akışlı CSV](host/pulse_export.py), [6 yeni test](host/test_pulse_export.py),19/19 hedefli PASS; [ara devir](docs/engineering/70_LA08_R24_C01_EXPORT.md). GUI henüz entegre edilmedi. P03 korunur.
+
 ## 5. Ana yol haritası (kapı temelli; takvim veya garanti değil)
 | Kapı | Hedef ve çıkış ölçütü | Durum |
 |---|---|---|

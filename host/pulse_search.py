@@ -31,13 +31,15 @@ def fingerprint(index, cancelled):
 
 
 def search(index, channels, level, minimum_us, maximum_us, limit=MAX_RESULTS,
-           cancelled=lambda: False):
+           cancelled=lambda: False, on_hit=None, on_page=None, expected_sha256=None):
     channels = tuple(channels)
     if not channels or len(set(channels)) != len(channels) or any(type(c) is not int or not 1 <= c <= 8 for c in channels):
         raise ValueError('Invalid channels')
     if level not in ('high', 'low', 'both') or any(type(x) is not int for x in (minimum_us, maximum_us, limit)) or not 1 <= minimum_us <= maximum_us <= 600000000 or not 1 <= limit <= MAX_RESULTS:
         raise ValueError('Invalid pulse search bounds')
     source_hash = fingerprint(index, cancelled)
+    if expected_sha256 is not None and source_hash != expected_sha256:
+        raise ValueError('Recording differs from search snapshot')
     stats = {(ch, state): {'channel': ch, 'level': state, 'count': 0,
                           'min_us': None, 'max_us': None, 'sum_us': 0,
                           'bins': [0] * len(BIN_LABELS)}
@@ -72,11 +74,16 @@ def search(index, channels, level, minimum_us, maximum_us, limit=MAX_RESULTS,
                             group['min_us'] = duration if group['min_us'] is None else min(group['min_us'], duration)
                             group['max_us'] = duration if group['max_us'] is None else max(group['max_us'], duration)
                             group['bins'][bisect_left(BIN_UPPER_US, duration)] += 1
+                            hit = (ch, int(previous_level), start_page, page, start, a, duration)
+                            if on_hit is not None:
+                                on_hit(hit)
                             if len(hits) < limit:
-                                hits.append((ch, int(previous_level), start_page, page, start, a, duration))
+                                hits.append(hit)
                     starts[ch] = (a, page)
             last = (a, b, state)
         pages += 1
+        if on_page is not None:
+            on_page(pages, len(index.offsets), count)
     if cancelled():
         raise ScanCancelled()
     if fingerprint(index, cancelled) != source_hash:
