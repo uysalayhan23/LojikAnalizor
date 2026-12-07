@@ -259,3 +259,8 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [C01 checkpoint](engineering/82_LA08_R30_C01_REPORT.md)
 - [R30 evidence and devir](engineering/83_LA08_R30_UART_REPORT.md)
 - [UART report/page core](../host/uart_report.py), [core tests](../host/test_uart_report.py), [GUI tests](../host/test_uart_report_gui.py)
+
+## LA08-R31 diagnostic context
+- [C01 observed warning locations](engineering/84_LA08_R31_C01_WARNING_LOCATION.md)
+- [R31 evidence and devir](engineering/85_LA08_R31_DIAGNOSTIC_CONTEXT.md)
+- [Context core](../host/diagnostic_context.py), [core tests](../host/test_diagnostic_context.py), [GUI tests](../host/test_diagnostic_context_gui.py)

@@ -9,6 +9,7 @@ from decoder_scan import scan, export_csv
 from decoder_export import export_all
 from decoder_pages import page_count, result_pages
 from pulse_search import ScanCancelled
+from diagnostic_context import inspect as inspect_context
 
 
 class DecoderScanPanel:
@@ -68,13 +69,17 @@ class DecoderScanPanel:
             self.table.heading(col,text=title);self.table.column(col,width=width,stretch=col=='summary')
         scroll=ttk.Scrollbar(frame,orient='vertical',command=self.table.yview);self.table.configure(yscrollcommand=scroll.set)
         scroll.pack(side='right',fill='y');self.table.pack(fill='both',expand=True)
-        self.detail=tk.Text(win,height=5,wrap='word',state='disabled');self.detail.pack(fill='x',padx=8)
+        self.detail=tk.Text(win,height=10,wrap='word',state='disabled');self.detail.pack(fill='x',padx=8)
         self.table.bind('<<TreeviewSelect>>',lambda e:self.show_detail())
         actions=ttk.Frame(win,padding=8);actions.pack(fill='x')
         self.go=ttk.Button(actions,text=self.t('Başlangıca git','Go to start'),command=self.navigate,state='disabled');self.go.pack(side='left')
         self.end=ttk.Button(actions,text=self.t('Bitişe git','Go to end'),command=lambda:self.navigate(True),state='disabled');self.end.pack(side='left')
         self.save=ttk.Button(actions,text=self.t('İlk sonuçlar CSV','First results CSV'),command=self.export,state='disabled');self.save.pack(side='left')
         self.save_all=ttk.Button(actions,text=self.t('Tam protokol CSV','Full protocol CSV'),command=self.export_full,state='disabled');self.save_all.pack(side='left')
+        self.radius=tk.StringVar(win,'100')
+        ttk.Label(actions,text=self.t('± tick','± ticks')).pack(side='left',padx=4)
+        ttk.Entry(actions,textvariable=self.radius,width=6).pack(side='left')
+        self.context=ttk.Button(actions,text=self.t('8 kanal olay çevresi','8-channel context'),command=self.inspect_selected,state='disabled');self.context.pack(side='left')
         win.protocol('WM_DELETE_WINDOW',self.close)
         self.timer=win.after(100,self.poll)
 
@@ -88,7 +93,7 @@ class DecoderScanPanel:
         except (ValueError,KeyError) as exc:
             self.info.configure(text=str(exc));return
         self.stop.clear();self.result=None;self.locations=[];self.ends=[];self.page_numbers=(1,1);self.table.delete(*self.table.get_children());self.show_detail()
-        for b in (self.run,self.go,self.end,self.save,self.save_all):b.configure(state='disabled')
+        for b in (self.run,self.go,self.end,self.save,self.save_all,self.context):b.configure(state='disabled')
         self.refresh_pagers(False)
         self.info.configure(text=self.t('Kayıt taranıyor…','Scanning recording…'))
         gc.collect()
@@ -125,7 +130,9 @@ class DecoderScanPanel:
                     self.save.configure(state='normal');self.save_all.configure(state='normal')
                     if self.locations:self.go.configure(state='normal')
                     self.show_detail()
-                if status=='export_ok':
+                if status=='context_ok':
+                    self.show_context(value)
+                elif status=='export_ok':
                     self.info.configure(text=self.t('Tam CSV kaydedildi','Full CSV saved')+f': {value[0]} / {value[1]} | '+self.summary)
                 else:
                     note=self.t('İptal edildi','Cancelled') if status=='cancel' else value
@@ -183,7 +190,7 @@ class DecoderScanPanel:
             var.set(str(self.page_numbers[group]));self.info.configure(text=self.t('Geçersiz sonuç sayfası','Invalid result page')+' | '+self.summary);return
         pages=list(self.page_numbers);pages[group]=page;pages=tuple(pages)
         self.stop.clear()
-        for b in (self.run,self.go,self.end,self.save,self.save_all):b.configure(state='disabled')
+        for b in (self.run,self.go,self.end,self.save,self.save_all,self.context):b.configure(state='disabled')
         self.refresh_pagers(False)
         self.info.configure(text=self.t('Son arama kaynağı doğrulanıyor…','Verifying last search source…'))
         gc.collect()
@@ -214,6 +221,45 @@ class DecoderScanPanel:
         if selected is not None and selected<len(self.locations):self.detail.insert('end',self.locations[selected][2])
         self.detail.configure(state='disabled')
         self.end.configure(state='normal' if self.job is None and selected is not None and selected<len(self.ends) and self.ends[selected] is not None else 'disabled')
+        self.context.configure(state='normal' if self.job is None and selected is not None and selected<len(self.locations) and self.result is not None else 'disabled')
+
+    def inspect_selected(self):
+        selection=self.table.selection()
+        if self.job is not None or self.result is None or not selection:return
+        page,tick,_=self.locations[int(selection[0])]
+        try:radius=int(self.radius.get())
+        except ValueError:radius=0
+        if not 1<=radius<=10000:
+            self.info.configure(text=self.t('Çevre aralığı 1–10000 tick','Context radius 1–10000 ticks'));return
+        self.stop.clear()
+        for b in (self.run,self.go,self.end,self.save,self.save_all,self.context):b.configure(state='disabled')
+        self.refresh_pagers(False)
+        self.info.configure(text=self.t('Olay çevresi doğrulanıyor…','Verifying event context…'))
+        gc.collect()
+        index,sha=self.index,self.result['source_sha256']
+        queue_,cancelled=self.queue,self.stop.is_set
+        def worker():
+            try:queue_.put(('context_ok',inspect_context(index,page,tick,radius,sha,cancelled)))
+            except ScanCancelled:queue_.put(('cancel',None))
+            except Exception as exc:queue_.put(('error',str(exc)))
+        self.job=threading.Thread(target=worker,daemon=True);self.job.start()
+
+    def show_context(self,result):
+        self.info.configure(text=self.t('Olay çevresi doğrulandı','Event context verified')+' | '+self.summary)
+        selection=self.table.selection()
+        if not selection or self.locations[int(selection[0])][:2]!=(result['page'],result['tick']):
+            self.info.configure(text=self.t('Seçim değişti; tekrar inceleyin','Selection changed; inspect again')+' | '+self.summary);return
+        def edge(v):
+            if v is None:return '—'
+            direction=self.t('↑ yükselen','↑ rising') if v[1]=='rising' else self.t('↓ düşen','↓ falling')
+            return f'{v[0]*result["period_us"]:+d} µs {direction}'
+        lines=[self.t('Nominal zaman; nedensellik kanıtı değil.','Nominal time; not proof of causality.')+f' | P{result["page"]+1} tick {result["tick"]}',
+               f'[{result["lo"]}, {result["hi"]}) '+self.t('gözlenen tick aralığı','observed tick range')]
+        if result['clipped_before'] or result['clipped_after']:lines[-1]+=' | '+self.t('Sınırda kırpıldı','Clipped at boundary')
+        if result['local']:lines[-1]+=' | LA02 BLOCK GAP'
+        for row in result['rows']:
+            lines.append(f'CH{row["channel"]}: {row["level"]} | ↑{row["rising"]} ↓{row["falling"]} | {edge(row["before"])} / {edge(row["after"])}')
+        self.detail.configure(state='normal');self.detail.delete('1.0','end');self.detail.insert('end','\n'.join(lines));self.detail.configure(state='disabled')
 
     def navigate(self,end=False):
         selection=self.table.selection()
@@ -243,7 +289,7 @@ class DecoderScanPanel:
         path=filedialog.asksaveasfilename(parent=self.win,defaultextension='.csv',filetypes=[('CSV','*.csv')])
         if not path:return
         self.stop.clear()
-        for b in (self.run,self.go,self.end,self.save,self.save_all):b.configure(state='disabled')
+        for b in (self.run,self.go,self.end,self.save,self.save_all,self.context):b.configure(state='disabled')
         self.refresh_pagers(False)
         self.info.configure(text=self.t('Son arama raporu hazırlanıyor…','Preparing last search report…'))
         gc.collect()
