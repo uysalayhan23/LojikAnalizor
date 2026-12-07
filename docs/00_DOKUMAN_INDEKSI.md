@@ -112,3 +112,9 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [Physical pad map](../hardware/R2/physical/PHYSICAL_PAD_MAP.csv)
 - [Run 6 evidence](engineering/40_LA08_CLOUD_RUN6.md)
 - [New case OpenSCAD](../mechanical/LA08-R4/enclosure.scad)
+
+## LA08-R4 full routing DRC evidence
+- [Logic route development](engineering/41_LA08_LOGIC_ROUTING.md)
+- [Run 7 actual DRC evidence and open gates](engineering/42_LA08_CLOUD_RUN7.md)
+- [Independent result summary](artifacts/LA08_RUN7_EVIDENCE.json)
+- [Frozen route plan](../hardware/R2/physical/LOGIC_ROUTES.txt)

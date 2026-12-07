@@ -1,0 +1,18 @@
+{
+  "run": 47776506834,
+  "artifact": 16040930836,
+  "board_sha256": "792c4f71ec61837b25b4b516964cb555d33319a852648438509cd2664776b796",
+  "old_segments": 646,
+  "new_segments_exact": 238,
+  "total_segments": 884,
+  "via_geometry_exact": 8,
+  "via_size_mm": 0.7,
+  "via_drill_mm": 0.3,
+  "pad_count": 216,
+  "active_pads": 203,
+  "connected_groups": 62,
+  "drc_violations": 0,
+  "unconnected_items": 0,
+  "footprint_errors": 0,
+  "production_release": false
+}
