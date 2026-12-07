@@ -1,3 +1,6 @@
+## Güncel proje başlangıcı — zorunlu
+Önce [kalıcı proje manifestosu](PROJECT_MANIFESTO.md) ve [AGENTS.md](AGENTS.md) dosyalarını oku. Aşağıdaki LA01 metni tarihsel ilk prototip açıklamasıdır; güncel teknik durum ve yol haritası manifestodadır.
+
 # Lojik Analizör V1.0 — LA01
 Durum: deneysel ilk prototip; donanım ve AVR derleme kabulü henüz yapılmadı.
 

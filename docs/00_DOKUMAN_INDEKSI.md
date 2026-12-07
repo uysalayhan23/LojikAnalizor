@@ -1,3 +1,7 @@
+## Zorunlu başlangıç
+- [Kalıcı proje manifestosu ve yol haritası](../PROJECT_MANIFESTO.md)
+- [Ajan başlangıç ve devir kuralları](../AGENTS.md)
+
 # Lojik Analizör — dokümantasyon indeksi (LA02-DOC R0)
 
 Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.svg). SVG yüksek çözünürlüklü vektör; tarayıcıda açıp yakınlaştır/yazdır. Şema üretim onayı değildir. Aşağıdaki dosyalar bağımsız dokümanlardır.
