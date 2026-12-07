@@ -11,6 +11,7 @@ from signal_order_gui import open_signal_order
 from level_rule_gui import open_level_rule
 from multi_rule_gui import open_multi_rule
 from rule_profile_gui import open_profile_tool
+from state_matrix_gui import open_state_matrix
 
 class ProtocolWorkbench(Workbench):
     def __init__(self,window,port='',language='TR'):
@@ -24,8 +25,11 @@ class ProtocolWorkbench(Workbench):
         level.pack(side='left',padx=4);self.controls.append(level)
         multi=ttk.Button(diagnostics,text=self.t('Çoklu kural teşhisi','Multi-rule diagnosis'),command=lambda:open_multi_rule(self))
         multi.pack(side='left',padx=4);self.controls.append(multi)
-        profile=ttk.Button(diagnostics,text=self.t('Makine teşhis profilleri','Machine diagnosis profiles'),command=lambda:open_profile_tool(self))
+        advanced=ttk.Frame(window);advanced.pack(fill='x')
+        profile=ttk.Button(advanced,text=self.t('Makine teşhis profilleri','Machine diagnosis profiles'),command=lambda:open_profile_tool(self))
         profile.pack(side='left',padx=4);self.controls.append(profile)
+        matrix=ttk.Button(advanced,text=self.t('Durum ve geçiş teşhisi','State and transition diagnosis'),command=lambda:open_state_matrix(self))
+        matrix.pack(side='left',padx=4);self.controls.append(matrix)
         selection=ttk.Frame(window);selection.pack(fill='x')
         self.decode_pages=tk.StringVar(window,value='1')
         ttk.Label(selection,text=self.t('Çözümleme sayfası (1–32)','Decode pages (1–32)')).pack(side='left')

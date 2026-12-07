@@ -293,3 +293,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [98 — R36-R1 LA05 profil entegrasyonu](engineering/98_LA08_R36_R1_PROFILE_INTEGRATION.md)
 
 - [99 — R37-C01 durum/geçiş çekirdeği (PARTIAL)](engineering/99_LA08_R37_C01_STATE_MATRIX.md)
+
+- [100 — R37 durum ve geçiş teşhisi ürün kabulü](engineering/100_LA08_R37_STATE_MATRIX_GUI.md)

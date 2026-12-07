@@ -1,6 +1,6 @@
 # Lojik Analizör — Kalıcı proje manifestosu
-Sürüm M1.35 · 2026-12-07 · Sahibi: proje sahibi Ayhan Uysal
-Durum: R37-C01 durum/geçiş çekirdeği PARTIAL; GUI sırada; tam regresyon açık, G1 BLOCKED, G2 açık. Fiziksel üretim kabulü YOK.
+Sürüm M1.36 · 2026-12-07 · Sahibi: proje sahibi Ayhan Uysal
+Durum: R37 gerçek durum/geçiş teşhisi hedefli PASS; R38 sırada; tam regresyon açık, G1 BLOCKED, G2 açık. Fiziksel üretim kabulü YOK.
 Bu dosya proje için tek ana kılavuzdur; AGENTS.md başlangıç protokolünü uygular. Geçmiş mühendislik belgeleri silinmez, bu özet onların yerine geçmez.
 
 ## 1. Amaç ve değişmez ürün kapsamı
@@ -83,6 +83,8 @@ Manifest oluşturulmadan önce doğrulanan teknik commit: 2c70bc3f78cdc68e7752ca
 - R36-R1 [gerçek LA05 profil entegrasyonu](host/rule_profile_gui.py),[test](host/test_profile_integration.py),18/18 benzersiz hedefli PASS; 42 exact yerel kaynak, ilk İngilizce test seçicisi onarıldı, 16 satır kaydırma, değişmiş kaynakta eski dalga temizleme, modal kabul. [Devir](docs/engineering/98_LA08_R36_R1_PROFILE_INTEGRATION.md). Tam regresyon/Windows/COM/fiziksel NOT_RUN. R37 durum geçiş teşhisi.
 
 - R37-C01 [durum/geçiş çekirdeği](host/state_matrix.py),[test](host/test_state_matrix.py),8/8 yeni PASS; seçili kanal maskesi,256 durum,nominal gözlem süresi,run ve sınır belirsizliği,gerçek yönlü geçiş,hash ve konum doğrulama. 100 rastgele referans karşılaştırması. [Devir](docs/engineering/99_LA08_R37_C01_STATE_MATRIX.md). GUI NOT_RUN.
+
+- R37 [TR/EN durum ve geçiş teşhisi](host/state_matrix_gui.py),[test](host/test_state_matrix_gui.py),8 çekirdek+3 yeni GUI+18 etkilenen kabul=29 benzersiz hedefli PASS; gerçek LA05,filtreli yönlü geçiş,nominal süre ve gerçek sayfa/imleç. İlk test toplam süre beklentisi onarıldı. [Devir](docs/engineering/100_LA08_R37_STATE_MATRIX_GUI.md). Tam regresyon/Windows/COM/fiziksel NOT_RUN. R38 referans geçiş teşhisi.
 
 ## 4. Kanıt arşivleri ve kalıcılık
 Aşağıdakiler tarihsel doğrulanmış teslim kayıtlarıdır, bu manifesto turunda ZIP baytları yeniden edinilmedi. GitHub ikili aktarımı tamamlanmış sayılmaz. Her tur gerçek arşivi erişilebilir kaynaktan edin, SHA256/byte/CRC/manifest doğrula, nested zinciri koru; dosya kimliği veya URL uydurma. Yeni arşiv için gerçek erişilebilir konum ve restore komutu kaydet; sohbet sandbox geçicidir. Kalıcı Library veya yetkili repo ikili saklama başarıyla doğrulanmadıkça PERSISTENCE_OPEN. Kota veya aktarım engeli varsa izinsiz silme yok, durumu açık yaz.
@@ -167,6 +169,7 @@ Kapanış: yeni numaralı engineering devir belgesi, doküman indeksi, bu manife
 Bu komut, tarihsel uzun promptların yerine giriş noktasıdır; canlı kayıt okunmadan kendi başına bütün geçmişi temsil etmez.
 
 ## 8. Değişiklik kaydı
+M1.36 2026-12-07: R37 gerçek durum/geçiş paneli,8 çekirdek+3 GUI+18 etkilenen regresyon PASS. Parent 7145591ed486a897a72808c609dac6f726852fa1. Actions/Library yok.
 M1.35 2026-12-07: R37-C01 durum/geçiş çekirdeği,8/8 PASS,PARTIAL. Parent 71627f2091d35e26dface38a47d3ae32a27f022c. Actions/Library yok.
 M1.34 2026-12-07: R36-R1 LA05 profil entegrasyonu,18 hedefli PASS (17+1),16 satır ve güvenli dalga gösterimi. Parent e091a19c8c1773747b0915de63eaf071b03b5296. Actions/Library yok.
 M1.33 2026-12-07: R36 bağımsız profil GUI,5 çekirdek+3 GUI PASS; LA05 entegrasyonu açık. Parent aa0e5f4430dada96eeb6184388e9aad59db7eec9. Actions/Library yok.
