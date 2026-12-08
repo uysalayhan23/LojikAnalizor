@@ -11,12 +11,15 @@ import cycle_step_trend as trend
 
 class ReportTrendApp(TrendApp):
     def __init__(self, root, language, evidence, target=''):
-        self.report_controls=None;self.point_items={}
+        self.report_controls=None;self.burden_button=None;self.point_items={}
         super().__init__(root,language,evidence,target)
         root.title(self.t('Çevrim trend raporu','Cycle trend report'))
         root.geometry('1250x920')
         self.report_controls=ReportControls(root,self.tr,self.navigate_observation,self.save_csv,self.reset)
         self.report_controls.pack(fill='x',before=self.graph)
+        from tkinter import ttk
+        self.burden_button=ttk.Button(root,text=self.t('Gecikme yükü','Delay burden'),command=self.open_burden)
+        self.burden_button.pack(fill='x',before=self.graph)
         self.graph.bind('<Button-1>',self.graph_clicked)
         self.refresh()
 
@@ -27,6 +30,12 @@ class ReportTrendApp(TrendApp):
     def refresh(self):
         super().refresh()
         if self.report_controls is not None:self.report_controls.set_busy(bool(self.job))
+        if self.burden_button is not None:self.burden_button.configure(state='normal' if not self.job and self.result else 'disabled')
+
+    def open_burden(self):
+        if self.job or not self.result:return
+        from cycle_step_burden_gui import open_burden
+        open_burden(self.root,'TR' if self.tr else 'EN',self.evidence,self.path,self.result)
 
     def analyze(self):
         if self.job or not 2<=len(self.paths)<=trend.MAX_TARGETS:return
