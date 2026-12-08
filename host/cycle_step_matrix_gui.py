@@ -34,6 +34,7 @@ class MatrixApp(ReferenceApp):
         self.nav={}
         for key,tr,en in [('first','İlk uzun','First long'),('peak','Tepe sapma','Peak deviation'),('last','Son uzun','Last long')]:
             b=ttk.Button(nav,text=self.t(tr,en),command=lambda k=key:self.navigate(k));b.pack(side='left',padx=3);self.nav[key]=b
+        self.events_button=ttk.Button(nav,text=self.t('Kritik olaylar','Critical events'),command=self.open_events);self.events_button.pack(side='left',padx=5)
         self.detail=ttk.Label(root,wraplength=1120);self.detail.pack(fill='x',padx=6)
         self.info=ttk.Label(root,wraplength=1120);self.info.pack(fill='x',padx=6)
         self.canvas=tk.Canvas(root,bg='#101827',height=230);self.canvas.pack(fill='both',expand=True);self.canvas.bind('<Configure>',lambda e:self.draw())
@@ -82,10 +83,17 @@ class MatrixApp(ReferenceApp):
         if v:
             self.select(v['record'],v['ordinal']);self.navigate('peak')
 
+    def open_events(self):
+        if self.job or self.sel is None:return
+        i,j=self.sel
+        from cycle_step_events_gui import open_events
+        open_events(self.root,'TR' if self.tr else 'EN',self.evidence,self.path[i],self.result,i,j)
+
     def refresh(self):
         busy=bool(self.job);self.export_button.configure(state='disabled' if busy else 'normal')
         for widget in (self.metric,self.record_box,self.step_box,self.endpoint):widget.configure(state='disabled' if busy else 'readonly')
         self.critical_button.configure(state='normal' if not busy and matrix.critical(self.result,self.mode()) else 'disabled')
+        self.events_button.configure(state='normal' if not busy and self.sel is not None and self.result['reports'][self.sel[0]]['matched'] else 'disabled')
         s=self.result['reports'][self.sel[0]]['steps'][self.sel[1]-1] if self.sel else {}
         for key,b in self.nav.items():b.configure(state='normal' if not busy and s.get(key) else 'disabled')
 
