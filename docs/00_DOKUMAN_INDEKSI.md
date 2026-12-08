@@ -379,3 +379,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [140 — R43-R15 yeniden kullanılabilir nominal tolerans profilleri](engineering/140_LA08_R43_R15_WAVE_POLICY.md)
 
 - [141 — R43-R16 doğrulanmış grup özeti ve kritik sapma navigasyonu](engineering/141_LA08_R43_R16_WAVE_GROUP_REVIEW.md)
+
+- [142 — R43-R17 sıralı sapma navigasyonu ve doğrulanmış grup kanıtı](engineering/142_LA08_R43_R17_WAVE_GROUP_EVIDENCE.md)
