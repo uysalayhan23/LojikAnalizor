@@ -387,3 +387,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [144 — R43-R19 katlanabilir kontrol bölümleri ve dalga ekranı](engineering/144_LA08_R43_R19_WORKBENCH_SECTIONS.md)
 
 - [145 — R43-R20 kanal görünürlüğü ve okunabilir dalga çizimi](engineering/145_LA08_R43_R20_WAVE_VISIBILITY.md)
+
+- [146 — R43-R21-C01 teknik kanal adları ve görüntüleme profili adayı (PARTIAL)](engineering/146_LA08_R43_R21_C01_DISPLAY_PROFILE.md)

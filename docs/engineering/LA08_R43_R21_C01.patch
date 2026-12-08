@@ -1,0 +1,535 @@
+diff --git a/host/wave_workbench.py b/host/wave_workbench.py
+--- a/host/wave_workbench.py
++++ b/host/wave_workbench.py
+@@ -7,6 +7,7 @@
+ from dwell_reference import coverage
+ from wave_view import Viewport
+ from wave_edges import EdgeIndex
++from wave_display_controls import WaveDisplayControls
+ 
+ 
+ def time_ms(tick):
+@@ -14,7 +15,7 @@
+     return f'{us//1000}.{us%1000:03d}'
+ 
+ 
+-class WaveWorkbench:
++class WaveWorkbench(WaveDisplayControls):
+     def init_wave_controls(self):
+         bar=ttk.Frame(self.window,padding=3);bar.pack(fill='x',before=self.canvas)
+         self.wave_buttons={}
+@@ -57,6 +58,7 @@
+             b.pack(side='left',padx=1);self.visibility_buttons.append(b)
+         self.show_all_button=ttk.Button(display,text=self.t('Tüm kanallar','All channels'),command=self.show_all_channels)
+         self.show_all_button.pack(side='left',padx=3)
++        self.init_display_profile()
+         self.pair_info=ttk.Label(self.window,wraplength=1050,padding=4);self.pair_info.pack(fill='x',before=self.status)
+         self.draw()
+ 
+@@ -92,12 +94,12 @@
+         if not hasattr(self,'pair_info'):return
+         if not self.independent_pair() or not self.current_view():self.pair_info.configure(text='');return
+         a,b=self.cursors;ca,cb=(self.edge_channel(i) for i in (0,1))
+-        hidden=self.hidden_note(((f'A CH{ca+1}',ca),(f'B CH{cb+1}',cb)))
++        hidden=self.hidden_note(((f'A {self.channel_identity(ca)}',ca),(f'B {self.channel_identity(cb)}',cb)))
+         try:r=self.edge_index.pair(a,b,ca,cb,self.edge_filter(0),self.edge_filter(1))
+-        except ValueError:self.pair_info.configure(text=self.t('A→B: iki uygun gerçek kenar ve kesintisiz gözlem gerekli.','A→B: two matching observed edges in one contiguous block required.')+hidden);return
++        except ValueError:self.pair_info.configure(text=f'A {self.channel_identity(ca)} → B {self.channel_identity(cb)} | '+self.t('A→B: iki uygun gerçek kenar ve kesintisiz gözlem gerekli.','A→B: two matching observed edges in one contiguous block required.')+hidden);return
+         kinds={'after':self.t('B sonra','B after A'),'before':self.t('B önce','B before A'),'same_tick':self.t('Aynı gözlenen tick; fiziksel eşzamanlılık kanıtı değil','Same observed tick; not proof of physical simultaneity'),'same_edge':self.t('Aynı kenar','Same edge')}
+         arrow=lambda p:'↑' if p else '↓'
+-        self.pair_info.configure(text=f"A CH{ca+1}{arrow(r['a'])} → B CH{cb+1}{arrow(r['b'])} | B−A={r['ticks']:+d} tick / {r['us']:+d} µs | "+kinds[r['kind']]+hidden)
++        self.pair_info.configure(text=f"A {self.channel_identity(ca)}{arrow(r['a'])} → B {self.channel_identity(cb)}{arrow(r['b'])} | B−A={r['ticks']:+d} tick / {r['us']:+d} µs | "+kinds[r['kind']]+hidden)
+ 
+     def current_view(self):
+         if getattr(self,'_wave_source',None) is not self.segments:
+@@ -132,7 +134,7 @@
+         for direction,b in self.edge_buttons.items():
+             possible=ready and self.edge_index.adjacent(self.cursors[which],channel,self.edge_filter(which),direction) is not None
+             b.configure(state='normal' if possible else 'disabled')
+-        self.edge_note.configure(text=f'CH{channel+1} / '+('AB'[which]))
++        self.edge_note.configure(text=self.channel_identity(channel)+' / '+('AB'[which]))
+ 
+     def edge_step(self,direction):
+         v=self.current_view()
+@@ -166,7 +168,8 @@
+         if not v or self.worker or self.closing:return
+         h=max(1,self.canvas.winfo_height()-45)
+         if not 22<=event.y<=22+h:return
+-        tick=v.snap(event.x-65,max(1,self.canvas.winfo_width()-80))
++        left,width=self.plot_geometry()
++        tick=v.snap(event.x-left,width)
+         if tick is None:return
+         if hasattr(self,'edge_mode') and self.edge_mode.current()==1:
+             edge=self.edge_index.nearest(tick,self.edge_channel(which),self.edge_filter(which),v.lo,v.hi)
+@@ -179,11 +182,11 @@
+         self.page_label.configure(text=f'{self.page_no+1 if v else 0}/{len(self.index.offsets) if self.index else 0}')
+         self.refresh_wave();self.refresh_visibility();self.pair_summary();self.refresh_bookmarks()
+         if not v:self.info.configure(text=self.t('Gözlenen aralık yok','No observed interval'));return
+-        w=max(1,c.winfo_width()-80);h=max(1,c.winfo_height()-45)
++        left,w=self.plot_geometry();h=max(1,c.winfo_height()-45)
+         bits=self.visible_bits();row=h/len(bits);row_for={bit:22+i*row for i,bit in enumerate(bits)}
+         label_font=('TkDefaultFont',min(16,max(9,int(row*.30))))
+         line_width=3 if row>=48 else 2
+-        x=lambda t:65+w*(t-v.lo)/v.span
++        x=lambda t:left+w*(t-v.lo)/v.span
+         visible=v.visible()
+         for a,b in v.gaps():
+             c.create_rectangle(x(a),22,x(b),22+h,fill='#334155',outline='',stipple='gray50',tags='unobserved')
+@@ -192,8 +195,8 @@
+             c.create_text(x(tick),12,text=time_ms(tick)+' ms',fill='white',font=('TkDefaultFont',9),tags='time_grid')
+         for bit in bits:
+             y=row_for[bit];tag=f'channel_{bit+1}'
+-            c.create_text(8,y+row/2,text=f'CH{bit+1}',anchor='w',fill=COLORS[bit],font=label_font,tags=tag)
+-            c.create_line(65,y+row,65+w,y+row,fill='#263448')
++            c.create_text(8,y+row/2,text=self.plot_channel_label(bit,label_font,left),anchor='w',fill=COLORS[bit],font=label_font,tags=tag)
++            c.create_line(left,y+row,left+w,y+row,fill='#263448')
+             previous=None
+             for a,b,state in visible:
+                 yy=y+row*(.2 if state&(1<<bit) else .8)
+@@ -213,14 +216,15 @@
+             c.create_line(x(j.tick),22,x(j.tick),22+h,fill='#fb923c',width=3,tags='diagnostic_jump')
+             c.create_text(x(j.tick),26,text=f'#{j.ordinal} | {j.tick}',fill='#fb923c',anchor='nw' if x(j.tick)<c.winfo_width()-140 else 'ne',tags='diagnostic_jump')
+         cov=coverage(self.index) if self.index else 'unknown'
+-        c.create_text(65,c.winfo_height()-6,anchor='sw',fill='#cbd5e1',text=self.t('Yalnız gözlenen sayfa • ','Observed page only • ')+cov+f' | CH {len(bits)}/8',tags='coverage')
++        c.create_text(left,c.winfo_height()-6,anchor='sw',fill='#cbd5e1',text=self.t('Yalnız gözlenen sayfa • ','Observed page only • ')+cov+f' | CH {len(bits)}/8',tags='coverage')
+         a,b=sorted(self.cursors)
+         states=[]
+         for which,(name,tick) in enumerate(zip('AB',self.cursors)):
+             raw=v.sample(tick);polarity=self.edge_index.at(tick,self.edge_channel(which))
+             label='' if polarity is None else (' ↑' if polarity else ' ↓')
+             states.append(f'{name}={time_ms(tick)} ms ['+(f'{raw:02X}' if raw is not None else self.t('sınır/örnek yok','boundary/no sample'))+']'+label)
+-        prefix=' | '.join(states)+self.hidden_note(((f'CH{self.channel.get()}',self.channel.get()-1),(f'CH{self.target.get()}',self.target.get()-1)))
++        source=self.channel_identity(self.channel.get()-1);target=self.channel_identity(self.target.get()-1)
++        prefix=' | '.join(states)+f' | {source} → {target}'+self.hidden_note(((source,self.channel.get()-1),(target,self.target.get()-1)))
+         if self.independent_pair():prefix=self.t('Ortak kaynak ölçümü: ','Shared source measurement: ')+prefix
+         if a==b:self.info.configure(text=prefix+' | A = B');return
+         try:
+@@ -229,6 +233,6 @@
+             detail=self.edge_index.interval(a,b,self.channel.get()-1)
+         except ValueError:self.info.configure(text=prefix+' | '+self.t('Kesintisiz ölçüm aralığı yok','No contiguous measurement interval'));return
+         kinds={'span':self.t('Aralık','Span'),'high':'HIGH','low':'LOW','period':self.t('Tek periyot','One period')}
+-        prefix+=f" | CH{self.channel.get()} {kinds[detail['kind']]} {detail['ticks']} tick | "+self.t('Kenar','Edges')+f"={detail['edges']}"
++        prefix+=f" | {source} {kinds[detail['kind']]} {detail['ticks']} tick | "+self.t('Kenar','Edges')+f"={detail['edges']}"
+         fmt=lambda n:'—' if n is None else f'{n:.3f}'
+-        self.info.configure(text=prefix+f" | Δt={m['delta_us']} µs | CH{self.channel.get()} {fmt(m['frequency_hz'])} Hz  {fmt(m['duty_pct'])}% | HIGH/LOW µs {m['high_us'][:5]}/{m['low_us'][:5]} | CH{self.target.get()} Δrise={fmt(d)} µs")
++        self.info.configure(text=prefix+f" | Δt={m['delta_us']} µs | {source} {fmt(m['frequency_hz'])} Hz  {fmt(m['duty_pct'])}% | HIGH/LOW µs {m['high_us'][:5]}/{m['low_us'][:5]} | {target} Δrise={fmt(d)} µs")
+diff --git a/host/wave_display_profile.py b/host/wave_display_profile.py
+new file mode 100644
+--- /dev/null
++++ b/host/wave_display_profile.py
+@@ -0,0 +1,123 @@
++"""Display-only CH1..CH8 profile. No capture, measurement or tolerance fields."""
++from dataclasses import dataclass
++import json
++import os
++from pathlib import Path
++import tempfile
++import unicodedata
++
++KIND = 'LA05.wave-display'
++VERSION = 1
++MAX_BYTES = 16384
++MAX_NAME = 24
++PUNCTUATION = ' _-.()/+'
++
++
++def normalize_name(value):
++    """NFC, Latin letters (including Turkish), ASCII digits and limited punctuation."""
++    if type(value) is not str or len(value) > MAX_NAME * 4:
++        raise ValueError('invalid channel name')
++    value = unicodedata.normalize('NFC', value).strip(' ')
++    if len(value) > MAX_NAME:
++        raise ValueError('channel name too long')
++    for ch in value:
++        if ch in PUNCTUATION or '0' <= ch <= '9':
++            continue
++        if unicodedata.category(ch).startswith('L') and unicodedata.name(ch, '').startswith('LATIN '):
++            continue
++        raise ValueError('unsupported channel name character')
++    if value and not any(c.isalnum() for c in value):
++        raise ValueError('channel name needs a letter or digit')
++    return value
++
++
++@dataclass(frozen=True)
++class DisplayProfile:
++    names: tuple = ('',) * 8
++    visible: tuple = (True,) * 8
++
++    def __post_init__(self):
++        if type(self.names) is not tuple or len(self.names) != 8:
++            raise ValueError('expected eight channel names')
++        if any(normalize_name(n) != n for n in self.names):
++            raise ValueError('noncanonical channel name')
++        if type(self.visible) is not tuple or len(self.visible) != 8 or any(type(v) is not bool for v in self.visible) or not any(self.visible):
++            raise ValueError('expected eight booleans and at least one visible channel')
++
++    def identity(self, bit):
++        if type(bit) is not int or not 0 <= bit < 8:
++            raise ValueError('physical channel index out of range')
++        return f'CH{bit + 1}' + (f' ({self.names[bit]})' if self.names[bit] else '')
++
++    def renamed(self, bit, name):
++        self.identity(bit)
++        names = list(self.names)
++        names[bit] = normalize_name(name)
++        return DisplayProfile(tuple(names), self.visible)
++
++    def to_bytes(self):
++        obj = {'kind': KIND, 'version': VERSION, 'channels': [
++            {'ch': i + 1, 'name': self.names[i], 'visible': self.visible[i]}
++            for i in range(8)]}
++        return (json.dumps(obj, ensure_ascii=False, indent=2, allow_nan=False) + '\n').encode('utf-8')
++
++
++def _unique_object(pairs):
++    obj = {}
++    for key, value in pairs:
++        if key in obj:
++            raise ValueError('duplicate JSON key')
++        obj[key] = value
++    return obj
++
++
++def _invalid_constant(value):
++    raise ValueError('invalid JSON constant: ' + value)
++
++
++def parse_profile(data):
++    if type(data) is not bytes or not 0 < len(data) <= MAX_BYTES:
++        raise ValueError('profile size out of bounds')
++    try:
++        obj = json.loads(data.decode('utf-8'), object_pairs_hook=_unique_object,
++                         parse_constant=_invalid_constant)
++    except (UnicodeError, RecursionError) as exc:
++        raise ValueError('invalid profile encoding or structure') from exc
++    if type(obj) is not dict or set(obj) != {'kind', 'version', 'channels'} or obj['kind'] != KIND or type(obj['version']) is not int or obj['version'] != VERSION:
++        raise ValueError('unsupported display profile schema')
++    rows = obj['channels']
++    if type(rows) is not list or len(rows) != 8:
++        raise ValueError('expected exactly eight channels')
++    names, visible = [], []
++    for i, row in enumerate(rows, 1):
++        if type(row) is not dict or set(row) != {'ch', 'name', 'visible'} or type(row['ch']) is not int or row['ch'] != i:
++            raise ValueError('invalid physical channel order or fields')
++        names.append(row['name'])
++        visible.append(row['visible'])
++    return DisplayProfile(tuple(names), tuple(visible))
++
++
++def load_profile(path):
++    with open(path, 'rb') as source:
++        return parse_profile(source.read(MAX_BYTES + 1))
++
++
++def save_profile(path, profile):
++    """Publish complete bytes exclusively; never replace an existing path.
++
++    Requires a filesystem supporting same-directory hard links. Unsupported
++    filesystems fail closed; no overwrite or non-atomic fallback is used.
++    """
++    if type(profile) is not DisplayProfile:
++        raise ValueError('expected DisplayProfile')
++    target = Path(path)
++    data = profile.to_bytes()
++    fd, temp = tempfile.mkstemp(prefix='.wave-display-', suffix='.tmp', dir=target.parent)
++    try:
++        with os.fdopen(fd, 'wb') as stream:
++            stream.write(data)
++            stream.flush()
++            os.fsync(stream.fileno())
++        os.link(temp, target)  # atomic exclusive publication, even with concurrent writers
++    finally:
++        os.unlink(temp)
+diff --git a/host/wave_display_controls.py b/host/wave_display_controls.py
+new file mode 100644
+--- /dev/null
++++ b/host/wave_display_controls.py
+@@ -0,0 +1,103 @@
++"""Inline display controls for the existing WaveWorkbench, not a new window."""
++import tkinter as tk
++from tkinter import ttk, filedialog, messagebox, font
++from wave_display_profile import DisplayProfile, load_profile, save_profile
++
++
++class WaveDisplayControls:
++    def init_display_profile(self):
++        self.display_names = ('',) * 8
++        bar = self.section_row('edges', padding=3)
++        ttk.Label(bar, text=self.t('Kanal etiketi', 'Channel label')).pack(side='left', padx=2)
++        self.display_channel = ttk.Combobox(bar, state='readonly', values=tuple(f'CH{i}' for i in range(1,9)), width=5)
++        self.display_channel.current(0)
++        self.display_channel.pack(side='left', padx=2)
++        self.display_name = tk.StringVar(self.window)
++        entry = ttk.Entry(bar, textvariable=self.display_name, width=24)
++        entry.pack(side='left', padx=2)
++        self.display_channel.bind('<<ComboboxSelected>>', lambda e: self.refresh_display_editor())
++        entry.bind('<Return>', lambda e: self.apply_display_name())
++        self.display_apply = ttk.Button(bar, text=self.t('Uygula', 'Apply'), command=self.apply_display_name)
++        self.display_apply.pack(side='left', padx=2)
++        self.display_save = ttk.Button(bar, text=self.t('Profil kaydet', 'Save profile'), command=self.choose_save_display)
++        self.display_save.pack(side='left', padx=2)
++        self.display_load = ttk.Button(bar, text=self.t('Profil yükle', 'Load profile'), command=self.choose_load_display)
++        self.display_load.pack(side='left', padx=2)
++
++    def display_profile(self):
++        return DisplayProfile(self.display_names, tuple(v.get() for v in self.channel_visibility))
++
++    def channel_identity(self, bit):
++        # R20 default path remains byte-for-byte identical for unnamed channels.
++        name = getattr(self, 'display_names', ('',) * 8)[bit]
++        return f'CH{bit+1}' + (f' ({name})' if name else '')
++
++    def refresh_display_editor(self):
++        self.display_name.set(self.display_names[self.display_channel.current()])
++
++    def display_error(self, exc):
++        # Do not interpolate untrusted JSON or filenames into the UI.
++        if isinstance(exc, FileExistsError):
++            detail = self.t('Dosya zaten var; üzerine yazılmadı.', 'File already exists; not overwritten.')
++        elif isinstance(exc, ValueError):
++            detail = self.t('Geçersiz etiket veya profil. En çok 24 karakter; Latin harfleri, rakamlar ve sınırlı noktalama.', 'Invalid label or profile. Up to 24 characters; Latin letters, digits and limited punctuation.')
++        else:
++            detail = self.t('Dosya işlemi başarısız; mevcut profil korunuyor.', 'File operation failed; existing profile is preserved.')
++        messagebox.showerror(self.t('Görüntüleme profili', 'Display profile'), detail, parent=self.window)
++
++    def apply_display_name(self):
++        if self.closing: return
++        try:
++            profile = self.display_profile().renamed(self.display_channel.current(), self.display_name.get())
++        except ValueError as exc:
++            self.display_error(exc); return
++        self.display_names = profile.names
++        self.refresh_display_editor()
++        self.draw()
++
++    def apply_display_profile(self, profile):
++        if self.closing: return
++        if type(profile) is not DisplayProfile: raise ValueError('expected DisplayProfile')
++        # Validation completed before any widget or presentation state changes.
++        self.display_names = profile.names
++        for var, visible in zip(self.channel_visibility, profile.visible):
++            var.set(visible)
++        self.refresh_display_editor()
++        self.draw()
++
++    def choose_save_display(self):
++        if self.closing: return
++        path = filedialog.asksaveasfilename(parent=self.window, title=self.t('Yeni görüntüleme profili', 'New display profile'), defaultextension='.json', filetypes=[('JSON', '*.json')])
++        if not path or self.closing: return
++        try: save_profile(path, self.display_profile())
++        except (ValueError, OSError) as exc: self.display_error(exc)
++
++    def choose_load_display(self):
++        if self.closing: return
++        path = filedialog.askopenfilename(parent=self.window, title=self.t('Görüntüleme profili yükle', 'Load display profile'), filetypes=[('JSON', '*.json')])
++        if not path or self.closing: return
++        try: profile = load_profile(path)
++        except (ValueError, OSError) as exc:
++            self.display_error(exc); return
++        self.apply_display_profile(profile)
++
++    def plot_geometry(self):
++        # Unnamed R20 profiles preserve the exact 65 px plot origin.
++        # Named rows get a bounded gutter. Always leave most width for samples.
++        width = self.canvas.winfo_width()
++        names = getattr(self, 'display_names', ('',) * 8)
++        named = any(names[bit] for bit in self.visible_bits())
++        left = min(230, max(65, width // 4)) if named else 65
++        return left, max(1, width - left - 15)
++
++    def plot_channel_label(self, bit, label_font, gutter):
++        identity = self.channel_identity(bit)
++        if not getattr(self, 'display_names', ('',) * 8)[bit]: return identity
++        measure = font.Font(root=self.window, font=label_font).measure
++        if measure(identity) <= gutter - 12: return identity
++        # CH prefix is never elided; exact complete identity stays in status.
++        prefix = f'CH{bit+1}'
++        for size in range(len(self.display_names[bit])-1, 0, -1):
++            label = f'{prefix} ({self.display_names[bit][:size]}…)'
++            if measure(label) <= gutter - 12: return label
++        return prefix
+diff --git a/host/test_wave_display_profile.py b/host/test_wave_display_profile.py
+new file mode 100644
+--- /dev/null
++++ b/host/test_wave_display_profile.py
+@@ -0,0 +1,67 @@
++"""R21-C01 targeted presentation model and exclusive profile publication."""
++from concurrent.futures import ThreadPoolExecutor
++import json
++from pathlib import Path
++import tempfile
++import unittest
++from unittest.mock import patch
++from wave_display_profile import DisplayProfile, load_profile, normalize_name, parse_profile, save_profile
++
++
++class DisplayProfileTests(unittest.TestCase):
++    def test_identity_and_immutable_rename(self):
++        default = DisplayProfile()
++        changed = default.renamed(0, '  O\u0308lc\u0327u\u0308m  ').renamed(7, 'SDA-8')
++        self.assertEqual(changed.identity(0), 'CH1 (Ölçüm)')
++        self.assertEqual(changed.identity(7), 'CH8 (SDA-8)')
++        self.assertEqual(default.identity(0), 'CH1')
++        self.assertEqual(changed.visible, default.visible)
++        self.assertEqual(changed.renamed(7, '').identity(7), 'CH8')
++        for bit in (-1, 8, True, '1'):
++            with self.assertRaises(ValueError): changed.identity(bit)
++
++    def test_bounded_unicode(self):
++        for value in ('İğüşöç', 'CLK (24V)', 'A'*24, ''):
++            self.assertEqual(normalize_name(value), value)
++        for value in ('A'*25, 'A\nB', 'A\tB', 'A\u202eB', 'A\u200bB', 'A\u00a0B', 'А', '😃', '---', '\ud800', 42):
++            with self.subTest(value=repr(value)), self.assertRaises(ValueError): normalize_name(value)
++
++    def test_exact_schema_and_roundtrip(self):
++        profile = DisplayProfile(('CLK', '', 'Ölçüm', '', '', '', '', 'SDA'), (True, False, True, False, False, False, False, True))
++        self.assertEqual(parse_profile(profile.to_bytes()), profile)
++        self.assertEqual(parse_profile(profile.to_bytes()).to_bytes(), profile.to_bytes())
++        obj = json.loads(profile.to_bytes())
++        def invalid(mutator):
++            candidate = json.loads(profile.to_bytes()); mutator(candidate)
++            with self.assertRaises(ValueError): parse_profile(json.dumps(candidate).encode())
++        for mutate in (lambda o:o.update(version=True), lambda o:o.update(version=2), lambda o:o.update(sha256='fake'), lambda o:o['channels'].reverse(), lambda o:o['channels'][1].update(ch=1), lambda o:o['channels'][0].update(ch=True), lambda o:o['channels'][0].update(visible=1), lambda o:o['channels'][0].update(name=' CLK'), lambda o:o['channels'][0].update(threshold=5), lambda o:o['channels'].pop(), lambda o:[r.update(visible=False) for r in o['channels']]):
++            invalid(mutate)
++        for raw in (b'{"kind":"x","kind":"y"}', b'\xff', b'[]', b' '*16385, b'{"version":NaN}', profile.to_bytes().replace(b'"ch": 1,', b'"ch": 1, "ch": 1,')):
++            with self.assertRaises(ValueError): parse_profile(raw)
++        self.assertEqual(obj['channels'][7]['ch'], 8)
++
++    def test_no_overwrite_or_partial_publication(self):
++        with tempfile.TemporaryDirectory() as d:
++            p = Path(d)/'profile.json'; first = DisplayProfile().renamed(1,'DATA')
++            save_profile(p, first); original = p.read_bytes()
++            self.assertEqual(load_profile(p), first)
++            with self.assertRaises(FileExistsError): save_profile(p, DisplayProfile())
++            self.assertEqual(p.read_bytes(), original)
++            q = Path(d)/'unsupported.json'
++            with patch('wave_display_profile.os.link', side_effect=OSError('unsupported')):
++                with self.assertRaises(OSError): save_profile(q, first)
++            self.assertFalse(q.exists()); self.assertEqual(list(Path(d).iterdir()), [p])
++
++    def test_competing_writers(self):
++        with tempfile.TemporaryDirectory() as d:
++            p = Path(d)/'profile.json'
++            profiles = [DisplayProfile().renamed(0, f'Writer {i}') for i in range(8)]
++            def writer(profile):
++                try: save_profile(p, profile); return profile
++                except FileExistsError: return None
++            with ThreadPoolExecutor(max_workers=8) as executor:
++                winners = [v for v in executor.map(writer, profiles) if v is not None]
++            self.assertEqual(len(winners), 1); self.assertEqual(load_profile(p), winners[0])
++            self.assertEqual(list(Path(d).iterdir()), [p])
++
++if __name__ == '__main__': unittest.main()
+diff --git a/validation/test_r21_component.py b/validation/test_r21_component.py
+new file mode 100644
+--- /dev/null
++++ b/validation/test_r21_component.py
+@@ -0,0 +1,107 @@
++"""Native Tk component harness. NOT the LA05 root/session/COM acceptance.
++Run with PYTHONPATH=<candidate host>:<verified R20 host> and xvfb-run.
++The three exact R20 computational modules are used. GUI, event PERIOD_US and
++coverage imports are narrow shims; no real recording is claimed.
++"""
++import hashlib
++import os
++import sys
++import types
++import unittest
++import tkinter as tk
++from tkinter import ttk
++from pathlib import Path
++import tempfile
++from unittest.mock import patch
++
++# Explicit shims confined to this standalone validation process.
++for name, attrs in {
++    'gui': {'COLORS':['#4ade80','#38bdf8','#fbbf24','#f472b6','#c084fc','#fb923c','#2dd4bf','#bef264']},
++    'event_core': {'PERIOD_US':100},
++    'dwell_reference': {'coverage':lambda index: 'unknown'},
++}.items():
++    mod=types.ModuleType(name);mod.__dict__.update(attrs);sys.modules[name]=mod
++from wave_workbench import WaveWorkbench
++from wave_display_profile import DisplayProfile, save_profile
++from wave_view import Viewport
++from wave_edges import EdgeIndex
++from timing_core import metrics, first_delay
++
++PINS={'wave_view.py':'3b7d114669b5f25f0efbe6e34eb2f1abf88471a1',
++      'wave_edges.py':'55c027ad4cf31531fc83f5ff6597aef91dfce1d1',
++      'timing_core.py':'3a1995b28f02c37e60f01066e471751f0ab6e10d'}
++
++class Component(WaveWorkbench):
++    def __init__(self,root,lang):
++        self.window=root;self.tr=lang=='TR';self.closing=False;self.worker=None
++        self.segments=((1,4,0),(4,7,1),(7,10,129),(10,14,0),(14,17,1),(17,20,129),(20,31,0))
++        self.active_jump=None;self.index=None;self.page_no=0;self.cursors=[4,7]
++        self.channel=tk.IntVar(root,1);self.target=tk.IntVar(root,8)
++        self.section=ttk.Frame(root);self.section.pack(fill='x')
++        self.page_label=ttk.Label(root);self.page_label.pack()
++        self.canvas=tk.Canvas(root,bg='#111827');self.canvas.pack(fill='both',expand=True)
++        self.info=ttk.Label(root,wraplength=780);self.info.pack(fill='x')
++        self.status=ttk.Label(root);self.status.pack(fill='x')
++        self.init_wave_controls()
++    def t(self,tr,en): return tr if self.tr else en
++    def section_row(self,name,padding=0):
++        row=ttk.Frame(self.section,padding=padding);row.pack(fill='x');return row
++    def refresh_bookmarks(self): pass
++
++class ComponentTests(unittest.TestCase):
++    def test_exact_dependencies(self):
++        import wave_view,wave_edges,timing_core
++        for m in (wave_view,wave_edges,timing_core):
++            p=Path(m.__file__);b=p.read_bytes()
++            self.assertEqual(hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest(),PINS[p.name])
++
++    def test_native_both_languages_profile_and_measurement(self):
++        for lang in ('TR','EN'):
++            with self.subTest(lang=lang), tempfile.TemporaryDirectory() as tmp:
++                root=tk.Tk();root.geometry('800x600');errors=[]
++                root.report_callback_exception=lambda *args: errors.append(args[1])
++                try:
++                    wb=Component(root,lang);root.update();wb.draw();root.update()
++                    v=wb.current_view();edge=wb.edge_index;raw=wb.segments
++                    digest=hashlib.sha256(repr(raw).encode()).hexdigest()
++                    self.assertEqual(wb.plot_geometry()[0],65)
++                    wb.pair_mode.current(1);wb.pair_channels[1].current(7);wb.draw()
++                    self.assertIn('+300 µs',wb.pair_info['text'])
++                    wb.display_name.set('Ölçüm CLK');wb.display_apply.invoke()
++                    wb.display_channel.current(7);wb.refresh_display_editor();wb.display_name.set('Uzun teknik kanal SDA-8');wb.display_apply.invoke();root.update()
++                    self.assertIn('CH1 (Ölçüm CLK)',wb.pair_info['text']);self.assertIn('CH8 (Uzun teknik kanal SDA-8)',wb.pair_info['text'])
++                    self.assertIn('+300 µs',wb.pair_info['text']);self.assertIn('[81]',wb.info['text'])
++                    self.assertEqual(wb.edge_channel(1),7);self.assertIs(wb.edge_index,edge);self.assertIs(wb.current_view(),v);self.assertIs(wb.segments,raw)
++                    self.assertGreater(wb.plot_geometry()[0],65)
++                    wb.wave_zoom(True);span=(v.lo,v.hi)
++                    wb.visibility_buttons[7].invoke();root.update();self.assertFalse(wb.canvas.find_withtag('edge_B'));self.assertIn('CH8 (Uzun teknik kanal SDA-8)',wb.pair_info['text']);self.assertIn('+300 µs',wb.pair_info['text']);self.assertEqual((v.lo,v.hi),span)
++                    path=Path(tmp)/'display.json'
++                    with patch('wave_display_controls.filedialog.asksaveasfilename',return_value=str(path)):
++                        wb.display_save.invoke()
++                    saved=path.read_bytes();self.assertTrue(saved)
++                    with patch('wave_display_controls.filedialog.asksaveasfilename',return_value=str(path)),patch('wave_display_controls.messagebox.showerror') as err:
++                        wb.display_save.invoke();err.assert_called_once()
++                    self.assertEqual(path.read_bytes(),saved)
++                    wb.apply_display_profile(DisplayProfile());root.update();self.assertEqual(wb.plot_geometry()[0],65)
++                    with patch('wave_display_controls.filedialog.askopenfilename',return_value=str(path)):
++                        wb.display_load.invoke()
++                    self.assertFalse(wb.channel_visibility[7].get());self.assertEqual(wb.display_names[0],'Ölçüm CLK');self.assertEqual((v.lo,v.hi),span)
++                    before=wb.display_profile();invalid=Path(tmp)/'invalid.json';invalid.write_text('{"kind":"bad"}')
++                    with patch('wave_display_controls.filedialog.askopenfilename',return_value=str(invalid)),patch('wave_display_controls.messagebox.showerror') as err:
++                        wb.display_load.invoke();err.assert_called_once()
++                    self.assertEqual(wb.display_profile(),before)
++                    wb.display_name.set('bad\u202e');
++                    with patch('wave_display_controls.messagebox.showerror') as err:
++                        wb.display_apply.invoke();err.assert_called_once()
++                    self.assertEqual(wb.display_profile(),before)
++                    wb.show_all_channels();wb.wave_fit();root.update();wb.draw();root.update()
++                    left,width=wb.plot_geometry();x=left+round(width*(7-v.lo)/v.span)
++                    wb.cursor(types.SimpleNamespace(x=x,y=40),1);self.assertEqual(wb.cursors,[4,7]);self.assertEqual(wb.edge_channel(1),7)
++                    wb.cursor(types.SimpleNamespace(x=left-1,y=40),1);self.assertEqual(wb.cursors,[4,7]);
++                    wb.pair_mode.current(0);wb.draw();self.assertIn('CH8 (Uzun teknik kanal SDA-8) Δrise=300.000 µs',wb.info['text'])
++                    self.assertIn('Δt=300 µs',wb.info['text']);self.assertEqual(hashlib.sha256(repr(wb.segments).encode()).hexdigest(),digest)
++                    self.assertEqual(metrics(raw,0,4,7)['delta_us'],300);self.assertEqual(first_delay(raw,0,7,4,7),300)
++                    self.assertGreaterEqual(wb.canvas.winfo_height(),150);self.assertFalse(errors)
++                finally: root.destroy()
++
++if __name__=='__main__':unittest.main(verbosity=2)
