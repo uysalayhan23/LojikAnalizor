@@ -1,6 +1,6 @@
 # Lojik Analizör — Kalıcı proje manifestosu
-Sürüm M1.44 · 2026-12-08 · Sahibi: proje sahibi Ayhan Uysal
-Durum: R41-C01 referans çevrim öğrenme çekirdeği PARTIAL; R39/R40 gerçek LA05 entegrasyonu açık; tam regresyon açık, G1 BLOCKED, G2 açık. Fiziksel üretim kabulü YOK.
+Sürüm M1.45 · 2026-12-08 · Sahibi: proje sahibi Ayhan Uysal
+Durum: R41 bağımsız referans çevrim öğrenme GUI hedefli PASS; R39/R40/R41 gerçek LA05 entegrasyonu açık; tam regresyon açık, G1 BLOCKED, G2 açık. Fiziksel üretim kabulü YOK.
 Bu dosya proje için tek ana kılavuzdur; AGENTS.md başlangıç protokolünü uygular. Geçmiş mühendislik belgeleri silinmez, bu özet onların yerine geçmez.
 
 ## 1. Amaç ve değişmez ürün kapsamı
@@ -102,6 +102,8 @@ Manifest oluşturulmadan önce doğrulanan teknik commit: 2c70bc3f78cdc68e7752ca
 
 - R41-C01 [referans çevrim öğrenme](host/cycle_reference.py),[test](host/test_cycle_reference.py),9/9 yeni PASS (7+2); öğrenilen sıra varyantı/süre dağılımı,8 kategori,gerçek konum,256 varyant sınırı. Eski arşivlerden özgün LA04 kaynak kurtarma; LA05 tam kapanış açık. [Devir](docs/engineering/108_LA08_R41_C01_CYCLE_REFERENCE.md). GUI NOT_RUN.
 
+- R41 [TR/EN çevrim referans öğrenme GUI](host/cycle_reference_gui.py),[test](host/test_cycle_reference_gui.py),9 çekirdek+3 GUI=12 yeni PASS; gerçek LA04 modal,öğrenilen sıra/süre,model I/O,8 kategori ve referans-only,gerçek dalga. İlk Tk iş parçacığı/teardown kusuru onarıldı. LA05 entegrasyonu açık. [Devir](docs/engineering/109_LA08_R41_CYCLE_REFERENCE_GUI.md).
+
 ## 4. Kanıt arşivleri ve kalıcılık
 Aşağıdakiler tarihsel doğrulanmış teslim kayıtlarıdır, bu manifesto turunda ZIP baytları yeniden edinilmedi. GitHub ikili aktarımı tamamlanmış sayılmaz. Her tur gerçek arşivi erişilebilir kaynaktan edin, SHA256/byte/CRC/manifest doğrula, nested zinciri koru; dosya kimliği veya URL uydurma. Yeni arşiv için gerçek erişilebilir konum ve restore komutu kaydet; sohbet sandbox geçicidir. Kalıcı Library veya yetkili repo ikili saklama başarıyla doğrulanmadıkça PERSISTENCE_OPEN. Kota veya aktarım engeli varsa izinsiz silme yok, durumu açık yaz.
 | Arşiv | Bayt | SHA256 | CRC/manifest |
@@ -185,6 +187,7 @@ Kapanış: yeni numaralı engineering devir belgesi, doküman indeksi, bu manife
 Bu komut, tarihsel uzun promptların yerine giriş noktasıdır; canlı kayıt okunmadan kendi başına bütün geçmişi temsil etmez.
 
 ## 8. Değişiklik kaydı
+M1.45 2026-12-08: R41 bağımsız referans çevrim GUI,12 yeni PASS,gerçek LA04 modal; gerçek LA05 entegrasyonu açık. Parent aa1df6ada3fdda1366375c5d549be72ff4cf6588. Actions/Library yazma yok.
 M1.44 2026-12-08: R41-C01 referans çevrim öğrenme,9/9 PASS,PARTIAL; eski kaynak kurtarma ve Run10 geçici yeniden erişim. Parent 8ff374e5ba1539c2733fb4123b760bae6a6009b0. Actions/Library yazma yok.
 M1.43 2026-12-08: R40 bağımsız çevrim GUI,11 yeni PASS; R39-R1 2 PASS, gerçek LA05 entegrasyonu açık. Parent 1a35f8cf89f1b779ce28dd0d2948a203dff38906. Actions/Library yok.
 M1.42 2026-12-08: R40-C01 çevrim çekirdeği,8/8 PASS,PARTIAL. Parent a3515f988796a6adc484bc00be29a6e2b0af62c1. Actions/Library yok.
