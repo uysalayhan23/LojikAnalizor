@@ -1,4 +1,5 @@
 """LA05 page-local eight-channel waveform controls and rendering."""
+import tkinter as tk
 from tkinter import ttk
 from gui import COLORS
 from timing_core import metrics, first_delay
@@ -47,8 +48,41 @@ class WaveWorkbench:
             ch=ttk.Combobox(pairbar,state='readonly',values=tuple(f'CH{i}' for i in range(1,9)),width=5);ch.current(initial);ch.pack(side='left');self.pair_channels.append(ch)
             pol=ttk.Combobox(pairbar,state='readonly',values=(self.t('Tümü','Both'),self.t('Yükselen','Rising'),self.t('Düşen','Falling')),width=10);pol.current(0);pol.pack(side='left',padx=3);self.pair_polarities.append(pol)
         for widget in (self.pair_mode,*self.pair_channels,*self.pair_polarities):widget.bind('<<ComboboxSelected>>',lambda e:self.draw())
+        display=self.section_row('edges',padding=3)
+        ttk.Label(display,text=self.t('Görünür CH','Visible CH')).pack(side='left',padx=3)
+        self.channel_visibility=[tk.BooleanVar(self.window,value=True) for _ in range(8)]
+        self.visibility_buttons=[]
+        for bit,var in enumerate(self.channel_visibility):
+            b=ttk.Checkbutton(display,text=f'CH{bit+1}',variable=var,command=lambda bit=bit:self.change_visibility(bit))
+            b.pack(side='left',padx=1);self.visibility_buttons.append(b)
+        self.show_all_button=ttk.Button(display,text=self.t('Tüm kanallar','All channels'),command=self.show_all_channels)
+        self.show_all_button.pack(side='left',padx=3)
         self.pair_info=ttk.Label(self.window,wraplength=1050,padding=4);self.pair_info.pack(fill='x',before=self.status)
         self.draw()
+
+    def visible_bits(self):
+        return tuple(i for i,var in enumerate(self.channel_visibility) if var.get()) if hasattr(self,'channel_visibility') else tuple(range(8))
+
+    def change_visibility(self,bit):
+        if self.closing:return
+        if not self.visible_bits():self.channel_visibility[bit].set(True)
+        self.draw()
+
+    def show_all_channels(self):
+        if self.closing:return
+        for var in self.channel_visibility:var.set(True)
+        self.draw()
+
+    def refresh_visibility(self):
+        if not hasattr(self,'visibility_buttons'):return
+        bits=self.visible_bits()
+        for bit,b in enumerate(self.visibility_buttons):
+            b.configure(state='disabled' if self.closing or bits==(bit,) else 'normal')
+        self.show_all_button.configure(state='normal' if len(bits)<8 and not self.closing else 'disabled')
+
+    def hidden_note(self,channels):
+        bits=self.visible_bits();hidden=[name for name,bit in channels if bit not in bits]
+        return (' | '+self.t('Gizli: ','Hidden: ')+', '.join(hidden)) if hidden else ''
 
     def independent_pair(self):return hasattr(self,'pair_mode') and self.pair_mode.current()==1
 
@@ -58,11 +92,12 @@ class WaveWorkbench:
         if not hasattr(self,'pair_info'):return
         if not self.independent_pair() or not self.current_view():self.pair_info.configure(text='');return
         a,b=self.cursors;ca,cb=(self.edge_channel(i) for i in (0,1))
+        hidden=self.hidden_note(((f'A CH{ca+1}',ca),(f'B CH{cb+1}',cb)))
         try:r=self.edge_index.pair(a,b,ca,cb,self.edge_filter(0),self.edge_filter(1))
-        except ValueError:self.pair_info.configure(text=self.t('A→B: iki uygun gerçek kenar ve kesintisiz gözlem gerekli.','A→B: two matching observed edges in one contiguous block required.'));return
+        except ValueError:self.pair_info.configure(text=self.t('A→B: iki uygun gerçek kenar ve kesintisiz gözlem gerekli.','A→B: two matching observed edges in one contiguous block required.')+hidden);return
         kinds={'after':self.t('B sonra','B after A'),'before':self.t('B önce','B before A'),'same_tick':self.t('Aynı gözlenen tick; fiziksel eşzamanlılık kanıtı değil','Same observed tick; not proof of physical simultaneity'),'same_edge':self.t('Aynı kenar','Same edge')}
         arrow=lambda p:'↑' if p else '↓'
-        self.pair_info.configure(text=f"A CH{ca+1}{arrow(r['a'])} → B CH{cb+1}{arrow(r['b'])} | B−A={r['ticks']:+d} tick / {r['us']:+d} µs | "+kinds[r['kind']])
+        self.pair_info.configure(text=f"A CH{ca+1}{arrow(r['a'])} → B CH{cb+1}{arrow(r['b'])} | B−A={r['ticks']:+d} tick / {r['us']:+d} µs | "+kinds[r['kind']]+hidden)
 
     def current_view(self):
         if getattr(self,'_wave_source',None) is not self.segments:
@@ -129,6 +164,8 @@ class WaveWorkbench:
     def cursor(self,event,which):
         v=self.current_view()
         if not v or self.worker or self.closing:return
+        h=max(1,self.canvas.winfo_height()-45)
+        if not 22<=event.y<=22+h:return
         tick=v.snap(event.x-65,max(1,self.canvas.winfo_width()-80))
         if tick is None:return
         if hasattr(self,'edge_mode') and self.edge_mode.current()==1:
@@ -140,9 +177,12 @@ class WaveWorkbench:
     def draw(self):
         c=self.canvas;c.delete('all');v=self.current_view()
         self.page_label.configure(text=f'{self.page_no+1 if v else 0}/{len(self.index.offsets) if self.index else 0}')
-        self.refresh_wave();self.pair_summary();self.refresh_bookmarks()
+        self.refresh_wave();self.refresh_visibility();self.pair_summary();self.refresh_bookmarks()
         if not v:self.info.configure(text=self.t('Gözlenen aralık yok','No observed interval'));return
-        w=max(1,c.winfo_width()-80);h=max(1,c.winfo_height()-45);row=h/8
+        w=max(1,c.winfo_width()-80);h=max(1,c.winfo_height()-45)
+        bits=self.visible_bits();row=h/len(bits);row_for={bit:22+i*row for i,bit in enumerate(bits)}
+        label_font=('TkDefaultFont',min(16,max(9,int(row*.30))))
+        line_width=3 if row>=48 else 2
         x=lambda t:65+w*(t-v.lo)/v.span
         visible=v.visible()
         for a,b in v.gaps():
@@ -150,37 +190,37 @@ class WaveWorkbench:
         for tick in sorted({v.lo+v.span*i//5 for i in range(6)}):
             c.create_line(x(tick),22,x(tick),22+h,fill='#344155',tags='time_grid')
             c.create_text(x(tick),12,text=time_ms(tick)+' ms',fill='white',font=('TkDefaultFont',9),tags='time_grid')
-        for bit in range(8):
-            y=22+bit*row;tag=f'channel_{bit+1}'
-            c.create_text(8,y+row/2,text=f'CH{bit+1}',anchor='w',fill=COLORS[bit],tags=tag)
+        for bit in bits:
+            y=row_for[bit];tag=f'channel_{bit+1}'
+            c.create_text(8,y+row/2,text=f'CH{bit+1}',anchor='w',fill=COLORS[bit],font=label_font,tags=tag)
             c.create_line(65,y+row,65+w,y+row,fill='#263448')
             previous=None
             for a,b,state in visible:
                 yy=y+row*(.2 if state&(1<<bit) else .8)
                 if previous and previous[0]==a and previous[1]!=yy:
-                    c.create_line(x(a),previous[1],x(a),yy,fill=COLORS[bit],width=2,tags=tag)
-                c.create_line(x(a),yy,x(b),yy,fill=COLORS[bit],width=2,tags=tag);previous=(b,yy)
+                    c.create_line(x(a),previous[1],x(a),yy,fill=COLORS[bit],width=line_width,tags=tag)
+                c.create_line(x(a),yy,x(b),yy,fill=COLORS[bit],width=line_width,tags=tag);previous=(b,yy)
         for which,(name,tick,col) in enumerate(zip('AB',self.cursors,('#f87171','#facc15'))):
             if v.lo<=tick<=v.hi:
                 c.create_line(x(tick),22,x(tick),22+h,fill=col,dash=(4,3),tags='cursor_'+name)
                 c.create_text(x(tick),22+h-2,text=name,fill=col,anchor='se',tags='cursor_'+name)
                 channel=self.edge_channel(which);polarity=self.edge_index.at(tick,channel)
-                if polarity is not None:
-                    yy=22+channel*row+row*(.2 if polarity else .8);xx=x(tick)
+                if polarity is not None and channel in row_for:
+                    yy=row_for[channel]+row*(.2 if polarity else .8);xx=x(tick)
                     c.create_oval(xx-4,yy-4,xx+4,yy+4,fill=col,outline='white',tags=('edge_marker','edge_'+name))
         j=self.active_jump
         if j and j.page==self.page_no and v.lo<=j.tick<v.hi:
             c.create_line(x(j.tick),22,x(j.tick),22+h,fill='#fb923c',width=3,tags='diagnostic_jump')
             c.create_text(x(j.tick),26,text=f'#{j.ordinal} | {j.tick}',fill='#fb923c',anchor='nw' if x(j.tick)<c.winfo_width()-140 else 'ne',tags='diagnostic_jump')
         cov=coverage(self.index) if self.index else 'unknown'
-        c.create_text(65,c.winfo_height()-6,anchor='sw',fill='#cbd5e1',text=self.t('Yalnız gözlenen sayfa • ','Observed page only • ')+cov,tags='coverage')
+        c.create_text(65,c.winfo_height()-6,anchor='sw',fill='#cbd5e1',text=self.t('Yalnız gözlenen sayfa • ','Observed page only • ')+cov+f' | CH {len(bits)}/8',tags='coverage')
         a,b=sorted(self.cursors)
         states=[]
         for which,(name,tick) in enumerate(zip('AB',self.cursors)):
             raw=v.sample(tick);polarity=self.edge_index.at(tick,self.edge_channel(which))
             label='' if polarity is None else (' ↑' if polarity else ' ↓')
             states.append(f'{name}={time_ms(tick)} ms ['+(f'{raw:02X}' if raw is not None else self.t('sınır/örnek yok','boundary/no sample'))+']'+label)
-        prefix=' | '.join(states)
+        prefix=' | '.join(states)+self.hidden_note(((f'CH{self.channel.get()}',self.channel.get()-1),(f'CH{self.target.get()}',self.target.get()-1)))
         if self.independent_pair():prefix=self.t('Ortak kaynak ölçümü: ','Shared source measurement: ')+prefix
         if a==b:self.info.configure(text=prefix+' | A = B');return
         try:

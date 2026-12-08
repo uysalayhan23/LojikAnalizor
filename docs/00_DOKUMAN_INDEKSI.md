@@ -385,3 +385,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [143 — R43-R18 kaynak bazlı kayıt karşılaştırması ve gerçek ölçüme dönüş](engineering/143_LA08_R43_R18_WAVE_RECORD_REVIEW.md)
 
 - [144 — R43-R19 katlanabilir kontrol bölümleri ve dalga ekranı](engineering/144_LA08_R43_R19_WORKBENCH_SECTIONS.md)
+
+- [145 — R43-R20 kanal görünürlüğü ve okunabilir dalga çizimi](engineering/145_LA08_R43_R20_WAVE_VISIBILITY.md)
