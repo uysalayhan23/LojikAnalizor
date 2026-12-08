@@ -140,7 +140,7 @@ class WaveWorkbench:
     def draw(self):
         c=self.canvas;c.delete('all');v=self.current_view()
         self.page_label.configure(text=f'{self.page_no+1 if v else 0}/{len(self.index.offsets) if self.index else 0}')
-        self.refresh_wave();self.pair_summary()
+        self.refresh_wave();self.pair_summary();self.refresh_bookmarks()
         if not v:self.info.configure(text=self.t('Gözlenen aralık yok','No observed interval'));return
         w=max(1,c.winfo_width()-80);h=max(1,c.winfo_height()-45);row=h/8
         x=lambda t:65+w*(t-v.lo)/v.span

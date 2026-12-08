@@ -369,3 +369,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [135 — R43-R10 gerçek kenar navigasyonu ve güvenli aralık ölçümü](engineering/135_LA08_R43_R10_WAVE_EDGES.md)
 
 - [136 — R43-R11 bağımsız A/B kanal ve işaretli kenar gecikmesi](engineering/136_LA08_R43_R11_WAVE_PAIR.md)
+
+- [137 — R43-R12 kaynak doğrulamalı ölçüm hafızası ve ezmesiz JSON](engineering/137_LA08_R43_R12_WAVE_BOOKMARKS.md)

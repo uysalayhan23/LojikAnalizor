@@ -9,6 +9,7 @@ from diagnostic_jump import prepare
 from pulse_search import ScanCancelled
 from dwell_reference import coverage
 from wave_workbench import WaveWorkbench
+from wave_bookmark_gui import BookmarkWorkbench
 
 # Load a diagnostic tool only when requested. Preserve the original public
 # names (including existing callers that import or patch them).
@@ -43,7 +44,7 @@ def _resolve(name):
     return globals()[name] if name in globals() else __getattr__(name)
 
 
-class ProtocolWorkbench(WaveWorkbench,Workbench):
+class ProtocolWorkbench(WaveWorkbench,BookmarkWorkbench,Workbench):
     def __init__(self,window,port='',language='TR'):
         self.pending_jump=self.active_jump=self.jump_worker=None
         self.jump_results=queue.Queue()
@@ -94,7 +95,7 @@ class ProtocolWorkbench(WaveWorkbench,Workbench):
         self.jump_label=ttk.Label(jumpbar,wraplength=650);self.jump_label.pack(side='left',fill='x',expand=True)
         self.jump_apply=ttk.Button(jumpbar,text=self.t('Konumu aç','Open location'),command=self.apply_jump);self.jump_apply.pack(side='left')
         self.jump_discard=ttk.Button(jumpbar,text=self.t('Vazgeç','Discard'),command=self.discard_jump);self.jump_discard.pack(side='left')
-        self.window.stage_diagnostic_jump=self.stage_jump;self.refresh_jump();self.init_wave_controls()
+        self.window.stage_diagnostic_jump=self.stage_jump;self.refresh_jump();self.init_wave_controls();self.init_bookmarks()
 
     def refresh_jump(self):
         j=self.pending_jump
