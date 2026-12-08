@@ -365,3 +365,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [133 — R43-R8 kaynak doğrulamalı ana ekrana teşhis konumu aktarımı](engineering/133_LA08_R43_R8_DIAGNOSTIC_JUMP.md)
 
 - [134 — R43-R9 sekiz kanal dalga görünümü, yakınlaştırma ve imleç](engineering/134_LA08_R43_R9_WAVE_VIEWPORT.md)
+
+- [135 — R43-R10 gerçek kenar navigasyonu ve güvenli aralık ölçümü](engineering/135_LA08_R43_R10_WAVE_EDGES.md)

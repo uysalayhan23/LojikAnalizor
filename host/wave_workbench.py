@@ -5,6 +5,7 @@ from timing_core import metrics, first_delay
 from event_core import PERIOD_US
 from dwell_reference import coverage
 from wave_view import Viewport
+from wave_edges import EdgeIndex
 
 
 def time_ms(tick):
@@ -28,12 +29,23 @@ class WaveWorkbench:
         self.wave_label=ttk.Label(bar);self.wave_label.pack(side='left',padx=4,fill='x',expand=True)
         self.wave_scroll=ttk.Scrollbar(self.window,orient='horizontal',command=self.wave_scroll_command)
         self.wave_scroll.pack(fill='x',before=self.info)
+        edgebar=ttk.Frame(self.window,padding=3);edgebar.pack(fill='x',before=self.canvas)
+        ttk.Label(edgebar,text=self.t('Kenar (kaynak CH)','Edge (source CH)')).pack(side='left')
+        self.edge_mode=ttk.Combobox(edgebar,state='readonly',values=(self.t('Örnek','Sample'),self.t('Kenara hizala','Snap to edge')),width=15);self.edge_mode.current(0);self.edge_mode.pack(side='left',padx=3)
+        self.edge_polarity=ttk.Combobox(edgebar,state='readonly',values=(self.t('Tümü','Both'),self.t('Yükselen','Rising'),self.t('Düşen','Falling')),width=10);self.edge_polarity.current(0);self.edge_polarity.pack(side='left',padx=3)
+        self.edge_cursor=ttk.Combobox(edgebar,state='readonly',values=('A','B'),width=3);self.edge_cursor.current(0);self.edge_cursor.pack(side='left',padx=3)
+        self.edge_buttons={}
+        for direction,tr,en in ((-1,'← Önceki kenar','← Previous edge'),(1,'Sonraki kenar →','Next edge →')):
+            b=ttk.Button(edgebar,text=self.t(tr,en),command=lambda d=direction:self.edge_step(d));b.pack(side='left',padx=3);self.edge_buttons[direction]=b
+        for widget in (self.edge_mode,self.edge_polarity,self.edge_cursor):widget.bind('<<ComboboxSelected>>',lambda e:self.draw())
+        self.edge_note=ttk.Label(edgebar);self.edge_note.pack(side='left',padx=4,fill='x',expand=True)
         self.draw()
 
     def current_view(self):
         if getattr(self,'_wave_source',None) is not self.segments:
             self._wave_source=self.segments
             self.wave_view=Viewport(self.segments) if self.segments else None
+            self.edge_index=EdgeIndex(self.segments) if self.segments else None
         return getattr(self,'wave_view',None)
 
     def refresh_wave(self):
@@ -43,10 +55,31 @@ class WaveWorkbench:
                  'left':ready and v.lo>v.start,'right':ready and v.hi<v.end,
                  'fit':ready and v.span<v.total,'focus':ready and j is not None and j.page==self.page_no}
         for k,b in self.wave_buttons.items():b.configure(state='normal' if enabled[k] else 'disabled')
+        self.refresh_edges(ready)
         if not v:self.wave_scroll.set(0,1);self.wave_label.configure(text='');return
         self.wave_scroll.set(*v.fractions())
         outside=j is not None and not v.lo<=j.tick<v.hi
         self.wave_label.configure(text=f'{v.total/v.span:.2f}× | {v.lo}–{v.hi} tick'+(' | '+self.t('İşaret dışarıda','Marker offscreen') if outside else ''))
+
+    def edge_filter(self):return (None,1,0)[self.edge_polarity.current()]
+
+    def refresh_edges(self,ready):
+        if not hasattr(self,'edge_buttons'):return
+        for w in (self.edge_mode,self.edge_polarity,self.edge_cursor):w.configure(state='readonly' if ready else 'disabled')
+        channel=self.channel.get()-1;which=self.edge_cursor.current()
+        for direction,b in self.edge_buttons.items():
+            possible=ready and self.edge_index.adjacent(self.cursors[which],channel,self.edge_filter(),direction) is not None
+            b.configure(state='normal' if possible else 'disabled')
+        self.edge_note.configure(text=f'CH{channel+1} / '+('AB'[which]))
+
+    def edge_step(self,direction):
+        v=self.current_view()
+        if not v or self.worker or self.closing:return
+        which=self.edge_cursor.current();edge=self.edge_index.adjacent(self.cursors[which],self.channel.get()-1,self.edge_filter(),direction)
+        if edge is None:return
+        tick=edge[0];self.cursors[which]=tick
+        if not v.lo<=tick<v.hi:v.focus(tick)
+        self.draw()
 
     def wave_action(self,fn):
         v=self.current_view()
@@ -71,6 +104,10 @@ class WaveWorkbench:
         if not v or self.worker or self.closing:return
         tick=v.snap(event.x-65,max(1,self.canvas.winfo_width()-80))
         if tick is None:return
+        if hasattr(self,'edge_mode') and self.edge_mode.current()==1:
+            edge=self.edge_index.nearest(tick,self.channel.get()-1,self.edge_filter(),v.lo,v.hi)
+            if edge is None:return
+            tick=edge[0]
         self.cursors[which]=tick;self.draw()
 
     def draw(self):
@@ -100,6 +137,10 @@ class WaveWorkbench:
             if v.lo<=tick<=v.hi:
                 c.create_line(x(tick),22,x(tick),22+h,fill=col,dash=(4,3),tags='cursor_'+name)
                 c.create_text(x(tick),22+h-2,text=name,fill=col,anchor='se',tags='cursor_'+name)
+                polarity=self.edge_index.at(tick,self.channel.get()-1)
+                if polarity is not None:
+                    yy=22+(self.channel.get()-1)*row+row*(.2 if polarity else .8);xx=x(tick)
+                    c.create_oval(xx-4,yy-4,xx+4,yy+4,fill=col,outline='white',tags=('edge_marker','edge_'+name))
         j=self.active_jump
         if j and j.page==self.page_no and v.lo<=j.tick<v.hi:
             c.create_line(x(j.tick),22,x(j.tick),22+h,fill='#fb923c',width=3,tags='diagnostic_jump')
@@ -109,11 +150,17 @@ class WaveWorkbench:
         a,b=sorted(self.cursors)
         states=[]
         for name,tick in zip('AB',self.cursors):
-            raw=v.sample(tick);states.append(f'{name}={time_ms(tick)} ms ['+(f'{raw:02X}' if raw is not None else self.t('sınır/örnek yok','boundary/no sample'))+']')
+            raw=v.sample(tick);polarity=self.edge_index.at(tick,self.channel.get()-1)
+            label='' if polarity is None else (' ↑' if polarity else ' ↓')
+            states.append(f'{name}={time_ms(tick)} ms ['+(f'{raw:02X}' if raw is not None else self.t('sınır/örnek yok','boundary/no sample'))+']'+label)
         prefix=' | '.join(states)
         if a==b:self.info.configure(text=prefix+' | A = B');return
         try:
-            m=metrics(self.segments,self.channel.get()-1,a,b);d=first_delay(self.segments,self.channel.get()-1,self.target.get()-1,a,b)
+            region=self.edge_index.measurement_block(a,b)
+            m=metrics(region,self.channel.get()-1,a,b);d=first_delay(region,self.channel.get()-1,self.target.get()-1,a,b)
+            detail=self.edge_index.interval(a,b,self.channel.get()-1)
         except ValueError:self.info.configure(text=prefix+' | '+self.t('Kesintisiz ölçüm aralığı yok','No contiguous measurement interval'));return
+        kinds={'span':self.t('Aralık','Span'),'high':'HIGH','low':'LOW','period':self.t('Tek periyot','One period')}
+        prefix+=f" | CH{self.channel.get()} {kinds[detail['kind']]} {detail['ticks']} tick | "+self.t('Kenar','Edges')+f"={detail['edges']}"
         fmt=lambda n:'—' if n is None else f'{n:.3f}'
         self.info.configure(text=prefix+f" | Δt={m['delta_us']} µs | CH{self.channel.get()} {fmt(m['frequency_hz'])} Hz  {fmt(m['duty_pct'])}% | HIGH/LOW µs {m['high_us'][:5]}/{m['low_us'][:5]} | CH{self.target.get()} Δrise={fmt(d)} µs")
