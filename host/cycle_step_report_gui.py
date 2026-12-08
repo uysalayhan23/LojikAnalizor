@@ -1,10 +1,7 @@
-"""R43-R2 candidate: genuine R43-R1 trend window with report controls.
-
-Separate entry point; existing accepted launcher is not modified.
-"""
+"""R43-R2: comparative report window for the R43 step timing tool."""
 import queue
 import tkinter as tk
-from tkinter import filedialog, messagebox
+from tkinter import filedialog
 from cycle_step_trend_gui import TrendApp
 from cycle_step_report_controls import ReportControls
 from session_index import SessionIndex
@@ -16,7 +13,7 @@ class ReportTrendApp(TrendApp):
     def __init__(self, root, language, evidence, target=''):
         self.report_controls=None;self.point_items={}
         super().__init__(root,language,evidence,target)
-        root.title(self.t('Çevrim trend raporu (aday)','Cycle trend report (candidate)'))
+        root.title(self.t('Çevrim trend raporu','Cycle trend report'))
         root.geometry('1250x920')
         self.report_controls=ReportControls(root,self.tr,self.navigate_observation,self.save_csv,self.reset)
         self.report_controls.pack(fill='x',before=self.graph)
@@ -43,8 +40,11 @@ class ReportTrendApp(TrendApp):
             self.rows.selection_set('0');self.selection_changed()
 
     def selection_changed(self):
-        super().selection_changed()
-        if self.report_controls is not None and self.report_controls.record!=self.selected():self.report_controls.set_record(self.selected())
+        if self.report_controls is None or self.report_controls.record!=self.selected():
+            super().selection_changed()
+            if self.report_controls is not None:self.report_controls.set_record(self.selected())
+            self.mark_onset()
+        else:self.refresh()
 
     def plot(self):
         super().plot();self.point_items={}
@@ -52,6 +52,21 @@ class ReportTrendApp(TrendApp):
         items=[item for item in self.graph.find_all() if self.graph.type(item)=='oval']
         points=[(i,p['occurrence']) for i,r in enumerate(self.result['reports']) for p in r['points']]
         if len(items)==len(points):self.point_items=dict(zip(items,points))
+        self.mark_onset()
+
+    def mark_onset(self):
+        c=self.graph;c.delete('onset_marker')
+        i=self.selected()
+        if i is None or not self.result:return
+        onset=self.result['reports'][i].get('onset')
+        if not onset:return
+        n=max([1]+[r['n'] for r in self.result['reports']]);w=max(100,c.winfo_width());h=max(100,c.winfo_height())
+        left=55;right=max(left+1,w-20);top=30;bottom=max(top+1,h-45)
+        for key,color in (('start','#b45309'),('confirmed','#b91c1c')):
+            rank=onset[key]['occurrence'];x=left+(right-left)*(rank-1)/max(1,n-1)
+            c.create_line(x,top,x,bottom,fill=color,dash=(5,3),tags='onset_marker')
+        # Markers represent observed ranks even if their middle plot points were omitted.
+        c.create_text(left,top+3,anchor='nw',fill='#92400e',text=self.t('Başlangıç','Onset')+f" #{onset['start']['occurrence']} / "+self.t('Doğrulama','Confirmation')+f" #{onset['confirmed']['occurrence']}",tags='onset_marker')
 
     def graph_clicked(self,event):
         if self.job or not self.result:return
@@ -101,7 +116,7 @@ class ReportTrendApp(TrendApp):
 
 
 def open_report(parent,language,evidence,target=''):
-    """Modal entry for the future accepted R43 parent connection."""
+    """Modal entry from the R43 step timing window."""
     previous=parent.grab_current();child=tk.Toplevel(parent);child.transient(parent)
     try:
         ReportTrendApp(child,language,evidence,target);child.grab_set();parent.wait_window(child)

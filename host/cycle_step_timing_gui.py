@@ -24,6 +24,7 @@ class StepTimingApp(ReferenceApp):
             b=ttk.Button(bar,text=self.t(tr,en),command=fn);b.pack(side='left',padx=3);self.controls.append(b)
         self.analyze_button=self.controls[-1]
         self.trend_button=ttk.Button(bar,text=self.t("Süre trendleri","Step trends"),command=self.open_trends);self.trend_button.pack(side="left",padx=3)
+        self.report_button=ttk.Button(bar,text=self.t("Trend raporu","Trend report"),command=self.open_report);self.report_button.pack(side="left",padx=3)
         ttk.Button(bar,text=self.t('İptal','Cancel'),command=self.stop.set).pack(side='right')
         ttk.Label(root,textvariable=self.target,wraplength=1050).pack(fill='x')
         ttk.Label(root,text=self.t('Tamamlanmış çevrimler; 100 µs/tick nominal. Aralık fiziksel tolerans veya bağımsız deney kanıtı değildir.','Complete cycles; nominal 100 µs/tick. Envelopes are not physical tolerances or independent experiment evidence.'),wraplength=1050).pack(fill='x')
@@ -72,6 +73,7 @@ class StepTimingApp(ReferenceApp):
         self.analyze_button.configure(state='normal' if not self.job and self.target.get() and len(self.source_paths)==len(self.model['records']) else 'disabled')
         for b in self.nav.values():b.configure(state='normal' if not self.job and self.selected() else 'disabled')
         self.trend_button.configure(state='normal' if not self.job and self.result else 'disabled')
+        self.report_button.configure(state='normal' if not self.job and self.result and self.result['evidence']['variants'] else 'disabled')
     def render(self):
         r=self.result;self.keys=sorted(r['evidence']['variants']);self.variant.configure(values=[self.sequence(k) for k in self.keys])
         if self.keys:self.variant.current(0)
@@ -108,3 +110,8 @@ class StepTimingApp(ReferenceApp):
         finally:
             if child.winfo_exists():child.destroy()
             if previous is not None and previous.winfo_exists():previous.grab_set()
+
+    def open_report(self):
+        if self.job or not self.result or not self.result['evidence']['variants']:return
+        from cycle_step_report_gui import open_report
+        open_report(self.root,'TR' if self.tr else 'EN',self.result['evidence'],self.path)

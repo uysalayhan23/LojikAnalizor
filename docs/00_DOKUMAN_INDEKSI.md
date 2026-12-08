@@ -349,3 +349,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [125 — R43-R2-C01 gecikme başlangıcı ve CSV adayı (PARTIAL)](engineering/125_LA08_R43_R2_C01_REPORT.md)
 
 - [126 — R43-R2-C02 TR/EN rapor paneli ve ayrı pencere adayı (PARTIAL)](engineering/126_LA08_R43_R2_C02_REPORT_GUI.md)
+
+- [127 — R43-R2-C03 gerçek trend raporu bütünleşik kabul](engineering/127_LA08_R43_R2_C03_REPORT_INTEGRATION.md)
