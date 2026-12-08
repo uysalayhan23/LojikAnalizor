@@ -367,3 +367,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [134 — R43-R9 sekiz kanal dalga görünümü, yakınlaştırma ve imleç](engineering/134_LA08_R43_R9_WAVE_VIEWPORT.md)
 
 - [135 — R43-R10 gerçek kenar navigasyonu ve güvenli aralık ölçümü](engineering/135_LA08_R43_R10_WAVE_EDGES.md)
+
+- [136 — R43-R11 bağımsız A/B kanal ve işaretli kenar gecikmesi](engineering/136_LA08_R43_R11_WAVE_PAIR.md)

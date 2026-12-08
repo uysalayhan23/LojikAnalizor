@@ -56,3 +56,14 @@ class EdgeIndex:
             if len(es)==2:kind='high' if first else 'low'
             elif len(es)==3 and first==last:kind='period'
         return dict(ticks=hi-lo,us=(hi-lo)*PERIOD_US,edges=len(es),kind=kind,first=first,last=last)
+
+    def pair(self,a,b,channel_a,channel_b,polarity_a=None,polarity_b=None):
+        """Signed difference of two actual edges in the same observed block."""
+        ia,ib=self.block_at(a),self.block_at(b)
+        if ia is None or ia!=ib:raise ValueError('No contiguous observed edge pair')
+        pa,pb=self.at(a,channel_a),self.at(b,channel_b)
+        if pa is None or pb is None:raise ValueError('Both cursors must be observed edges')
+        if (polarity_a is not None and pa!=polarity_a) or (polarity_b is not None and pb!=polarity_b):
+            raise ValueError('Edge direction mismatch')
+        kind=('same_edge' if channel_a==channel_b else 'same_tick') if a==b else ('after' if b>a else 'before')
+        return dict(ticks=b-a,us=(b-a)*PERIOD_US,kind=kind,a=pa,b=pb)

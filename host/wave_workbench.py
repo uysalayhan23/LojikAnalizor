@@ -39,7 +39,30 @@ class WaveWorkbench:
             b=ttk.Button(edgebar,text=self.t(tr,en),command=lambda d=direction:self.edge_step(d));b.pack(side='left',padx=3);self.edge_buttons[direction]=b
         for widget in (self.edge_mode,self.edge_polarity,self.edge_cursor):widget.bind('<<ComboboxSelected>>',lambda e:self.draw())
         self.edge_note=ttk.Label(edgebar);self.edge_note.pack(side='left',padx=4,fill='x',expand=True)
+        pairbar=ttk.Frame(self.window,padding=3);pairbar.pack(fill='x',before=self.canvas)
+        self.pair_mode=ttk.Combobox(pairbar,state='readonly',values=(self.t('Ortak CH','Shared CH'),self.t('Bağımsız A/B','Independent A/B')),width=17);self.pair_mode.current(0);self.pair_mode.pack(side='left',padx=3)
+        self.pair_channels=[];self.pair_polarities=[]
+        for name,initial in (('A',0),('B',1)):
+            ttk.Label(pairbar,text=name).pack(side='left',padx=3)
+            ch=ttk.Combobox(pairbar,state='readonly',values=tuple(f'CH{i}' for i in range(1,9)),width=5);ch.current(initial);ch.pack(side='left');self.pair_channels.append(ch)
+            pol=ttk.Combobox(pairbar,state='readonly',values=(self.t('Tümü','Both'),self.t('Yükselen','Rising'),self.t('Düşen','Falling')),width=10);pol.current(0);pol.pack(side='left',padx=3);self.pair_polarities.append(pol)
+        for widget in (self.pair_mode,*self.pair_channels,*self.pair_polarities):widget.bind('<<ComboboxSelected>>',lambda e:self.draw())
+        self.pair_info=ttk.Label(self.window,wraplength=1050,padding=4);self.pair_info.pack(fill='x',before=self.status)
         self.draw()
+
+    def independent_pair(self):return hasattr(self,'pair_mode') and self.pair_mode.current()==1
+
+    def edge_channel(self,which):return self.pair_channels[which].current() if self.independent_pair() else self.channel.get()-1
+
+    def pair_summary(self):
+        if not hasattr(self,'pair_info'):return
+        if not self.independent_pair() or not self.current_view():self.pair_info.configure(text='');return
+        a,b=self.cursors;ca,cb=(self.edge_channel(i) for i in (0,1))
+        try:r=self.edge_index.pair(a,b,ca,cb,self.edge_filter(0),self.edge_filter(1))
+        except ValueError:self.pair_info.configure(text=self.t('A→B: iki uygun gerçek kenar ve kesintisiz gözlem gerekli.','A→B: two matching observed edges in one contiguous block required.'));return
+        kinds={'after':self.t('B sonra','B after A'),'before':self.t('B önce','B before A'),'same_tick':self.t('Aynı gözlenen tick; fiziksel eşzamanlılık kanıtı değil','Same observed tick; not proof of physical simultaneity'),'same_edge':self.t('Aynı kenar','Same edge')}
+        arrow=lambda p:'↑' if p else '↓'
+        self.pair_info.configure(text=f"A CH{ca+1}{arrow(r['a'])} → B CH{cb+1}{arrow(r['b'])} | B−A={r['ticks']:+d} tick / {r['us']:+d} µs | "+kinds[r['kind']])
 
     def current_view(self):
         if getattr(self,'_wave_source',None) is not self.segments:
@@ -61,21 +84,25 @@ class WaveWorkbench:
         outside=j is not None and not v.lo<=j.tick<v.hi
         self.wave_label.configure(text=f'{v.total/v.span:.2f}× | {v.lo}–{v.hi} tick'+(' | '+self.t('İşaret dışarıda','Marker offscreen') if outside else ''))
 
-    def edge_filter(self):return (None,1,0)[self.edge_polarity.current()]
+    def edge_filter(self,which=0):return (None,1,0)[self.pair_polarities[which].current() if self.independent_pair() else self.edge_polarity.current()]
 
     def refresh_edges(self,ready):
         if not hasattr(self,'edge_buttons'):return
         for w in (self.edge_mode,self.edge_polarity,self.edge_cursor):w.configure(state='readonly' if ready else 'disabled')
-        channel=self.channel.get()-1;which=self.edge_cursor.current()
+        which=self.edge_cursor.current();channel=self.edge_channel(which)
+        if hasattr(self,'pair_mode'):
+            self.pair_mode.configure(state='readonly' if ready else 'disabled')
+            for w in (*self.pair_channels,*self.pair_polarities):w.configure(state='readonly' if ready and self.independent_pair() else 'disabled')
+            self.edge_polarity.configure(state='readonly' if ready and not self.independent_pair() else 'disabled')
         for direction,b in self.edge_buttons.items():
-            possible=ready and self.edge_index.adjacent(self.cursors[which],channel,self.edge_filter(),direction) is not None
+            possible=ready and self.edge_index.adjacent(self.cursors[which],channel,self.edge_filter(which),direction) is not None
             b.configure(state='normal' if possible else 'disabled')
         self.edge_note.configure(text=f'CH{channel+1} / '+('AB'[which]))
 
     def edge_step(self,direction):
         v=self.current_view()
         if not v or self.worker or self.closing:return
-        which=self.edge_cursor.current();edge=self.edge_index.adjacent(self.cursors[which],self.channel.get()-1,self.edge_filter(),direction)
+        which=self.edge_cursor.current();edge=self.edge_index.adjacent(self.cursors[which],self.edge_channel(which),self.edge_filter(which),direction)
         if edge is None:return
         tick=edge[0];self.cursors[which]=tick
         if not v.lo<=tick<v.hi:v.focus(tick)
@@ -105,7 +132,7 @@ class WaveWorkbench:
         tick=v.snap(event.x-65,max(1,self.canvas.winfo_width()-80))
         if tick is None:return
         if hasattr(self,'edge_mode') and self.edge_mode.current()==1:
-            edge=self.edge_index.nearest(tick,self.channel.get()-1,self.edge_filter(),v.lo,v.hi)
+            edge=self.edge_index.nearest(tick,self.edge_channel(which),self.edge_filter(which),v.lo,v.hi)
             if edge is None:return
             tick=edge[0]
         self.cursors[which]=tick;self.draw()
@@ -113,7 +140,7 @@ class WaveWorkbench:
     def draw(self):
         c=self.canvas;c.delete('all');v=self.current_view()
         self.page_label.configure(text=f'{self.page_no+1 if v else 0}/{len(self.index.offsets) if self.index else 0}')
-        self.refresh_wave()
+        self.refresh_wave();self.pair_summary()
         if not v:self.info.configure(text=self.t('Gözlenen aralık yok','No observed interval'));return
         w=max(1,c.winfo_width()-80);h=max(1,c.winfo_height()-45);row=h/8
         x=lambda t:65+w*(t-v.lo)/v.span
@@ -133,13 +160,13 @@ class WaveWorkbench:
                 if previous and previous[0]==a and previous[1]!=yy:
                     c.create_line(x(a),previous[1],x(a),yy,fill=COLORS[bit],width=2,tags=tag)
                 c.create_line(x(a),yy,x(b),yy,fill=COLORS[bit],width=2,tags=tag);previous=(b,yy)
-        for name,tick,col in zip('AB',self.cursors,('#f87171','#facc15')):
+        for which,(name,tick,col) in enumerate(zip('AB',self.cursors,('#f87171','#facc15'))):
             if v.lo<=tick<=v.hi:
                 c.create_line(x(tick),22,x(tick),22+h,fill=col,dash=(4,3),tags='cursor_'+name)
                 c.create_text(x(tick),22+h-2,text=name,fill=col,anchor='se',tags='cursor_'+name)
-                polarity=self.edge_index.at(tick,self.channel.get()-1)
+                channel=self.edge_channel(which);polarity=self.edge_index.at(tick,channel)
                 if polarity is not None:
-                    yy=22+(self.channel.get()-1)*row+row*(.2 if polarity else .8);xx=x(tick)
+                    yy=22+channel*row+row*(.2 if polarity else .8);xx=x(tick)
                     c.create_oval(xx-4,yy-4,xx+4,yy+4,fill=col,outline='white',tags=('edge_marker','edge_'+name))
         j=self.active_jump
         if j and j.page==self.page_no and v.lo<=j.tick<v.hi:
@@ -149,11 +176,12 @@ class WaveWorkbench:
         c.create_text(65,c.winfo_height()-6,anchor='sw',fill='#cbd5e1',text=self.t('Yalnız gözlenen sayfa • ','Observed page only • ')+cov,tags='coverage')
         a,b=sorted(self.cursors)
         states=[]
-        for name,tick in zip('AB',self.cursors):
-            raw=v.sample(tick);polarity=self.edge_index.at(tick,self.channel.get()-1)
+        for which,(name,tick) in enumerate(zip('AB',self.cursors)):
+            raw=v.sample(tick);polarity=self.edge_index.at(tick,self.edge_channel(which))
             label='' if polarity is None else (' ↑' if polarity else ' ↓')
             states.append(f'{name}={time_ms(tick)} ms ['+(f'{raw:02X}' if raw is not None else self.t('sınır/örnek yok','boundary/no sample'))+']'+label)
         prefix=' | '.join(states)
+        if self.independent_pair():prefix=self.t('Ortak kaynak ölçümü: ','Shared source measurement: ')+prefix
         if a==b:self.info.configure(text=prefix+' | A = B');return
         try:
             region=self.edge_index.measurement_block(a,b)
