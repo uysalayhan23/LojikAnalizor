@@ -2,7 +2,7 @@
 import queue
 import threading
 import tkinter as tk
-from tkinter import ttk
+from tkinter import ttk, filedialog
 from pathlib import Path
 from cycle_reference_gui import ReferenceApp
 from session_index import SessionIndex
@@ -32,6 +32,8 @@ class EventsApp(ReferenceApp):
         self.graph=tk.Canvas(root,bg='white',height=230);self.graph.pack(fill='both',expand=True);self.graph.bind('<Configure>',lambda e:self.plot());self.graph.bind('<Button-1>',self.click)
         nav=ttk.Frame(root,padding=6);nav.pack(fill='x');self.endpoint=ttk.Combobox(nav,state='readonly',values=(self.t('Başlangıç','First sample'),self.t('Son örnek','Last sample')),width=16);self.endpoint.current(0);self.endpoint.pack(side='left')
         self.go=ttk.Button(nav,text=self.t('Seçili olaya git','Go to selected event'),command=self.navigate);self.go.pack(side='left',padx=6)
+        self.context_button=ttk.Button(nav,text=self.t('Olay çevrimini incele','Inspect event cycle'),command=self.open_context);self.context_button.pack(side='left',padx=4)
+        self.export_button=ttk.Button(nav,text=self.t('Tam filtreli CSV','Full filtered CSV'),command=self.save);self.export_button.pack(side='left',padx=4)
         self.info=ttk.Label(root,wraplength=1120);self.info.pack(fill='x')
         self.canvas=tk.Canvas(root,bg='#101827',height=230);self.canvas.pack(fill='both',expand=True);self.canvas.bind('<Configure>',lambda e:self.draw())
         self.threshold.trace_add('write',lambda *a:self.invalidate());self.kind.bind('<<ComboboxSelected>>',lambda e:self.invalidate());self.limit.bind('<<ComboboxSelected>>',lambda e:self.invalidate())
@@ -69,6 +71,39 @@ class EventsApp(ReferenceApp):
         busy=bool(self.job);self.run_button.configure(state='disabled' if busy else 'normal');self.threshold_box.configure(state='disabled' if busy else 'normal')
         for w in (self.kind,self.limit,self.endpoint):w.configure(state='disabled' if busy else 'readonly')
         self.go.configure(state='normal' if not busy and self.selected() is not None else 'disabled')
+        self.context_button.configure(state='normal' if not busy and self.selected() is not None else 'disabled')
+        self.export_button.configure(state='normal' if not busy and self.result is not None else 'disabled')
+
+    def open_context(self):
+        rank=self.selected()
+        if self.job or rank is None:return
+        from cycle_step_event_context_gui import open_context
+        open_context(self.root,'TR' if self.tr else 'EN',self.evidence,self.path,self.snapshot,self.result,rank)
+
+    def save(self):
+        if self.job or self.result is None:return
+        dest=filedialog.asksaveasfilename(parent=self.root,defaultextension='.csv',filetypes=[('CSV','*.csv')])
+        if dest:
+            from cycle_step_event_detail import export
+            p=self.path;e=self.evidence;m=self.snapshot;r=self.result
+            self.launch(lambda stop:('export',export(SessionIndex(p),e,m,r,dest,stop)))
+
+    def poll(self):
+        self.timer=None
+        while True:
+            try:k,v=self.messages.get_nowait()
+            except queue.Empty:break
+            self.job.join();self.job=None
+            if k=='export':self.info.configure(text=self.t('Tam CSV kaydedildi; olay: ','Full CSV saved; events: ')+str(v))
+            elif self.stop.is_set() or k=='cancel':self.info.configure(text=self.t('İptal edildi','Cancelled'))
+            elif k=='error':self.info.configure(text=v)
+            elif k=='result':self.path,self.result=v;self.render();self.info.configure(text=self.t('Teşhis hazır','Diagnosis ready'))
+            elif k=='wave':
+                request,wave=v
+                if request==self.selected():self.wave=wave;self.draw();self.info.configure(text=self.t('Doğrulanan kayıt görüntüsü','Verified recording snapshot'))
+                else:self.info.configure(text=self.t('Seçim değişti','Selection changed'))
+            self.refresh()
+        self.timer=self.root.after(40,self.poll)
 
     def plot(self):
         c=self.graph;c.delete('all');self.items={}

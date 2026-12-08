@@ -10,11 +10,13 @@ KINDS = ('both', 'long', 'short')
 MAX_RESULTS = 1000
 
 
-def scan(index, evidence, snapshot, record, ordinal, threshold=1, limit=100, kind='both', cancelled=lambda:False):
+def scan(index, evidence, snapshot, record, ordinal, threshold=1, limit=100, kind='both', cancelled=lambda:False, on_event=None):
     """One complete-cycle scan, exact parent summary check; retain at most limit rows.
 
     The heap orders by absolute outside-range ticks, then earlier occurrence.
     Threshold is inclusive and nominal ticks, not a physical tolerance.
+    Optional observer receives copies in chronological order; results are
+    provisional until this scan returns successfully.
     """
     if type(record) is not int or not 0 <= record < len(snapshot['reports']):
         raise ValueError('Invalid record')
@@ -48,6 +50,8 @@ def scan(index, evidence, snapshot, record, ordinal, threshold=1, limit=100, kin
                         counts[status] += 1;totals[status] += magnitude
                         row = dict(run,cycle=complete,occurrence=matched,ordinal=ordinal,status=status,
                                    support=support,delta_ticks=delta,magnitude_ticks=magnitude)
+                        if on_event is not None:
+                            on_event(dict(row), tuple(dict(r) for r in runs))
                         entry = (magnitude,-matched,row)
                         if len(heap) < limit:heapq.heappush(heap,entry)
                         elif entry[:2] > heap[0][:2]:heapq.heapreplace(heap,entry)

@@ -357,3 +357,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [129 — R43-R4 karşılaştırmalı adım matrisi ve özet CSV](engineering/129_LA08_R43_R4_STEP_MATRIX.md)
 
 - [130 — R43-R5 kritik süre sapmaları ve olay navigasyonu](engineering/130_LA08_R43_R5_CRITICAL_EVENTS.md)
+
+- [131 — R43-R6 tam filtreli olay CSV ve çevrim incelemesi](engineering/131_LA08_R43_R6_EVENT_DETAIL.md)
