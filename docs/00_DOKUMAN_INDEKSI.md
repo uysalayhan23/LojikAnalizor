@@ -337,3 +337,4 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [R19A parça ve kablolu şema](product/05_R19A_PARCA_VE_KABLOLU_SEMA.md)
 
 - [119 — R42-R2 kaynak süre aralığı desteği](engineering/119_LA08_R42_R2_SOURCE_ENVELOPE_SUPPORT.md)
+- [120 — R43-C01 adım süreleri çekirdeği (PARTIAL)](engineering/120_LA08_R43_C01_STEP_TIMING.md)
