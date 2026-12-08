@@ -375,3 +375,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [138 — R43-R13 ölçüm etiketi/notu, açık kaynak eşleştirmesi ve servis CSV](engineering/138_LA08_R43_R13_WAVE_SERVICE.md)
 
 - [139 — R43-R14 nominal tolerans ve doğrulanmış kabul CSV](engineering/139_LA08_R43_R14_WAVE_REVIEW.md)
+
+- [140 — R43-R15 yeniden kullanılabilir nominal tolerans profilleri](engineering/140_LA08_R43_R15_WAVE_POLICY.md)

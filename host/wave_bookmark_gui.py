@@ -7,6 +7,7 @@ from pulse_search import ScanCancelled
 import wave_bookmarks as memory
 import wave_service as service
 import wave_review as review
+import wave_policy as policy
 
 
 class BookmarkWorkbench:
@@ -32,8 +33,31 @@ class BookmarkWorkbench:
         self.review_max=ttk.Entry(rb,width=8);self.review_max.pack(side='left',padx=2)
         for key,tr,en,fn in (('limits','Sınırı kaydet','Set limits',self.set_review_limits),('clear_limits','Kaldır','Clear',self.clear_review_limits),('review','Değerlendir','Review',self.review_pairs),('review_csv','Kabul CSV','Review CSV',self.export_review)):
             b=ttk.Button(rb,text=self.t(tr,en),command=fn);b.pack(side='left',padx=2);self.bookmark_buttons[key]=b
+        pb=ttk.Frame(self.window,padding=3);pb.pack(fill='x',before=self.canvas)
+        self.policy_info=ttk.Label(pb);self.policy_info.pack(side='left',fill='x',expand=True)
+        for key,tr,en,fn in (('policy_import','Profil aç','Load profile',self.import_policy),('policy_export','Profil kaydet','Save profile',self.export_policy),('policy_clear','Tüm sınırları kaldır','Clear all limits',self.clear_policy)):
+            b=ttk.Button(pb,text=self.t(tr,en),command=fn);b.pack(side='left',padx=2);self.bookmark_buttons[key]=b
         self.review_info=ttk.Label(self.window,padding=3,wraplength=1000);self.review_info.pack(fill='x',before=self.status)
         self.bookmark_choice.bind('<<ComboboxSelected>>',lambda e:self.load_annotation());self.load_annotation()
+
+    def import_policy(self):
+        if self.worker or self.closing:return
+        path=filedialog.askopenfilename(parent=self.window,filetypes=[('LA05 profile','*.json')])
+        if path:
+            existing=dict(self.review_policies)
+            self.bookmark_start('policy_import',lambda stop:policy.merge(existing,policy.read(path,stop)))
+
+    def export_policy(self):
+        if self.worker or self.closing or not self.review_policies:return
+        path=filedialog.asksaveasfilename(parent=self.window,defaultextension='.json',filetypes=[('LA05 profile','*.json')])
+        if path:
+            policies=dict(self.review_policies)
+            self.bookmark_start('export',lambda stop:policy.export(policies,path,stop))
+
+    def clear_policy(self):
+        if self.worker or self.closing or not self.review_policies:return
+        if not messagebox.askyesno('LA05',self.t('Tüm oturum tolerans sınırları kaldırılsın mı?','Clear all session tolerance limits?'),parent=self.window):return
+        self.review_policies={};self.invalidate_review();self.load_review_group();self.refresh_bookmarks()
 
     def load_review_group(self):
         row=self.bookmark_selection();key=review.group(row) if row else None
@@ -64,7 +88,13 @@ class BookmarkWorkbench:
         try:bounds=review.limits(int(self.review_min.get()),int(self.review_max.get()))
         except ValueError as exc:self.status.configure(text=str(exc));return
         key=review.group(row)
-        self.review_policies[key]=bounds;self.invalidate_review();self.load_review_group();self.refresh_bookmarks()
+        try:
+            updated=dict(self.review_policies);updated.pop(key,None)
+            updated=policy.merge(updated,{key:bounds})
+        except ValueError as exc:self.status.configure(text=str(exc));return
+        if key in self.review_policies and self.review_policies[key]!=bounds:
+            if not messagebox.askyesno('LA05',self.t('Bu grubun mevcut sınırları değiştirilsin mi?','Replace existing limits for this group?'),parent=self.window):return
+        self.review_policies=updated;self.invalidate_review();self.load_review_group();self.refresh_bookmarks()
 
     def clear_review_limits(self):
         row=self.bookmark_selection()
@@ -148,11 +178,14 @@ class BookmarkWorkbench:
         row=self.bookmark_selection();named=selected and bool(row.get('label','').strip())
         enabled.update(limits=named,clear_limits=named and review.group(row) in self.review_policies,review=ready and bool(self.bookmarks),review_csv=ready and bool(self.bookmarks))
         for w in (self.review_min,self.review_max):w.configure(state='normal' if named else 'disabled')
+        matched=len(set(self.review_policies)&{review.group(r) for r in self.bookmarks})
+        self.policy_info.configure(text=self.t('Profil grubu / eşleşen','Profile groups / matched')+f': {len(self.review_policies)} / {matched}')
+        enabled.update(policy_import=ready,policy_export=ready and bool(self.review_policies),policy_clear=ready and bool(self.review_policies))
         for k,b in self.bookmark_buttons.items():b.configure(state='normal' if enabled[k] else 'disabled')
 
     def show_bookmarks(self,rows,selected=None):
         self.bookmarks=rows
-        keys={review.group(r) for r in rows};self.review_policies={k:v for k,v in self.review_policies.items() if k in keys};self.invalidate_review()
+        self.invalidate_review()
         arrow=lambda p:'↑' if p else '↓'
         self.bookmark_choice.configure(values=[f"{i+1}. {r.get('label','') or Path(r['path']).name} P{r['page']+1} CH{r['ca']+1}{arrow(r['pa'])}→CH{r['cb']+1}{arrow(r['pb'])} {r['us']:+d}µs" for i,r in enumerate(rows)])
         if rows:self.bookmark_choice.current(len(rows)-1 if selected is None else selected)
@@ -214,6 +247,7 @@ class BookmarkWorkbench:
                     if key=='ok' and (kind=='export' or not self.stop.is_set()):
                         if kind=='restore':self.install_pair(value[0],*value[1])
                         elif kind=='add':self.show_bookmarks(service.merge(self.bookmarks,[value]));self.status.configure(text=self.t('Ölçüm saklandı','Pair kept'))
+                        elif kind=='policy_import':self.review_policies=value;self.invalidate_review();self.load_review_group();self.status.configure(text=self.t('Tolerans profili alındı','Tolerance profile loaded'))
                         elif kind=='review':self.review_results=value;self.update_review_info();self.status.configure(text=self.t('Nominal kabul doğrulandı','Nominal review verified'))
                         elif kind in ('import','relocate'):self.show_bookmarks(value);self.status.configure(text=self.t('Ölçümler doğrulandı','Bookmarks verified'))
                         else:self.status.configure(text=self.t('Dışa aktarıldı','Exported')+f' | {value}')
