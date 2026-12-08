@@ -1,6 +1,6 @@
 # Lojik Analizör — Kalıcı proje manifestosu
-Sürüm M1.40 · 2026-12-08 · Sahibi: proje sahibi Ayhan Uysal
-Durum: R39 bağımsız süre referansı GUI hedefli PASS; LA05 entegrasyonu açık; tam regresyon açık, G1 BLOCKED, G2 açık. Fiziksel üretim kabulü YOK.
+Sürüm M1.41 · 2026-12-08 · Sahibi: proje sahibi Ayhan Uysal
+Durum: R39-R1 modal adaptörü hedefli PASS; gerçek LA05 entegrasyonu açık; tam regresyon açık, G1 BLOCKED, G2 açık. Fiziksel üretim kabulü YOK.
 Bu dosya proje için tek ana kılavuzdur; AGENTS.md başlangıç protokolünü uygular. Geçmiş mühendislik belgeleri silinmez, bu özet onların yerine geçmez.
 
 ## 1. Amaç ve değişmez ürün kapsamı
@@ -94,6 +94,8 @@ Manifest oluşturulmadan önce doğrulanan teknik commit: 2c70bc3f78cdc68e7752ca
 
 - R39 [bağımsız TR/EN süre referansı GUI](host/dwell_reference_gui.py),[test](host/test_dwell_reference_gui.py),7 çekirdek+3 yeni gerçek Tk=10 yeni PASS; referans istatistiği,7 kategori,gerçek kayıt dalga biçimi ve değişmiş kayıtta temizleme. [Devir](docs/engineering/104_LA08_R39_DWELL_GUI.md). LA05 entegrasyonu/tam regresyon/Windows/COM/fiziksel NOT_RUN. R39-R1 sırada.
 
+- R39-R1 [süre modal adaptörü](host/dwell_workbench.py),[test](host/test_dwell_workbench.py),2/2 yeni gerçek Tk adaptör PASS; LA05 arayüz fixture, gerçek başlatıcı NOT_RUN. Aktif başlatıcı korunur. [Devir](docs/engineering/105_LA08_R39_R1_MODAL_CANDIDATE.md).
+
 ## 4. Kanıt arşivleri ve kalıcılık
 Aşağıdakiler tarihsel doğrulanmış teslim kayıtlarıdır, bu manifesto turunda ZIP baytları yeniden edinilmedi. GitHub ikili aktarımı tamamlanmış sayılmaz. Her tur gerçek arşivi erişilebilir kaynaktan edin, SHA256/byte/CRC/manifest doğrula, nested zinciri koru; dosya kimliği veya URL uydurma. Yeni arşiv için gerçek erişilebilir konum ve restore komutu kaydet; sohbet sandbox geçicidir. Kalıcı Library veya yetkili repo ikili saklama başarıyla doğrulanmadıkça PERSISTENCE_OPEN. Kota veya aktarım engeli varsa izinsiz silme yok, durumu açık yaz.
 | Arşiv | Bayt | SHA256 | CRC/manifest |
@@ -177,6 +179,7 @@ Kapanış: yeni numaralı engineering devir belgesi, doküman indeksi, bu manife
 Bu komut, tarihsel uzun promptların yerine giriş noktasıdır; canlı kayıt okunmadan kendi başına bütün geçmişi temsil etmez.
 
 ## 8. Değişiklik kaydı
+M1.41 2026-12-08: R39-R1 ayrı modal adaptör,2/2 PASS; gerçek LA05 entegrasyonu PARTIAL. Parent f7bcb5575202e426e2364c11b8d970765a3b110f. Actions/Library yok.
 M1.40 2026-12-08: R39 bağımsız süre referansı GUI,7 çekirdek+3 GUI PASS; LA05 entegrasyonu açık. Parent 00817cadb1dee1917c8cc51b7a35de45f581f5ac. Actions/Library yok.
 M1.39 2026-12-08: R39-C01 süre referansı,7/7 PASS,PARTIAL. Parent ef1f719ffca67878263326d10a3bf78764681640. Actions/Library yok.
 M1.38 2026-12-08: R38 gerçek LA05 referans geçiş paneli,7 çekirdek+3 GUI+21 etkilenen regresyon PASS. Parent 80cfd2c75f452982c933ed5ea38cecba94365b98. Actions/Library yok.

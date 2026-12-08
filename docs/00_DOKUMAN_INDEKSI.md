@@ -303,3 +303,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [103 — R39-C01 süre referansı (PARTIAL)](engineering/103_LA08_R39_C01_DWELL_REFERENCE.md)
 
 - [104 — R39 bağımsız süre referansı arayüzü](engineering/104_LA08_R39_DWELL_GUI.md)
+
+- [105 — R39-R1 modal adaptör (PARTIAL)](engineering/105_LA08_R39_R1_MODAL_CANDIDATE.md)
