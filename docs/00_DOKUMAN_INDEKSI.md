@@ -335,3 +335,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [R19A revizyon dosyası](product/04_R19A_FIZIKSEL_ADAY.md)
 - [118 — ÜRÜN04 R19A kablolu inceleme](engineering/118_LA08_URUN04_R19A_KABLOLU.md)
 - [R19A parça ve kablolu şema](product/05_R19A_PARCA_VE_KABLOLU_SEMA.md)
+
+- [119 — R42-R2 kaynak süre aralığı desteği](engineering/119_LA08_R42_R2_SOURCE_ENVELOPE_SUPPORT.md)
