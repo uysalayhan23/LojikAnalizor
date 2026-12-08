@@ -1,6 +1,6 @@
 # Lojik Analizör — Kalıcı proje manifestosu
-Sürüm M1.60 · 2026-12-08 · Sahibi: proje sahibi Ayhan Uysal
-Durum: ÜRÜN04 R19A 222 aday MPN ve kablolu inceleme şemaları hazır; ÜRÜN05 fiziksel uygunluk ve fonksiyonel şema sırada; R42-R2 kaynak süre aralığı incelemesi bağımsız hedefli PASS; R43 adım süre çekirdeği 7/7, gerçek kayıt/R42 adaptörü 3/3, Tk arayüzü 2/2 hedefli PASS; R43-R1 trend çekirdeği 5/5 ve gerçek TR/EN R43 alt pencere 1/1 PASS; tam LA05 kök Workbench kabulü açık; tam regresyon açık, G1 BLOCKED, G2 açık. Fiziksel üretim kabulü YOK.
+Sürüm M1.61 · 2026-12-08 · Sahibi: proje sahibi Ayhan Uysal
+Durum: ÜRÜN04 R19A 222 aday MPN ve kablolu inceleme şemaları hazır; ÜRÜN05 fiziksel uygunluk ve fonksiyonel şema sırada; R42-R2 kaynak süre aralığı incelemesi bağımsız hedefli PASS; R43 adım süre çekirdeği 7/7, gerçek kayıt/R42 adaptörü 3/3, Tk arayüzü 2/2 hedefli PASS; R43-R1 trend çekirdeği 5/5 ve gerçek TR/EN R43 alt pencere 1/1 PASS; R43-R2-C01 ayrı raporlama adayı 6/6 bağımsız PASS (PARTIAL); tam LA05 kök Workbench kabulü açık; tam regresyon açık, G1 BLOCKED, G2 açık. Fiziksel üretim kabulü YOK.
 Bu dosya proje için tek ana kılavuzdur; AGENTS.md başlangıç protokolünü uygular. Geçmiş mühendislik belgeleri silinmez, bu özet onların yerine geçmez.
 
 ## 1. Amaç ve değişmez ürün kapsamı
@@ -134,6 +134,8 @@ Manifest oluşturulmadan önce doğrulanan teknik commit: 2c70bc3f78cdc68e7752ca
 
 - R43-R1 [kayıtlar arası trend arayüzü](host/cycle_step_trend_gui.py), [R43 üst pencere bağlantısı](host/cycle_step_timing_gui.py), 1/1 yeni gerçek iki dilli GUI metodu, C01 ile6 hedefli PASS; tam LA05 kök Workbench açık. [Devir](docs/engineering/124_LA08_R43_R1_TREND_GUI.md).
 
+- R43-R2-C01 [gecikme başlangıcı ve CSV adayı](host/cycle_step_report.py), [6 bağımsız test](host/test_cycle_step_report.py), PARTIAL; gerçek kayıt adaptörü/GUI NOT_RUN. [Devir](docs/engineering/125_LA08_R43_R2_C01_REPORT.md).
+
 ## 4. Kanıt arşivleri ve kalıcılık
 Aşağıdakiler tarihsel doğrulanmış teslim kayıtlarıdır, bu manifesto turunda ZIP baytları yeniden edinilmedi. GitHub ikili aktarımı tamamlanmış sayılmaz. Her tur gerçek arşivi erişilebilir kaynaktan edin, SHA256/byte/CRC/manifest doğrula, nested zinciri koru; dosya kimliği veya URL uydurma. Yeni arşiv için gerçek erişilebilir konum ve restore komutu kaydet; sohbet sandbox geçicidir. Kalıcı Library veya yetkili repo ikili saklama başarıyla doğrulanmadıkça PERSISTENCE_OPEN. Kota veya aktarım engeli varsa izinsiz silme yok, durumu açık yaz.
 | Arşiv | Bayt | SHA256 | CRC/manifest |
@@ -217,6 +219,7 @@ Kapanış: yeni numaralı engineering devir belgesi, doküman indeksi, bu manife
 Bu komut, tarihsel uzun promptların yerine giriş noktasıdır; canlı kayıt okunmadan kendi başına bütün geçmişi temsil etmez.
 
 ## 8. Değişiklik kaydı
+M1.61 2026-12-08: R43-R2-C01 ayrı trend raporlama adayı,6/6 bağımsız PASS,gerçek kayıt/GUI açık. Parent 2132a9d01c3861e47b512967d1a72618b2895da2. Actions/Library yok.
 M1.60 2026-12-08: R43-R1 kayıtlar arası adım süre trendleri ve ilk sapma navigasyonu,5 çekirdek+1 gerçek TR/EN GUI PASS; tam LA05 Workbench açık. Parent 2bb1ac8986fe957c6aae7d15fcdf0cd5ffe73468. Actions/Library yok.
 M1.59 2026-12-08: R43-R1-C01 çevrim adım süre trendi ve karşılaştırma 5/5 hedefli PASS, PARTIAL; GUI NOT_RUN. Parent 29dd13a47053059ded1a083f8f2152423e6a1ee4. Actions/Library yok.
 M1.58 2026-12-08: R43 adım süre teşhisi, TR/EN Tk alt pencere ve R42 gerçek giriş fonksiyonu 2/2 yeni hedefli PASS; toplam12, tam Workbench native açık. Parent dd7c4132c0562a9b94f5bd0ec2f4a9153b198135. Actions/Library yok.
