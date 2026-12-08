@@ -333,3 +333,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [R19 tam şema ve revizyon kapısı](product/03_R19_TAM_SEMA_VE_REVIZYON_KAPISI.md)
 - [117 — ÜRÜN03 R19A fiziksel aday](engineering/117_LA08_URUN03_R19A.md)
 - [R19A revizyon dosyası](product/04_R19A_FIZIKSEL_ADAY.md)
+- [118 — ÜRÜN04 R19A kablolu inceleme](engineering/118_LA08_URUN04_R19A_KABLOLU.md)
+- [R19A parça ve kablolu şema](product/05_R19A_PARCA_VE_KABLOLU_SEMA.md)

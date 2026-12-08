@@ -1,6 +1,6 @@
 # Lojik Analizör — Kalıcı proje manifestosu
-Sürüm M1.53 · 2026-12-08 · Sahibi: proje sahibi Ayhan Uysal
-Durum: ÜRÜN03 R19A ayrı sıcaklık ve saha güç adayı/şema hazır; ÜRÜN04 fiziksel bileşen ve kablolu şema geliştirmesi sırada; tam regresyon açık, G1 BLOCKED, G2 açık. Fiziksel üretim kabulü YOK.
+Sürüm M1.54 · 2026-12-08 · Sahibi: proje sahibi Ayhan Uysal
+Durum: ÜRÜN04 R19A 222 aday MPN ve kablolu inceleme şemaları hazır; ÜRÜN05 fiziksel uygunluk ve fonksiyonel şema sırada; tam regresyon açık, G1 BLOCKED, G2 açık. Fiziksel üretim kabulü YOK.
 Bu dosya proje için tek ana kılavuzdur; AGENTS.md başlangıç protokolünü uygular. Geçmiş mühendislik belgeleri silinmez, bu özet onların yerine geçmez.
 
 ## 1. Amaç ve değişmez ürün kapsamı
@@ -120,6 +120,8 @@ Manifest oluşturulmadan önce doğrulanan teknik commit: 2c70bc3f78cdc68e7752ca
 
 - ÜRÜN03: [R19A ayrı fiziksel aday](hardware/R2DTR19A/product03.py), [BOM/PDF üretimi](hardware/R2DTR19A/export_review.py), [revizyon dosyası](docs/product/04_R19A_FIZIKSEL_ADAY.md), [devir](docs/engineering/117_LA08_URUN03_R19A.md). Üretici LM393A 0..70C hedef -20..85C dışı; iki LM2903BIDR SOIC aday,16 sense 91R→100R,605 pin-net eşit. TCR dahil koşullu 288-köşe eski0.274865W/4 aşım,yeni0.251707W/0 aşım; düşük koşullu LED akımı azalır, CTR/SOA/fiziksel açık. 108 aday MPN/116 açık, net etiketli BJT/PC817 sembolleri ve üretici pin adları,14 sayfa,224ref/605pin/156net/48BOM. R19/R20 korunur; R19A fiziksel onay değil, SMD ve tedarik kararı açık. G1 BLOCKED/G2 OPEN/G3 native ERC NOT_RUN/G4/G7 BLOCKED. Tam geleneksel kablolu şema ve fiziksel parça yeterliliği sırada; eski test tekrarı yok.
 
+- ÜRÜN04: [R19A satın alma ve kablolu inceleme üretimi](hardware/R2DTR19A/product04.py), [ürün dosyası](docs/product/05_R19A_PARCA_VE_KABLOLU_SEMA.md), [devir](docs/engineering/118_LA08_URUN04_R19A_KABLOLU.md). 224ref/605pin/156net aynı model;114 yeni listelenen aday MPN,108 önceki,2 açık U9/SW9;222/224 aday, fiziksel fit açık. 8 geleneksel saha SVG+5 kablolu net-hattı SVG/PDF, eski14 sayfa KiCad değişmedi. TLV1702AIDGKR ayrı uygulanmamış G1 aday,8192 koşullu pencere köşesi,4.5V sink ve transient açık. G2 efektif CTR hedefi20.6304%, sıcak ters kaçak ve 3.3V FAIL korunur. G1 BLOCKED/G2 OPEN/G3 NOT_RUN/G4/G7 BLOCKED. ÜRÜN05: fiziksel pin/footprint ve U9/SW9, gerçek UART/guard fonksiyonel KiCad şeması, elektriksel kapı kusurları. Eski test tekrarı yok.
+
 ## 4. Kanıt arşivleri ve kalıcılık
 Aşağıdakiler tarihsel doğrulanmış teslim kayıtlarıdır, bu manifesto turunda ZIP baytları yeniden edinilmedi. GitHub ikili aktarımı tamamlanmış sayılmaz. Her tur gerçek arşivi erişilebilir kaynaktan edin, SHA256/byte/CRC/manifest doğrula, nested zinciri koru; dosya kimliği veya URL uydurma. Yeni arşiv için gerçek erişilebilir konum ve restore komutu kaydet; sohbet sandbox geçicidir. Kalıcı Library veya yetkili repo ikili saklama başarıyla doğrulanmadıkça PERSISTENCE_OPEN. Kota veya aktarım engeli varsa izinsiz silme yok, durumu açık yaz.
 | Arşiv | Bayt | SHA256 | CRC/manifest |
@@ -203,6 +205,7 @@ Kapanış: yeni numaralı engineering devir belgesi, doküman indeksi, bu manife
 Bu komut, tarihsel uzun promptların yerine giriş noktasıdır; canlı kayıt okunmadan kendi başına bütün geçmişi temsil etmez.
 
 ## 8. Değişiklik kaydı
+- M1.54 · 2026-12-08 · ÜRÜN04 R19A 222/224 aday MPN,13 kablolu inceleme sayfası, aynı tasarım; parent 2914cc7d872438c089f4d20d32bb3f04b3d7bc2b; fiziksel kabul ve üretim kapıları açık/engelli.
 - M1.53 · 2026-12-08 · ÜRÜN03 ayrı R19A tasarım adayı,18 değer/kılıf değişimi,108 aday MPN,14 sayfa,605 pin-net korunur; parent 9c5b62843791bbf7f4232fdacead43dc61a5311e; üretim kapıları korunur.
 - M1.52 · 2026-12-08 · ÜRÜN02 tam R19 mantıksal aday, üç yeniden üretim betiği, 14 sayfa şema ve BOM/pin/net teslimi; parent a525b9e2749d0bc6fe463ba28a24af519dd874a6; üretim kapıları korunur.
 M1.51 2026-12-08: Kullanıcı ürün odaklı eksiksiz teslim standardı, güncel kılavuz, R19 saha pin/BOM/net ihracı ve sentetik öğrenme kayıtları. Parent 9f75bf3ae90940530fb028f3556248d008c4345e. Test tekrarı yok, Actions/Library yok.
