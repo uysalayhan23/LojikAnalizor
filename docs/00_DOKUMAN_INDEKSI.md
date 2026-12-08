@@ -381,3 +381,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [141 — R43-R16 doğrulanmış grup özeti ve kritik sapma navigasyonu](engineering/141_LA08_R43_R16_WAVE_GROUP_REVIEW.md)
 
 - [142 — R43-R17 sıralı sapma navigasyonu ve doğrulanmış grup kanıtı](engineering/142_LA08_R43_R17_WAVE_GROUP_EVIDENCE.md)
+
+- [143 — R43-R18 kaynak bazlı kayıt karşılaştırması ve gerçek ölçüme dönüş](engineering/143_LA08_R43_R18_WAVE_RECORD_REVIEW.md)
