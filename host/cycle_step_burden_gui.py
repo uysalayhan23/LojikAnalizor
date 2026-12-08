@@ -17,6 +17,7 @@ class BurdenApp(ReferenceApp):
         root.title(self.t('Çevrim gecikme yükü','Cycle delay burden'));root.geometry('1180x820')
         bar=ttk.Frame(root,padding=6);bar.pack(fill='x')
         self.run_button=ttk.Button(bar,text=self.t('Gecikmeleri hesapla','Calculate delays'),command=self.analyze);self.run_button.pack(side='left')
+        self.matrix_button=ttk.Button(bar,text=self.t('Karşılaştırmalı matris','Comparative matrix'),command=self.open_matrix);self.matrix_button.pack(side='left',padx=6)
         ttk.Button(bar,text=self.t('İptal','Cancel'),command=self.stop.set).pack(side='right')
         self.info=ttk.Label(root,wraplength=1120);self.info.pack(fill='x')
         ttk.Label(root,text=self.t('Yalnız doğrulanmış uzun adımlar: toplam max(0, süre − referans üst sınırı). Fiziksel kayıp veya neden değildir. Aynı varyant ve tamamlanan gözlenen çevrimler.','Confirmed-long steps only: sum max(0, duration − reference upper bound). Not physical loss or cause. Same variant and observed complete cycles.'),wraplength=1120).pack(fill='x')
@@ -39,6 +40,11 @@ class BurdenApp(ReferenceApp):
         paths=self.path;e=self.evidence;s=self.snapshot
         self.result=None;self.clear_wave();self.records.delete(*self.records.get_children());self.rows.delete(*self.rows.get_children());self.detail.configure(text='');self.plot()
         self.launch(lambda stop:('result',(paths,dict(burden.compare([SessionIndex(p) for p in paths],e,s['sequence'],[r['source_sha256'] for r in s['reports']],stop),model=e['model']))))
+
+    def open_matrix(self):
+        if self.job or not self.result:return
+        from cycle_step_matrix_gui import open_matrix
+        open_matrix(self.root,'TR' if self.tr else 'EN',self.evidence,self.path,self.result)
 
     def record(self):
         sel=self.records.selection();return int(sel[0]) if self.result and sel else None
@@ -72,6 +78,7 @@ class BurdenApp(ReferenceApp):
 
     def refresh(self):
         busy=bool(self.job);self.run_button.configure(state='disabled' if busy else 'normal');self.endpoint.configure(state='disabled' if busy else 'readonly')
+        self.matrix_button.configure(state='normal' if not busy and self.result else 'disabled')
         sel=self.selected();s=self.result['reports'][sel[0]]['steps'][sel[1]-1] if sel else {}
         for key,b in self.nav.items():b.configure(state='normal' if not busy and s.get(key) else 'disabled')
 

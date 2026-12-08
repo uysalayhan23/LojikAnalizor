@@ -353,3 +353,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [127 — R43-R2-C03 gerçek trend raporu bütünleşik kabul](engineering/127_LA08_R43_R2_C03_REPORT_INTEGRATION.md)
 
 - [128 — R43-R3 gözlenen gecikme yükü ve adım katkıları](engineering/128_LA08_R43_R3_DELAY_BURDEN.md)
+
+- [129 — R43-R4 karşılaştırmalı adım matrisi ve özet CSV](engineering/129_LA08_R43_R4_STEP_MATRIX.md)

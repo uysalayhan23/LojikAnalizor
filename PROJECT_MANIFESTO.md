@@ -1,6 +1,6 @@
 # Lojik Analizör — Kalıcı proje manifestosu
-Sürüm M1.64 · 2026-12-08 · Sahibi: proje sahibi Ayhan Uysal
-Durum: ÜRÜN04 R19A 222 aday MPN ve kablolu inceleme şemaları hazır; ÜRÜN05 fiziksel uygunluk ve fonksiyonel şema sırada; R42-R2 kaynak süre aralığı incelemesi bağımsız hedefli PASS; R43 adım süre çekirdeği 7/7, gerçek kayıt/R42 adaptörü 3/3, Tk arayüzü 2/2 hedefli PASS; R43-R1 trend çekirdeği 5/5 ve gerçek TR/EN R43 alt pencere 1/1 PASS; R43-R2-C01 ayrı raporlama adayı 6/6 bağımsız PASS; C02 TR/EN native kontrol paneli 1/1 PASS, C03 gerçek R43 menüsü/R42/LA04/grafik/CSV bütünleşik kabul 1/1 PASS; R43-R3 gecikme yükü ve kayıtlar arası adım katkısı 2/2 yeni hedefli PASS; tam LA05 kök Workbench kabulü açık; tam regresyon açık, G1 BLOCKED, G2 açık. Fiziksel üretim kabulü YOK.
+Sürüm M1.65 · 2026-12-08 · Sahibi: proje sahibi Ayhan Uysal
+Durum: ÜRÜN04 R19A 222 aday MPN ve kablolu inceleme şemaları hazır; ÜRÜN05 fiziksel uygunluk ve fonksiyonel şema sırada; R42-R2 kaynak süre aralığı incelemesi bağımsız hedefli PASS; R43 adım süre çekirdeği 7/7, gerçek kayıt/R42 adaptörü 3/3, Tk arayüzü 2/2 hedefli PASS; R43-R1 trend çekirdeği 5/5 ve gerçek TR/EN R43 alt pencere 1/1 PASS; R43-R2-C01 ayrı raporlama adayı 6/6 bağımsız PASS; C02 TR/EN native kontrol paneli 1/1 PASS, C03 gerçek R43 menüsü/R42/LA04/grafik/CSV bütünleşik kabul 1/1 PASS; R43-R3 gecikme yükü ve kayıtlar arası adım katkısı 2/2 yeni hedefli PASS; R43-R4 karşılaştırmalı adım matrisi ve kaynak doğrulamalı özet CSV 1/1 yeni native TR/EN PASS; tam LA05 kök Workbench kabulü açık; tam regresyon açık, G1 BLOCKED, G2 açık. Fiziksel üretim kabulü YOK.
 Bu dosya proje için tek ana kılavuzdur; AGENTS.md başlangıç protokolünü uygular. Geçmiş mühendislik belgeleri silinmez, bu özet onların yerine geçmez.
 
 ## 1. Amaç ve değişmez ürün kapsamı
@@ -142,6 +142,8 @@ Manifest oluşturulmadan önce doğrulanan teknik commit: 2c70bc3f78cdc68e7752ca
 
 - R43-R3 [gecikme yükü çekirdeği](host/cycle_step_burden.py), [TR/EN sıralama paneli](host/cycle_step_burden_gui.py), [gerçek rapor menüsü](host/cycle_step_report_gui.py), [2/2 hedefli kabul](host/test_cycle_step_burden.py). Bütün eşleşen çevrimlerde doğrulanmış uzun adım fazlası, ayrı kısa adım eksiği, normalize karşılaştırma, ilk/tepe/son gözlenen navigasyon; fiziksel kayıp iddiası yok. [Devir](docs/engineering/128_LA08_R43_R3_DELAY_BURDEN.md).
 
+- R43-R4 [ortak ölçekli karşılaştırma matrisi](host/cycle_step_matrix.py), [TR/EN ısı haritası](host/cycle_step_matrix_gui.py), [gerçek R3 menüsü](host/cycle_step_burden_gui.py), [1/1 bütünleşik kabul](host/test_cycle_step_matrix.py). Toplam/normalize/pay, tanımsız ve belirsiz ayrımı, gerçek kritik sapma navigasyonu, 54 sütun ezmesiz özet CSV, kaynak/snapshot yeniden doğrulama. [Devir](docs/engineering/129_LA08_R43_R4_STEP_MATRIX.md).
+
 ## 4. Kanıt arşivleri ve kalıcılık
 Aşağıdakiler tarihsel doğrulanmış teslim kayıtlarıdır, bu manifesto turunda ZIP baytları yeniden edinilmedi. GitHub ikili aktarımı tamamlanmış sayılmaz. Her tur gerçek arşivi erişilebilir kaynaktan edin, SHA256/byte/CRC/manifest doğrula, nested zinciri koru; dosya kimliği veya URL uydurma. Yeni arşiv için gerçek erişilebilir konum ve restore komutu kaydet; sohbet sandbox geçicidir. Kalıcı Library veya yetkili repo ikili saklama başarıyla doğrulanmadıkça PERSISTENCE_OPEN. Kota veya aktarım engeli varsa izinsiz silme yok, durumu açık yaz.
 | Arşiv | Bayt | SHA256 | CRC/manifest |
@@ -225,6 +227,7 @@ Kapanış: yeni numaralı engineering devir belgesi, doküman indeksi, bu manife
 Bu komut, tarihsel uzun promptların yerine giriş noktasıdır; canlı kayıt okunmadan kendi başına bütün geçmişi temsil etmez.
 
 ## 8. Değişiklik kaydı
+M1.65 2026-12-08: R43-R4 karşılaştırmalı adım matrisi, ortak ölçek, kritik sapma navigasyonu ve kaynak doğrulamalı ezmesiz özet CSV 1/1 yeni native TR/EN PASS; tam LA05 kök açık. Parent bb5ad2a7bd5e352b00c4a37fbeb1e6f14ce373cf. Actions/Library yok.
 M1.64 2026-12-08: R43-R3 gözlenen adım gecikme yükü, kayıt karşılaştırması, TR/EN bar ve dalga navigasyonu 2/2 hedefli PASS; tam LA05 kök açık. Parent b2826b721401d29934c5894c985ccf7bb17bca37. Actions/Library yok.
 M1.63 2026-12-08: R43-R2-C03 gerçek R43 menü bağlantısı ve R42/LA04 TR/EN rapor, grafik navigasyonu ve273 CSV gözlemi 1/1 yeni hedefli PASS; tam LA05 kök giriş açık. Parent a692ad95f37c735f5c924f3417e969387b834a03. Actions/Library yok.
 M1.62 2026-12-08: R43-R2-C02 TR/EN rapor kontrolleri 1/1 native PASS, ayrı kaynak entegrasyon adayı PARTIAL; üretim girişi değişmedi. Parent c6cb47902948c6902856fc998c2ceb30811bb269. Actions/Library yok.
