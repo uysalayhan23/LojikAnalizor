@@ -1,6 +1,6 @@
 # Lojik Analizör — Kalıcı proje manifestosu
-Sürüm M1.45 · 2026-12-08 · Sahibi: proje sahibi Ayhan Uysal
-Durum: R41 bağımsız referans çevrim öğrenme GUI hedefli PASS; R39/R40/R41 gerçek LA05 entegrasyonu açık; tam regresyon açık, G1 BLOCKED, G2 açık. Fiziksel üretim kabulü YOK.
+Sürüm M1.46 · 2026-12-08 · Sahibi: proje sahibi Ayhan Uysal
+Durum: R41-R1 gerçek LA05 R39/R40/R41 entegrasyonu hedefli PASS; tam regresyon ve fiziksel kabul açık; tam regresyon açık, G1 BLOCKED, G2 açık. Fiziksel üretim kabulü YOK.
 Bu dosya proje için tek ana kılavuzdur; AGENTS.md başlangıç protokolünü uygular. Geçmiş mühendislik belgeleri silinmez, bu özet onların yerine geçmez.
 
 ## 1. Amaç ve değişmez ürün kapsamı
@@ -104,6 +104,8 @@ Manifest oluşturulmadan önce doğrulanan teknik commit: 2c70bc3f78cdc68e7752ca
 
 - R41 [TR/EN çevrim referans öğrenme GUI](host/cycle_reference_gui.py),[test](host/test_cycle_reference_gui.py),9 çekirdek+3 GUI=12 yeni PASS; gerçek LA04 modal,öğrenilen sıra/süre,model I/O,8 kategori ve referans-only,gerçek dalga. İlk Tk iş parçacığı/teardown kusuru onarıldı. LA05 entegrasyonu açık. [Devir](docs/engineering/109_LA08_R41_CYCLE_REFERENCE_GUI.md).
 
+- R41-R1 [gerçek LA05 üç panel entegrasyonu](host/gui_la05.py),[test](host/test_la08_r41_launcher.py),7/7 yeni PASS;54/54 özgün yerel Python kaynak,44/44 gerçek import,TR/EN üç panel,11 komşu modal aç/kapat,gerçek analiz/navigasyon ve aktif kapanış. [Devir](docs/engineering/110_LA08_R41_R1_LA05_NATIVE.md). Windows/COM/fiziksel/tam regresyon NOT_RUN.
+
 ## 4. Kanıt arşivleri ve kalıcılık
 Aşağıdakiler tarihsel doğrulanmış teslim kayıtlarıdır, bu manifesto turunda ZIP baytları yeniden edinilmedi. GitHub ikili aktarımı tamamlanmış sayılmaz. Her tur gerçek arşivi erişilebilir kaynaktan edin, SHA256/byte/CRC/manifest doğrula, nested zinciri koru; dosya kimliği veya URL uydurma. Yeni arşiv için gerçek erişilebilir konum ve restore komutu kaydet; sohbet sandbox geçicidir. Kalıcı Library veya yetkili repo ikili saklama başarıyla doğrulanmadıkça PERSISTENCE_OPEN. Kota veya aktarım engeli varsa izinsiz silme yok, durumu açık yaz.
 | Arşiv | Bayt | SHA256 | CRC/manifest |
@@ -187,6 +189,7 @@ Kapanış: yeni numaralı engineering devir belgesi, doküman indeksi, bu manife
 Bu komut, tarihsel uzun promptların yerine giriş noktasıdır; canlı kayıt okunmadan kendi başına bütün geçmişi temsil etmez.
 
 ## 8. Değişiklik kaydı
+M1.46 2026-12-08: R41-R1 gerçek LA05 R39/R40/R41 entegrasyonu,54 kaynak kurtarma,7/7 hedefli kabul. Parent 84ecb57578953c2732652aa8f96ec0fd8433b00d. Actions/Library yazma yok.
 M1.45 2026-12-08: R41 bağımsız referans çevrim GUI,12 yeni PASS,gerçek LA04 modal; gerçek LA05 entegrasyonu açık. Parent aa1df6ada3fdda1366375c5d549be72ff4cf6588. Actions/Library yazma yok.
 M1.44 2026-12-08: R41-C01 referans çevrim öğrenme,9/9 PASS,PARTIAL; eski kaynak kurtarma ve Run10 geçici yeniden erişim. Parent 8ff374e5ba1539c2733fb4123b760bae6a6009b0. Actions/Library yazma yok.
 M1.43 2026-12-08: R40 bağımsız çevrim GUI,11 yeni PASS; R39-R1 2 PASS, gerçek LA05 entegrasyonu açık. Parent 1a35f8cf89f1b779ce28dd0d2948a203dff38906. Actions/Library yok.

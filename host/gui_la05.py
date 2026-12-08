@@ -13,6 +13,9 @@ from multi_rule_gui import open_multi_rule
 from rule_profile_gui import open_profile_tool
 from state_matrix_gui import open_state_matrix
 from transition_reference_gui import open_reference
+from dwell_workbench import open_dwell
+from cycle_diagnosis_gui import CycleApp
+from cycle_reference_gui import open_cycle_reference
 
 class ProtocolWorkbench(Workbench):
     def __init__(self,window,port='',language='TR'):
@@ -33,6 +36,14 @@ class ProtocolWorkbench(Workbench):
         matrix.pack(side='left',padx=4);self.controls.append(matrix)
         reference=ttk.Button(advanced,text=self.t('Referans geçiş teşhisi','Reference transition diagnosis'),command=lambda:open_reference(self))
         reference.pack(side='left',padx=4);self.controls.append(reference)
+        cycles=ttk.Frame(window);cycles.pack(fill='x')
+        for tr,en,command in (
+            ('Süre referansı ve sapma teşhisi','Dwell reference diagnosis',lambda:open_dwell(self)),
+            ('Makine çevrim teşhisi','Machine cycle diagnosis',self.cycle_scan),
+            ('Referans çevrim öğrenme','Cycle reference learning',lambda:open_cycle_reference(self)),
+        ):
+            button=ttk.Button(cycles,text=self.t(tr,en),command=command)
+            button.pack(side='left',padx=4);self.controls.append(button)
         selection=ttk.Frame(window);selection.pack(fill='x')
         self.decode_pages=tk.StringVar(window,value='1')
         ttk.Label(selection,text=self.t('Çözümleme sayfası (1–32)','Decode pages (1–32)')).pack(side='left')
@@ -46,6 +57,16 @@ class ProtocolWorkbench(Workbench):
         scan.pack(side='left',padx=4);self.controls.append(scan)
         pulse=ttk.Button(selection,text=self.t("Darbe ara / CSV","Pulse search / CSV"),command=self.pulse_search)
         pulse.pack(side="left",padx=4);self.controls.append(pulse)
+    def cycle_scan(self):
+        if self.worker or self.index is None:return
+        parent=self.window;previous=parent.grab_current()
+        child=tk.Toplevel(parent);child.transient(parent)
+        try:
+            CycleApp(child,'TR' if self.tr else 'EN',str(self.index.path))
+            child.grab_set();parent.wait_window(child)
+        finally:
+            if child.winfo_exists():child.destroy()
+            if previous is not None and previous.winfo_exists():previous.grab_set()
     def response_scan(self):
         if self.worker or not self.index:return
         win=tk.Toplevel(self.window);win.transient(self.window)
