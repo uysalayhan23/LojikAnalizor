@@ -1,6 +1,6 @@
 # Lojik Analizör — Kalıcı proje manifestosu
-Sürüm M1.57 · 2026-12-08 · Sahibi: proje sahibi Ayhan Uysal
-Durum: ÜRÜN04 R19A 222 aday MPN ve kablolu inceleme şemaları hazır; ÜRÜN05 fiziksel uygunluk ve fonksiyonel şema sırada; R42-R2 kaynak süre aralığı incelemesi bağımsız hedefli PASS; R43-C02 adım süre çekirdeği 7/7 ve gerçek LA04 kayıt/R42 model adaptörü 3/3 PASS (PARTIAL; GUI NOT_RUN); tam regresyon açık, G1 BLOCKED, G2 açık. Fiziksel üretim kabulü YOK.
+Sürüm M1.58 · 2026-12-08 · Sahibi: proje sahibi Ayhan Uysal
+Durum: ÜRÜN04 R19A 222 aday MPN ve kablolu inceleme şemaları hazır; ÜRÜN05 fiziksel uygunluk ve fonksiyonel şema sırada; R42-R2 kaynak süre aralığı incelemesi bağımsız hedefli PASS; R43 adım süre çekirdeği 7/7, gerçek kayıt/R42 adaptörü 3/3, Tk arayüzü 2/2 hedefli PASS; tam LA05 kök Workbench kabulü açık; tam regresyon açık, G1 BLOCKED, G2 açık. Fiziksel üretim kabulü YOK.
 Bu dosya proje için tek ana kılavuzdur; AGENTS.md başlangıç protokolünü uygular. Geçmiş mühendislik belgeleri silinmez, bu özet onların yerine geçmez.
 
 ## 1. Amaç ve değişmez ürün kapsamı
@@ -128,6 +128,8 @@ Manifest oluşturulmadan önce doğrulanan teknik commit: 2c70bc3f78cdc68e7752ca
 
 - R43-C02 [gerçek R42 model ve LA04 adaptör kabulü](host/test_cycle_step_recordings.py),3/3 yeni PASS, C01 ile10 hedefli; R42-R2 gerçek oluşturulan model kabulü PASS. [Devir](docs/engineering/121_LA08_R43_C02_RECORDINGS.md). Native GUI NOT_RUN.
 
+- R43 [adım süre arayüzü](host/cycle_step_timing_gui.py), R42 aracından gerçek bağlantı ve R42-R2 salt okunur pencere, 2 yeni Tk metodu PASS; toplam 12 benzersiz hedefli PASS. Tam native Workbench uçtan uca ve tam regresyon açık. [Devir](docs/engineering/122_LA08_R43_STEP_TIMING_GUI.md).
+
 ## 4. Kanıt arşivleri ve kalıcılık
 Aşağıdakiler tarihsel doğrulanmış teslim kayıtlarıdır, bu manifesto turunda ZIP baytları yeniden edinilmedi. GitHub ikili aktarımı tamamlanmış sayılmaz. Her tur gerçek arşivi erişilebilir kaynaktan edin, SHA256/byte/CRC/manifest doğrula, nested zinciri koru; dosya kimliği veya URL uydurma. Yeni arşiv için gerçek erişilebilir konum ve restore komutu kaydet; sohbet sandbox geçicidir. Kalıcı Library veya yetkili repo ikili saklama başarıyla doğrulanmadıkça PERSISTENCE_OPEN. Kota veya aktarım engeli varsa izinsiz silme yok, durumu açık yaz.
 | Arşiv | Bayt | SHA256 | CRC/manifest |
@@ -211,6 +213,7 @@ Kapanış: yeni numaralı engineering devir belgesi, doküman indeksi, bu manife
 Bu komut, tarihsel uzun promptların yerine giriş noktasıdır; canlı kayıt okunmadan kendi başına bütün geçmişi temsil etmez.
 
 ## 8. Değişiklik kaydı
+M1.58 2026-12-08: R43 adım süre teşhisi, TR/EN Tk alt pencere ve R42 gerçek giriş fonksiyonu 2/2 yeni hedefli PASS; toplam12, tam Workbench native açık. Parent dd7c4132c0562a9b94f5bd0ec2f4a9153b198135. Actions/Library yok.
 M1.57 2026-12-08: R43-C02 gerçek R42 model/LA04 kayıt adaptörü ve R42-R2 okuma kabulü3/3 PASS, C01 ile10 hedefli, GUI NOT_RUN. Parent a6e67a7382229c847f36568d601a305a59895223. Actions/Library yok.
 M1.56 2026-12-08: R43-C01 ayrı adım süre çekirdeği,7/7 bağımsız PASS,PARTIAL; gerçek kayıt adaptörü/LA05 GUI NOT_RUN. Parent e1e45ab02d2bbd06da5290f4b68b4099617321c8. Actions/Library yok.
 M1.55 2026-12-08: R42-R2 salt okunur kaynak aralığı incelemesi,5/5 yeni PASS,mevcut R42/R42-R1 ve ÜRÜN04 kazanımları korunur. Parent c77d9aaf722ec528f980d7ef6aa8c63cb008b548. Actions/Library yok.

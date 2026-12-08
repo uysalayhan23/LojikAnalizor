@@ -6,6 +6,8 @@ from pathlib import Path
 from cycle_reference_gui import ReferenceApp
 import multi_cycle_reference as multi
 from session_index import SessionIndex
+from cycle_step_timing_gui import StepTimingApp
+from cycle_source_support_gui import SupportApp
 
 
 def open_multi_cycle(wb):
@@ -32,6 +34,9 @@ class MultiReferenceApp(ReferenceApp):
         ttk.Label(bar,text=self.t('2–16 kayıt; her kayıtta tamamlanmış çevrim gerekir.','2–16 recordings; each needs a complete cycle.')).pack(side='left',padx=6)
         self.verify_button=ttk.Button(bar,text=self.t('Kaynakları doğrula','Verify sources'),command=self.verify_sources)
         self.verify_button.pack(side='right');self.controls.append(self.verify_button);self.refresh()
+        tools=ttk.Frame(edit);tools.pack(fill='x',before=self.model_info)
+        self.step_button=ttk.Button(tools,text=self.t('Adım süreleri','Step timing'),command=self.open_step_timing);self.step_button.pack(side='left')
+        self.support_button=ttk.Button(tools,text=self.t('Kaynak aralığı','Source envelopes'),command=self.open_source_support);self.support_button.pack(side='left',padx=4);self.refresh()
         self.variants.heading('quality',text=self.t('Kaynak desteği / kanıt','Source support / evidence'));self.variants.column('quality',width=190)
         self.rows.heading('n',text=self.t('N / kaynak','N / sources'))
         proof=ttk.Frame(self.tabs,padding=8);self.tabs.add(proof,text=self.t('Kaynak kanıtı','Source evidence'))
@@ -59,6 +64,24 @@ class MultiReferenceApp(ReferenceApp):
         super().refresh()
         if hasattr(self,'verify_button'):
             self.verify_button.configure(state='normal' if not self.job and self.model is not None else 'disabled')
+
+        if hasattr(self,'step_button'):self.step_button.configure(state='normal' if not self.job and self.model is not None else 'disabled')
+        if hasattr(self,'support_button'):self.support_button.configure(state='disabled' if self.job else 'normal')
+
+    def _child(self,factory):
+        parent=self.root;previous=parent.grab_current();child=tk.Toplevel(parent);child.transient(parent)
+        try:
+            factory(child);child.grab_set();parent.wait_window(child)
+        finally:
+            if child.winfo_exists():child.destroy()
+            if previous is not None and previous.winfo_exists():previous.grab_set()
+
+    def open_step_timing(self):
+        if not self.job and self.model is not None:
+            self._child(lambda child:StepTimingApp(child,'TR' if self.tr else 'EN',self.model,self.source_paths,self.target.get()))
+
+    def open_source_support(self):
+        if not self.job:self._child(lambda child:SupportApp(child,'TR' if self.tr else 'EN'))
 
     def verify_sources(self):
         if self.job or self.model is None:return

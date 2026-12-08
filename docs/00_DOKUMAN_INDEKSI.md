@@ -339,3 +339,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [119 — R42-R2 kaynak süre aralığı desteği](engineering/119_LA08_R42_R2_SOURCE_ENVELOPE_SUPPORT.md)
 - [120 — R43-C01 adım süreleri çekirdeği (PARTIAL)](engineering/120_LA08_R43_C01_STEP_TIMING.md)
 - [121 — R43-C02 gerçek R42 model ve LA04 kayıt kabulü (PARTIAL)](engineering/121_LA08_R43_C02_RECORDINGS.md)
+
+- [122 — R43 adım süreleri ve sapma teşhis arayüzü](engineering/122_LA08_R43_STEP_TIMING_GUI.md)
