@@ -16,6 +16,7 @@ from transition_reference_gui import open_reference
 from dwell_workbench import open_dwell
 from cycle_diagnosis_gui import CycleApp
 from cycle_reference_gui import open_cycle_reference
+from multi_cycle_reference_gui import open_multi_cycle
 
 class ProtocolWorkbench(Workbench):
     def __init__(self,window,port='',language='TR'):
@@ -41,6 +42,7 @@ class ProtocolWorkbench(Workbench):
             ('Süre referansı ve sapma teşhisi','Dwell reference diagnosis',lambda:open_dwell(self)),
             ('Makine çevrim teşhisi','Machine cycle diagnosis',self.cycle_scan),
             ('Referans çevrim öğrenme','Cycle reference learning',lambda:open_cycle_reference(self)),
+            ('Çoklu kayıt çevrim referansı','Multi-record cycle reference',lambda:open_multi_cycle(self)),
         ):
             button=ttk.Button(cycles,text=self.t(tr,en),command=command)
             button.pack(side='left',padx=4);self.controls.append(button)

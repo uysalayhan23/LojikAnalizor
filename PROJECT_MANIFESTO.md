@@ -1,6 +1,6 @@
 # Lojik Analizör — Kalıcı proje manifestosu
-Sürüm M1.48 · 2026-12-08 · Sahibi: proje sahibi Ayhan Uysal
-Durum: R42-C01 çoklu kayıt referansı çekirdeği PARTIAL; GUI sırada; tam regresyon açık, G1 BLOCKED, G2 açık. Fiziksel üretim kabulü YOK.
+Sürüm M1.49 · 2026-12-08 · Sahibi: proje sahibi Ayhan Uysal
+Durum: R42 gerçek LA05 çoklu kayıt referansı hedefli PASS; R43 sırada; tam regresyon açık, G1 BLOCKED, G2 açık. Fiziksel üretim kabulü YOK.
 Bu dosya proje için tek ana kılavuzdur; AGENTS.md başlangıç protokolünü uygular. Geçmiş mühendislik belgeleri silinmez, bu özet onların yerine geçmez.
 
 ## 1. Amaç ve değişmez ürün kapsamı
@@ -110,6 +110,8 @@ Manifest oluşturulmadan önce doğrulanan teknik commit: 2c70bc3f78cdc68e7752ca
 
 - R42-C01 [çoklu kayıt çevrim referansı](host/multi_cycle_reference.py),[test](host/test_multi_cycle_reference.py),7/7 yeni hedefli PASS (6+1); kaynak SHA,ayrı örnek/kaynak eşikleri,per-record katkı ve ayrı sınırlar. [Devir](docs/engineering/112_LA08_R42_C01_MULTI_CYCLE_REFERENCE.md). GUI NOT_RUN.
 
+- R42 [gerçek LA05 çoklu kayıt referansı](host/multi_cycle_reference_gui.py),[test](host/test_multi_cycle_reference_gui.py),7 çekirdek+2 yeni GUI+6 etkilenen=15 hedefli PASS; TR/EN,per-source kanıt,model I/O,gerçek dalga,navigasyon ve kaynak desteği. [Devir](docs/engineering/113_LA08_R42_MULTI_CYCLE_GUI.md). Tam regresyon/Windows/COM/fiziksel NOT_RUN. R43 adım süreleri.
+
 ## 4. Kanıt arşivleri ve kalıcılık
 Aşağıdakiler tarihsel doğrulanmış teslim kayıtlarıdır, bu manifesto turunda ZIP baytları yeniden edinilmedi. GitHub ikili aktarımı tamamlanmış sayılmaz. Her tur gerçek arşivi erişilebilir kaynaktan edin, SHA256/byte/CRC/manifest doğrula, nested zinciri koru; dosya kimliği veya URL uydurma. Yeni arşiv için gerçek erişilebilir konum ve restore komutu kaydet; sohbet sandbox geçicidir. Kalıcı Library veya yetkili repo ikili saklama başarıyla doğrulanmadıkça PERSISTENCE_OPEN. Kota veya aktarım engeli varsa izinsiz silme yok, durumu açık yaz.
 | Arşiv | Bayt | SHA256 | CRC/manifest |
@@ -193,6 +195,7 @@ Kapanış: yeni numaralı engineering devir belgesi, doküman indeksi, bu manife
 Bu komut, tarihsel uzun promptların yerine giriş noktasıdır; canlı kayıt okunmadan kendi başına bütün geçmişi temsil etmez.
 
 ## 8. Değişiklik kaydı
+M1.49 2026-12-08: R42 gerçek LA05 çoklu kayıt referansı,15 hedefli PASS,9 yeni test. Parent 2ff544e06fb215967e8b035af7ff6a0ad5d1e7af. Actions/Library yok.
 M1.48 2026-12-08: R42-C01 çoklu kayıt referansı,7/7 yeni PASS,PARTIAL. Parent 64f88ab93d582cc9a725ef85529b65726057a3fb. Actions/Library yok.
 M1.47 2026-12-08: R41-R1 mevcut native LA05 entegrasyonuna 6/6 ek kabul, eşzamanlı main korunarak toplam13 farklı test metodu. Parent 5b8c74c88bc8a3fc4c4ff20421e1463997aea429. Actions/Library yok.
 M1.46 2026-12-08: R41-R1 gerçek LA05 R39/R40/R41 entegrasyonu,54 kaynak kurtarma,7/7 hedefli kabul. Parent 84ecb57578953c2732652aa8f96ec0fd8433b00d. Actions/Library yazma yok.
