@@ -301,3 +301,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [102 — R38 referans geçiş teşhisi ürün kabulü](engineering/102_LA08_R38_TRANSITION_REFERENCE_GUI.md)
 
 - [103 — R39-C01 süre referansı (PARTIAL)](engineering/103_LA08_R39_C01_DWELL_REFERENCE.md)
+
+- [104 — R39 bağımsız süre referansı arayüzü](engineering/104_LA08_R39_DWELL_GUI.md)
