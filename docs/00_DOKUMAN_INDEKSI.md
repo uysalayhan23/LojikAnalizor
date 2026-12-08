@@ -309,3 +309,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [106 — R40-C01 çevrim çekirdeği (PARTIAL)](engineering/106_LA08_R40_C01_CYCLE_DIAGNOSIS.md)
 
 - [107 — R40 bağımsız çevrim teşhisi arayüzü](engineering/107_LA08_R40_CYCLE_GUI.md)
+
+- [108 — R41-C01 referans çevrim öğrenme (PARTIAL)](engineering/108_LA08_R41_C01_CYCLE_REFERENCE.md)
