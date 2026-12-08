@@ -305,3 +305,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [104 — R39 bağımsız süre referansı arayüzü](engineering/104_LA08_R39_DWELL_GUI.md)
 
 - [105 — R39-R1 modal adaptör (PARTIAL)](engineering/105_LA08_R39_R1_MODAL_CANDIDATE.md)
+
+- [106 — R40-C01 çevrim çekirdeği (PARTIAL)](engineering/106_LA08_R40_C01_CYCLE_DIAGNOSIS.md)
