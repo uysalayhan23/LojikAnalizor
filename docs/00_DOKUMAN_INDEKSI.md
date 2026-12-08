@@ -299,3 +299,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [101 — R38-C01 referans geçiş çekirdeği (PARTIAL)](engineering/101_LA08_R38_C01_TRANSITION_REFERENCE.md)
 
 - [102 — R38 referans geçiş teşhisi ürün kabulü](engineering/102_LA08_R38_TRANSITION_REFERENCE_GUI.md)
+
+- [103 — R39-C01 süre referansı (PARTIAL)](engineering/103_LA08_R39_C01_DWELL_REFERENCE.md)
