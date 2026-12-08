@@ -36,7 +36,9 @@ class MultiReferenceApp(ReferenceApp):
         self.verify_button.pack(side='right');self.controls.append(self.verify_button);self.refresh()
         tools=ttk.Frame(edit);tools.pack(fill='x',before=self.model_info)
         self.step_button=ttk.Button(tools,text=self.t('Adım süreleri','Step timing'),command=self.open_step_timing);self.step_button.pack(side='left')
-        self.support_button=ttk.Button(tools,text=self.t('Kaynak aralığı','Source envelopes'),command=self.open_source_support);self.support_button.pack(side='left',padx=4);self.refresh()
+        self.support_button=ttk.Button(tools,text=self.t('Kaynak aralığı','Source envelopes'),command=self.open_source_support);self.support_button.pack(side='left',padx=4)
+        self.workflow=ttk.Label(edit,wraplength=1030,padding=4);self.workflow.pack(fill='x',before=self.model_info)
+        self.target.trace_add('write',lambda *args:self.update_workflow());self.refresh()
         self.variants.heading('quality',text=self.t('Kaynak desteği / kanıt','Source support / evidence'));self.variants.column('quality',width=190)
         self.rows.heading('n',text=self.t('N / kaynak','N / sources'))
         proof=ttk.Frame(self.tabs,padding=8);self.tabs.add(proof,text=self.t('Kaynak kanıtı','Source evidence'))
@@ -46,11 +48,11 @@ class MultiReferenceApp(ReferenceApp):
         self.contribution=self.table(proof,('sha','n','min','max','mean'),('SHA256','N','Min tick','Max tick',self.t('Ort. tick','Mean ticks')),6);self.contribution.column('sha',width=490)
 
     def choose(self,var):
-        if var is not self.reference:return super().choose(var)
         if self.job:return
+        if var is not self.reference:return super().choose(var)
         paths=filedialog.askopenfilenames(parent=self.root,filetypes=[('JSONL','*.jsonl'),('All','*')])
         if paths:
-            self.source_paths=tuple(paths);self.reference.set(f'{len(paths)} | '+', '.join(Path(p).name for p in paths))
+            self.source_paths=tuple(paths);self.reference.set(f'{len(paths)} | '+', '.join(Path(p).name for p in paths));self.update_workflow()
 
     def learn(self):
         if self.job:return
@@ -67,6 +69,15 @@ class MultiReferenceApp(ReferenceApp):
 
         if hasattr(self,'step_button'):self.step_button.configure(state='normal' if not self.job and self.model is not None else 'disabled')
         if hasattr(self,'support_button'):self.support_button.configure(state='disabled' if self.job else 'normal')
+        if hasattr(self,'workflow'):self.update_workflow()
+
+    def update_workflow(self):
+        if self.job:msg=self.t('İşlem sürüyor; tamamlanmasını bekleyin.','Analysis in progress.')
+        elif self.model is None:msg=self.t('1. En az iki referans kaydı seçip Öğren veya kayıtlı model Yükle.','1. Select at least two references and Learn, or Load a saved model.')
+        elif len(self.source_paths)!=len(self.model['records']):msg=self.t('2. Modelin bütün özgün kaynaklarını seçin; Adım süreleri penceresinde de seçebilirsiniz.','2. Select all original model sources; you may also choose them in Step timing.')
+        elif not self.target.get().strip():msg=self.t('3. Hedef kayıt seçin.','3. Choose a target recording.')
+        else:msg=self.t('4. Adım süreleri: kaynaklar yeniden doğrulanıp hedef otomatik analiz edilir. Ardından Trend raporu → Gecikme yükü → Karşılaştırmalı matris → Kritik olaylar.','4. Step timing revalidates sources and analyzes the target automatically. Then Trend report → Delay burden → Comparative matrix → Critical events.')
+        self.workflow.configure(text=msg)
 
     def _child(self,factory):
         parent=self.root;previous=parent.grab_current();child=tk.Toplevel(parent);child.transient(parent)
@@ -78,7 +89,10 @@ class MultiReferenceApp(ReferenceApp):
 
     def open_step_timing(self):
         if not self.job and self.model is not None:
-            self._child(lambda child:StepTimingApp(child,'TR' if self.tr else 'EN',self.model,self.source_paths,self.target.get()))
+            def start(child):
+                app=StepTimingApp(child,'TR' if self.tr else 'EN',self.model,self.source_paths,self.target.get())
+                if app.target.get().strip() and len(app.source_paths)==len(app.model['records']):app.analyze()
+            self._child(start)
 
     def open_source_support(self):
         if not self.job:self._child(lambda child:SupportApp(child,'TR' if self.tr else 'EN'))
