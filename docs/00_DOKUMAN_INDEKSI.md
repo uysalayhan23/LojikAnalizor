@@ -361,3 +361,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [131 — R43-R6 tam filtreli olay CSV ve çevrim incelemesi](engineering/131_LA08_R43_R6_EVENT_DETAIL.md)
 
 - [132 — R43-R7 gerçek LA05 kök uygulama ve bütünleşik teşhis yolu](engineering/132_LA08_R43_R7_ROOT_INTEGRATION.md)
+
+- [133 — R43-R8 kaynak doğrulamalı ana ekrana teşhis konumu aktarımı](engineering/133_LA08_R43_R8_DIAGNOSTIC_JUMP.md)

@@ -3,6 +3,11 @@ import tkinter as tk
 from tkinter import ttk,messagebox
 from gui_la04 import IntegratedApp,Workbench
 from importlib import import_module
+import threading,queue
+from pathlib import Path
+from diagnostic_jump import prepare
+from pulse_search import ScanCancelled
+from dwell_reference import coverage
 
 # Load a diagnostic tool only when requested. Preserve the original public
 # names (including existing callers that import or patch them).
@@ -39,6 +44,8 @@ def _resolve(name):
 
 class ProtocolWorkbench(Workbench):
     def __init__(self,window,port='',language='TR'):
+        self.pending_jump=self.active_jump=self.jump_worker=None
+        self.jump_results=queue.Queue()
         super().__init__(window,port,language)
         window.title('LA05 — '+self.t('Olay ve çevrim teşhisi','Event and cycle diagnosis'))
         window.geometry(f'{min(1180,window.winfo_screenwidth()-40)}x{min(800,window.winfo_screenheight()-80)}')
@@ -82,6 +89,76 @@ class ProtocolWorkbench(Workbench):
         scan.pack(side='left',padx=4);self.controls.append(scan)
         pulse=ttk.Button(selection,text=self.t("Darbe ara / CSV","Pulse search / CSV"),command=self.pulse_search)
         pulse.pack(side="left",padx=4);self.controls.append(pulse)
+        jumpbar=ttk.Frame(window,padding=3);jumpbar.pack(fill='x',before=self.canvas)
+        self.jump_label=ttk.Label(jumpbar,wraplength=650);self.jump_label.pack(side='left',fill='x',expand=True)
+        self.jump_apply=ttk.Button(jumpbar,text=self.t('Konumu aç','Open location'),command=self.apply_jump);self.jump_apply.pack(side='left')
+        self.jump_discard=ttk.Button(jumpbar,text=self.t('Vazgeç','Discard'),command=self.discard_jump);self.jump_discard.pack(side='left')
+        self.window.stage_diagnostic_jump=self.stage_jump;self.refresh_jump()
+
+    def refresh_jump(self):
+        j=self.pending_jump
+        self.jump_label.configure(text=(self.t('Bekleyen teşhis: ','Pending diagnosis: ')+f'{Path(j.path).name} | P{j.page+1} | tick {j.tick} | #{j.ordinal}' if j else self.t('Teşhis konumu bekleniyor.','No pending diagnostic location.')))
+        for b in (self.jump_apply,self.jump_discard):b.configure(state='normal' if j and not self.worker and not self.closing else 'disabled')
+
+    def stage_jump(self,jump):
+        if self.worker or self.closing:return False
+        self.pending_jump=jump;self.refresh_jump();return True
+
+    def discard_jump(self):
+        if self.worker:return
+        self.pending_jump=None;self.refresh_jump()
+
+    def apply_jump(self):
+        j=self.pending_jump
+        if self.worker or self.closing or j is None or self.window.grab_current() not in (None,self.window):return
+        if self.index is None or Path(self.index.path).resolve()!=Path(j.path):
+            if not messagebox.askyesno('LA05',self.t('Farklı kaydı aç?\n','Open a different recording?\n')+j.path,parent=self.window):return
+        self.stop.clear()
+        def work():
+            try:self.jump_results.put(('ok',prepare(j,self.stop.is_set)))
+            except ScanCancelled:self.jump_results.put(('cancel',None))
+            except Exception as exc:self.jump_results.put(('error',str(exc)))
+        self.jump_worker=self.worker=threading.Thread(target=work,daemon=True)
+        for b in self.controls:b.configure(state='disabled')
+        self.refresh_jump();self.status.configure(text=self.t('Kayıt doğrulanıyor…','Verifying recording…'));self.worker.start()
+
+    def poll(self):
+        if self.jump_worker is not None and not self.jump_worker.is_alive():
+            self.jump_worker.join();self.jump_worker=self.worker=None
+            key,value=self.jump_results.get_nowait();j=self.pending_jump
+            if not self.closing:
+                if key=='ok' and not self.stop.is_set():
+                    index,segments=value
+                    try:
+                        with open(index.path,'rb') as f:
+                            if index._signature(f)!=index.signature:raise ValueError('Recording changed before display')
+                    except (OSError,ValueError) as exc:self.status.configure(text=str(exc))
+                    else:
+                        self.index=index;self.page_no=j.page;self.segments=segments;self.cursors=[j.tick,j.tick+1]
+                        self.active_jump=j;self.pending_jump=None;self.draw()
+                        self.status.configure(text=self.t('Doğrulanmış teşhis görüntüsü','Verified diagnostic snapshot')+f' | {index.version} | {coverage(index)} | P{j.page+1} | tick {j.tick} | SHA256 {j.sha256}')
+                elif key=='cancel' or self.stop.is_set():self.status.configure(text=self.t('İptal edildi','Cancelled'))
+                else:self.status.configure(text=value)
+                for b in self.controls:b.configure(state='normal')
+                self.refresh_jump()
+        super().poll()
+        if not self.closing:self.refresh_jump()
+
+    def load(self,path):
+        self.active_jump=None;super().load(path)
+
+    def load_page(self):
+        self.active_jump=None;super().load_page()
+
+    def draw(self):
+        super().draw()
+        j=self.active_jump
+        if j is None or not self.segments or self.page_no!=j.page:return
+        lo,hi=self.segments[0][0],self.segments[-1][1];c=self.canvas
+        x=65+max(1,c.winfo_width()-80)*(j.tick-lo)/(hi-lo)
+        c.create_line(x,22,x,22+max(1,c.winfo_height()-45),fill='#fb923c',width=3,tags='diagnostic_jump')
+        c.create_text(x,26,text=f'#{j.ordinal} | {j.tick}',fill='#fb923c',anchor='nw' if x<c.winfo_width()-140 else 'ne',tags='diagnostic_jump')
+
     def resolve_tool(self,name):
         try:return _resolve(name)
         except (ImportError,AttributeError) as exc:

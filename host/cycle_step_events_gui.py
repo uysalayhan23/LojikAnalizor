@@ -6,6 +6,7 @@ from tkinter import ttk, filedialog
 from pathlib import Path
 from cycle_reference_gui import ReferenceApp
 from session_index import SessionIndex
+from diagnostic_jump import receiver,ticket
 from event_core import MAX_TICK, PERIOD_US
 import cycle_step_events as events
 
@@ -34,6 +35,9 @@ class EventsApp(ReferenceApp):
         self.go=ttk.Button(nav,text=self.t('Seçili olaya git','Go to selected event'),command=self.navigate);self.go.pack(side='left',padx=6)
         self.context_button=ttk.Button(nav,text=self.t('Olay çevrimini incele','Inspect event cycle'),command=self.open_context);self.context_button.pack(side='left',padx=4)
         self.export_button=ttk.Button(nav,text=self.t('Tam filtreli CSV','Full filtered CSV'),command=self.save);self.export_button.pack(side='left',padx=4)
+        self.jump_receiver=receiver(root)
+        self.jump_button=ttk.Button(nav,text=self.t('Ana ekrana aktar','Stage in Workbench'),command=self.stage_jump)
+        if self.jump_receiver:self.jump_button.pack(side='left',padx=4)
         self.info=ttk.Label(root,wraplength=1120);self.info.pack(fill='x')
         self.canvas=tk.Canvas(root,bg='#101827',height=230);self.canvas.pack(fill='both',expand=True);self.canvas.bind('<Configure>',lambda e:self.draw())
         self.threshold.trace_add('write',lambda *a:self.invalidate());self.kind.bind('<<ComboboxSelected>>',lambda e:self.invalidate());self.limit.bind('<<ComboboxSelected>>',lambda e:self.invalidate())
@@ -71,6 +75,7 @@ class EventsApp(ReferenceApp):
         busy=bool(self.job);self.run_button.configure(state='disabled' if busy else 'normal');self.threshold_box.configure(state='disabled' if busy else 'normal')
         for w in (self.kind,self.limit,self.endpoint):w.configure(state='disabled' if busy else 'readonly')
         self.go.configure(state='normal' if not busy and self.selected() is not None else 'disabled')
+        self.jump_button.configure(state='normal' if self.jump_receiver and not busy and self.selected() is not None else 'disabled')
         self.context_button.configure(state='normal' if not busy and self.selected() is not None else 'disabled')
         self.export_button.configure(state='normal' if not busy and self.result is not None else 'disabled')
 
@@ -120,6 +125,14 @@ class EventsApp(ReferenceApp):
         hits=[k for k in self.graph.find_overlapping(event.x,event.y,event.x,event.y) if k in self.items]
         if hits:
             row=str(self.items[hits[-1]]);self.rows.selection_set(row);self.rows.see(row);self.selection_changed()
+
+    def stage_jump(self):
+        selected=self.selected()
+        if self.job or selected is None or not self.jump_receiver:return
+        row=self.result['rows'][selected];occurrence=row['occurrence']
+        endpoint='last' if self.endpoint.current()==1 else 'first'
+        j=ticket(self.path,self.result,row,endpoint,occurrence)
+        if self.jump_receiver(j):self.info.configure(text=self.t('Konum hazırlandı. Ana ekrana dönüp Konumu aç düğmesini kullanın.','Location staged. Return to Workbench and choose Open location.'))
 
     def navigate(self):
         rank=self.selected()

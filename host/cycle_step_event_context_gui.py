@@ -5,6 +5,7 @@ import tkinter as tk
 from tkinter import ttk
 from cycle_reference_gui import ReferenceApp
 from session_index import SessionIndex
+from diagnostic_jump import receiver,ticket
 import cycle_step_event_detail as detail
 
 COLORS={'long':'#b45309','short':'#0369a1','within':'#15803d','gap':'#64748b','weak':'#64748b','insufficient':'#64748b'}
@@ -23,6 +24,9 @@ class ContextApp(ReferenceApp):
         nav=ttk.Frame(root,padding=6);nav.pack(fill='x');self.endpoint=ttk.Combobox(nav,state='readonly',values=(self.t('Başlangıç','First sample'),self.t('Son örnek','Last sample')),width=17);self.endpoint.current(0);self.endpoint.pack(side='left')
         self.go=ttk.Button(nav,text=self.t('Adıma git','Go to step'),command=self.navigate);self.go.pack(side='left',padx=6)
         ttk.Button(nav,text=self.t('İptal','Cancel'),command=self.stop.set).pack(side='right')
+        self.jump_receiver=receiver(root)
+        self.jump_button=ttk.Button(nav,text=self.t('Ana ekrana aktar','Stage in Workbench'),command=self.stage_jump)
+        if self.jump_receiver:self.jump_button.pack(side='left',padx=4)
         self.info=ttk.Label(root,wraplength=1120);self.info.pack(fill='x')
         self.canvas=tk.Canvas(root,bg='#101827',height=230);self.canvas.pack(fill='both',expand=True);self.canvas.bind('<Configure>',lambda e:self.draw())
         self.refresh();root.protocol('WM_DELETE_WINDOW',self.close);self.timer=root.after(40,self.poll)
@@ -42,6 +46,7 @@ class ContextApp(ReferenceApp):
 
     def refresh(self):
         self.go.configure(state='normal' if not self.job and self.selected() is not None else 'disabled');self.endpoint.configure(state='disabled' if self.job else 'readonly')
+        self.jump_button.configure(state='normal' if self.jump_receiver and not self.job and self.selected() is not None else 'disabled')
 
     def render(self):
         r=self.result;p=r['period_us'];self.rows.delete(*self.rows.get_children())
@@ -70,6 +75,14 @@ class ContextApp(ReferenceApp):
         hits=[i for i in self.graph.find_overlapping(event.x,event.y,event.x,event.y) if i in self.items]
         if hits:
             row=str(self.items[hits[-1]]);self.rows.selection_set(row);self.rows.see(row);self.selection_changed()
+
+    def stage_jump(self):
+        selected=self.selected()
+        if self.job or selected is None or not self.jump_receiver:return
+        row=self.result['rows'][selected-1];occurrence=self.result['occurrence']
+        endpoint='last' if self.endpoint.current()==1 else 'first'
+        j=ticket(self.path,self.result,row,endpoint,occurrence)
+        if self.jump_receiver(j):self.info.configure(text=self.t('Konum hazırlandı. Ana ekrana dönüp Konumu aç düğmesini kullanın.','Location staged. Return to Workbench and choose Open location.'))
 
     def navigate(self):
         j=self.selected()
