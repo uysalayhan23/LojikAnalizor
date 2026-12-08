@@ -343,3 +343,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [122 — R43 adım süreleri ve sapma teşhis arayüzü](engineering/122_LA08_R43_STEP_TIMING_GUI.md)
 
 - [123 — R43-R1-C01 çevrim adım süre trendi (PARTIAL)](engineering/123_LA08_R43_R1_C01_TREND.md)
+
+- [124 — R43-R1 trend ve karşılaştırmalı sapma arayüzü](engineering/124_LA08_R43_R1_TREND_GUI.md)
