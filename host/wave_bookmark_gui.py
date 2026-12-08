@@ -8,6 +8,7 @@ import wave_bookmarks as memory
 import wave_service as service
 import wave_review as review
 import wave_policy as policy
+import wave_group_review as group_review
 
 
 class BookmarkWorkbench:
@@ -37,6 +38,11 @@ class BookmarkWorkbench:
         self.policy_info=ttk.Label(pb);self.policy_info.pack(side='left',fill='x',expand=True)
         for key,tr,en,fn in (('policy_import','Profil aç','Load profile',self.import_policy),('policy_export','Profil kaydet','Save profile',self.export_policy),('policy_clear','Tüm sınırları kaldır','Clear all limits',self.clear_policy)):
             b=ttk.Button(pb,text=self.t(tr,en),command=fn);b.pack(side='left',padx=2);self.bookmark_buttons[key]=b
+        gb=ttk.Frame(self.window,padding=3);gb.pack(fill='x',before=self.canvas)
+        self.group_rows=[];self.group_choice=ttk.Combobox(gb,state='disabled',width=30);self.group_choice.pack(side='left',fill='x',expand=True)
+        self.group_choice.bind('<<ComboboxSelected>>',lambda e:self.refresh_bookmarks())
+        self.group_detail=ttk.Label(gb);self.group_detail.pack(side='left',padx=3)
+        b=ttk.Button(gb,text=self.t('En büyük sapmayı aç','Open worst deviation'),command=self.open_worst);b.pack(side='left');self.bookmark_buttons['worst']=b
         self.review_info=ttk.Label(self.window,padding=3,wraplength=1000);self.review_info.pack(fill='x',before=self.status)
         self.bookmark_choice.bind('<<ComboboxSelected>>',lambda e:self.load_annotation());self.load_annotation()
 
@@ -70,7 +76,32 @@ class BookmarkWorkbench:
             w.configure(state='normal');w.delete(0,'end');w.insert(0,str(val))
         self.update_review_info()
 
+    def selected_group(self):
+        i=self.group_choice.current()
+        return self.group_rows[i] if 0<=i<len(self.group_rows) else None
+
+    def rebuild_groups(self):
+        previous=self.selected_group();key=previous['key'] if previous else None
+        # Empty snapshot is NOT an observation of zero pairs.
+        self.group_rows=group_review.summarize(self.review_results,self.review_policies) if self.review_results else []
+        def label(g):
+            name,ca,pa,cb,pb=g['key']
+            return f'{name or self.t("Etiketsiz","Unlabeled")} | CH{ca+1}{"↑" if pa else "↓"}→CH{cb+1}{"↑" if pb else "↓"}'
+        self.group_choice.configure(values=[label(g) for g in self.group_rows])
+        if self.group_rows:self.group_choice.current(next((i for i,g in enumerate(self.group_rows) if g['key']==key),0))
+        else:self.group_choice.set('')
+
+    def open_worst(self):
+        g=self.selected_group()
+        if self.worker or self.closing or not g or g['worst'] is None:return
+        row=g['worst']
+        if row not in self.bookmarks:return
+        if self.index is None or Path(self.index.path).resolve()!=Path(row['path']):
+            if not messagebox.askyesno('LA05',self.t('Farklı kaydı aç?\n','Open a different recording?\n')+row['path'],parent=self.window):return
+        self.bookmark_start('worst',lambda stop:(row,service.restore(row,stop)))
+
     def update_review_info(self):
+        self.rebuild_groups()
         if not self.review_results:
             self.review_info.configure(text=self.t('Nominal kabul: doğrulama gerekli','Nominal review: verification required'));return
         counts={k:sum(r['status']==k for r in self.review_results) for k in ('PASS','OUTSIDE','NOT_CONFIGURED')}
@@ -181,6 +212,14 @@ class BookmarkWorkbench:
         matched=len(set(self.review_policies)&{review.group(r) for r in self.bookmarks})
         self.policy_info.configure(text=self.t('Profil grubu / eşleşen','Profile groups / matched')+f': {len(self.review_policies)} / {matched}')
         enabled.update(policy_import=ready,policy_export=ready and bool(self.review_policies),policy_clear=ready and bool(self.review_policies))
+        g=self.selected_group();self.group_choice.configure(state='readonly' if ready and self.group_rows else 'disabled')
+        enabled['worst']=ready and g is not None and g['worst'] is not None
+        if g is None:detail=self.t('Grup özeti için değerlendir','Review for group summary')
+        elif not g['count']:detail=self.t('Gözlenen ölçüm yok','No observed pairs')
+        else:
+            detail=f"n={g['count']} | P/O/N={g['PASS']}/{g['OUTSIDE']}/{g['NOT_CONFIGURED']} | min/max={g['min']:+d}/{g['max']:+d} µs"
+            if g['deviation'] is not None:detail+=f" | Δ={g['deviation']:+d} µs"
+        self.group_detail.configure(text=detail)
         for k,b in self.bookmark_buttons.items():b.configure(state='normal' if enabled[k] else 'disabled')
 
     def show_bookmarks(self,rows,selected=None):
@@ -245,15 +284,22 @@ class BookmarkWorkbench:
             if not self.closing:
                 try:
                     if key=='ok' and (kind=='export' or not self.stop.is_set()):
-                        if kind=='restore':self.install_pair(value[0],*value[1])
+                        if kind in ('restore','worst'):
+                            self.install_pair(value[0],*value[1])
+                            if kind=='worst':
+                                self.bookmark_choice.current(self.bookmarks.index(value[0]));self.load_annotation()
                         elif kind=='add':self.show_bookmarks(service.merge(self.bookmarks,[value]));self.status.configure(text=self.t('Ölçüm saklandı','Pair kept'))
                         elif kind=='policy_import':self.review_policies=value;self.invalidate_review();self.load_review_group();self.status.configure(text=self.t('Tolerans profili alındı','Tolerance profile loaded'))
                         elif kind=='review':self.review_results=value;self.update_review_info();self.status.configure(text=self.t('Nominal kabul doğrulandı','Nominal review verified'))
                         elif kind in ('import','relocate'):self.show_bookmarks(value);self.status.configure(text=self.t('Ölçümler doğrulandı','Bookmarks verified'))
                         else:self.status.configure(text=self.t('Dışa aktarıldı','Exported')+f' | {value}')
                     elif key=='cancel' or self.stop.is_set():self.status.configure(text=self.t('İptal edildi','Cancelled'))
-                    else:self.status.configure(text=value)
-                except (ValueError,OSError) as exc:self.status.configure(text=str(exc))
+                    else:
+                        if kind=='worst':self.invalidate_review()
+                        self.status.configure(text=value)
+                except (ValueError,OSError) as exc:
+                    if kind=='worst':self.invalidate_review()
+                    self.status.configure(text=str(exc))
                 for b in self.controls:b.configure(state='normal')
         if not self.closing:self.refresh_bookmarks()
         super().poll()
