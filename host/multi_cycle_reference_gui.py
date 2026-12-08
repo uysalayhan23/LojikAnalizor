@@ -30,6 +30,8 @@ class MultiReferenceApp(ReferenceApp):
         bar=ttk.Frame(edit);bar.pack(fill='x',before=self.model_info)
         ttk.Label(bar,text=self.t('Asgari farklı kaynak','Min distinct sources')).pack(side='left');ttk.Entry(bar,textvariable=self.min_sources,width=5).pack(side='left')
         ttk.Label(bar,text=self.t('2–16 kayıt; her kayıtta tamamlanmış çevrim gerekir.','2–16 recordings; each needs a complete cycle.')).pack(side='left',padx=6)
+        self.verify_button=ttk.Button(bar,text=self.t('Kaynakları doğrula','Verify sources'),command=self.verify_sources)
+        self.verify_button.pack(side='right');self.controls.append(self.verify_button);self.refresh()
         self.variants.heading('quality',text=self.t('Kaynak desteği / kanıt','Source support / evidence'));self.variants.column('quality',width=190)
         self.rows.heading('n',text=self.t('N / kaynak','N / sources'))
         proof=ttk.Frame(self.tabs,padding=8);self.tabs.add(proof,text=self.t('Kaynak kanıtı','Source evidence'))
@@ -53,6 +55,18 @@ class MultiReferenceApp(ReferenceApp):
         except ValueError as e:self.info.configure(text=str(e));return
         self.launch(lambda stop:('model',multi.learn([SessionIndex(p) for p in paths],name,mask,anchor,minimum,sources,stop)))
 
+    def refresh(self):
+        super().refresh()
+        if hasattr(self,'verify_button'):
+            self.verify_button.configure(state='normal' if not self.job and self.model is not None else 'disabled')
+
+    def verify_sources(self):
+        if self.job or self.model is None:return
+        paths=self.source_paths;m=self.model
+        if len(paths)!=len(m['records']):
+            self.info.configure(text=self.t('Tüm özgün referans kayıtlarını seçin','Select all original reference recordings'));return
+        self.launch(lambda stop:('model',multi.verify_sources([SessionIndex(p) for p in paths],m,stop)))
+
     def set_model(self,m,origin):
         self.model=m;self.result=self.path=None;self.name.set(m['name']);self.anchor.set(f"{m['anchor']:02X}");self.minimum.set(str(m['min_samples']));self.min_sources.set(str(m['min_sources']))
         if origin=='loaded':self.source_paths=();self.reference.set('')
@@ -64,7 +78,7 @@ class MultiReferenceApp(ReferenceApp):
         for rec in m['records']:
             self.sources.insert('','end',values=(rec['source_sha256'],rec['coverage'],rec['observed_ticks'],sum(e['n'] for e in rec['variants']),sum(v[0] for v in rec['excluded'].values())))
         self.variant_box.configure(values=[self.sequence(e['sequence']) for e in self.stats]);self.variant_box.current(0);self.contributions()
-        self.model_info.configure(text=f"{m['name']} | mask {m['mask']:02X} | {total} "+self.t('kaynak','sources')+f" | SHA256 {hashlib.sha256(multi.encode(m)).hexdigest()[:16]}\n"+(self.t('Kayıtlardan öğrenildi','Learned from recordings') if origin=='built' else self.t('Yüklü model; özgün kayıtlar doğrulanmadı','Loaded model; original recordings not verified')))
+        self.model_info.configure(text=f"{m['name']} | mask {m['mask']:02X} | {total} "+self.t('kaynak','sources')+f" | SHA256 {hashlib.sha256(multi.encode(m)).hexdigest()[:16]}\n"+(self.t('Özgün kayıtlardan yeniden hesaplandı (anlık doğrulama)','Recomputed from original recordings (snapshot verification)') if origin=='built' else self.t('Yüklü model; özgün kayıtlar doğrulanmadı','Loaded model; original recordings not verified')))
         self.summary.configure(text='');self.render_rows()
 
     def contributions(self):

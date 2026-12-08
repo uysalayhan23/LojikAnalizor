@@ -56,6 +56,17 @@ def learn(indexes,name,mask,anchor,min_samples=2,min_sources=2,cancelled=lambda:
     return checked(dict(schema=SCHEMA,name=name,mask=mask,anchor=anchor,min_samples=min_samples,min_sources=min_sources,records=records))
 
 
+def verify_sources(indexes,model,cancelled=lambda:False):
+    """Recompute all reference statistics from the exact original recordings."""
+    m=checked(model);indexes=tuple(indexes)
+    if len(indexes)!=len(m['records']):raise ValueError('Select every original reference recording exactly once')
+    rebuilt=learn(indexes,m['name'],m['mask'],m['anchor'],m['min_samples'],m['min_sources'],cancelled)
+    if [r['source_sha256'] for r in rebuilt['records']]!=[r['source_sha256'] for r in m['records']]:
+        raise ValueError('Original reference recording hashes differ')
+    if encode(rebuilt)!=encode(m):raise ValueError('Reference statistics differ from original recordings')
+    return rebuilt
+
+
 def encode(model):
     raw=(json.dumps(checked(model),ensure_ascii=False,sort_keys=True,separators=(',',':'))+'\n').encode('utf-8')
     if len(raw)>MAX_BYTES:raise ValueError('Model too large')

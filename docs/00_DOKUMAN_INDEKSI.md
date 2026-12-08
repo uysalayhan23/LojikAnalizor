@@ -321,3 +321,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [112 — R42-C01 çoklu kayıt çevrim referansı (PARTIAL)](engineering/112_LA08_R42_C01_MULTI_CYCLE_REFERENCE.md)
 
 - [113 — R42 çoklu kayıt çevrim referansı ürün kabulü](engineering/113_LA08_R42_MULTI_CYCLE_GUI.md)
+
+- [114 — R42-R1 özgün kaynak doğrulaması](engineering/114_LA08_R42_R1_SOURCE_VERIFICATION.md)
