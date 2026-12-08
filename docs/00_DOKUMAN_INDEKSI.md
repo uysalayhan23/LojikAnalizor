@@ -341,3 +341,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [121 — R43-C02 gerçek R42 model ve LA04 kayıt kabulü (PARTIAL)](engineering/121_LA08_R43_C02_RECORDINGS.md)
 
 - [122 — R43 adım süreleri ve sapma teşhis arayüzü](engineering/122_LA08_R43_STEP_TIMING_GUI.md)
+
+- [123 — R43-R1-C01 çevrim adım süre trendi (PARTIAL)](engineering/123_LA08_R43_R1_C01_TREND.md)
