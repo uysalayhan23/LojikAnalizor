@@ -331,3 +331,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [Donanım revizyon dosyası](product/02_DONANIM_REVIZYON_DOSYASI.md)
 - [116 — ÜRÜN02 tam mantıksal donanım teslimi](engineering/116_LA08_URUN_ODAKLI_TESLIM02.md)
 - [R19 tam şema ve revizyon kapısı](product/03_R19_TAM_SEMA_VE_REVIZYON_KAPISI.md)
+- [117 — ÜRÜN03 R19A fiziksel aday](engineering/117_LA08_URUN03_R19A.md)
+- [R19A revizyon dosyası](product/04_R19A_FIZIKSEL_ADAY.md)

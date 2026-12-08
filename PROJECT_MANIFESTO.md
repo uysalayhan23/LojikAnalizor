@@ -1,6 +1,6 @@
 # Lojik Analizör — Kalıcı proje manifestosu
-Sürüm M1.52 · 2026-12-08 · Sahibi: proje sahibi Ayhan Uysal
-Durum: ÜRÜN02 tam R19 mantıksal şema/BOM taslağı hazır; ÜRÜN03 fiziksel parça/şema yeterliliği sırada; tam regresyon açık, G1 BLOCKED, G2 açık. Fiziksel üretim kabulü YOK.
+Sürüm M1.53 · 2026-12-08 · Sahibi: proje sahibi Ayhan Uysal
+Durum: ÜRÜN03 R19A ayrı sıcaklık ve saha güç adayı/şema hazır; ÜRÜN04 fiziksel bileşen ve kablolu şema geliştirmesi sırada; tam regresyon açık, G1 BLOCKED, G2 açık. Fiziksel üretim kabulü YOK.
 Bu dosya proje için tek ana kılavuzdur; AGENTS.md başlangıç protokolünü uygular. Geçmiş mühendislik belgeleri silinmez, bu özet onların yerine geçmez.
 
 ## 1. Amaç ve değişmez ürün kapsamı
@@ -118,6 +118,8 @@ Manifest oluşturulmadan önce doğrulanan teknik commit: 2c70bc3f78cdc68e7752ca
 
 ÜRÜN02: özgün dokuz kaynak R3TR→R2DTR→R10→R14→R15→R16→R17→R18→R19 çalıştırıldı. Tam 224 referans/605 pin (581 bağlı,24 NC)/156 net/10 model bölgesi/48 BOM grubu. R18 lojik aynı,32 R19 direnç değişimi; önceki288 saha pini eşit. 14 sayfalık net etiketli KiCad taslağı ve PDF inceleme atlası, ayrıntılı BOM/pin/net/servis listeleri gerçek modelden üretildi. Özel yapısal okuma PASS; native KiCad açılışı/ERC/netlist NOT_RUN; fiziksel kabul yok. 62 aday MPN referansı,162 açık. [Ürün revizyon dosyası](docs/product/03_R19_TAM_SEMA_VE_REVIZYON_KAPISI.md), [116 teknik devir](docs/engineering/116_LA08_URUN_ODAKLI_TESLIM02.md). ÜRÜN03 öncelik: gerçek sembol/pin/MPN/footprint yeterliliği, okunabilir devre şeması, G1/G2 somut kusur çözümü ve native ERC; G1–G3 açılmadan PCB yok. Eski testleri yineleme yok.
 
+- ÜRÜN03: [R19A ayrı fiziksel aday](hardware/R2DTR19A/product03.py), [BOM/PDF üretimi](hardware/R2DTR19A/export_review.py), [revizyon dosyası](docs/product/04_R19A_FIZIKSEL_ADAY.md), [devir](docs/engineering/117_LA08_URUN03_R19A.md). Üretici LM393A 0..70C hedef -20..85C dışı; iki LM2903BIDR SOIC aday,16 sense 91R→100R,605 pin-net eşit. TCR dahil koşullu 288-köşe eski0.274865W/4 aşım,yeni0.251707W/0 aşım; düşük koşullu LED akımı azalır, CTR/SOA/fiziksel açık. 108 aday MPN/116 açık, net etiketli BJT/PC817 sembolleri ve üretici pin adları,14 sayfa,224ref/605pin/156net/48BOM. R19/R20 korunur; R19A fiziksel onay değil, SMD ve tedarik kararı açık. G1 BLOCKED/G2 OPEN/G3 native ERC NOT_RUN/G4/G7 BLOCKED. Tam geleneksel kablolu şema ve fiziksel parça yeterliliği sırada; eski test tekrarı yok.
+
 ## 4. Kanıt arşivleri ve kalıcılık
 Aşağıdakiler tarihsel doğrulanmış teslim kayıtlarıdır, bu manifesto turunda ZIP baytları yeniden edinilmedi. GitHub ikili aktarımı tamamlanmış sayılmaz. Her tur gerçek arşivi erişilebilir kaynaktan edin, SHA256/byte/CRC/manifest doğrula, nested zinciri koru; dosya kimliği veya URL uydurma. Yeni arşiv için gerçek erişilebilir konum ve restore komutu kaydet; sohbet sandbox geçicidir. Kalıcı Library veya yetkili repo ikili saklama başarıyla doğrulanmadıkça PERSISTENCE_OPEN. Kota veya aktarım engeli varsa izinsiz silme yok, durumu açık yaz.
 | Arşiv | Bayt | SHA256 | CRC/manifest |
@@ -201,6 +203,7 @@ Kapanış: yeni numaralı engineering devir belgesi, doküman indeksi, bu manife
 Bu komut, tarihsel uzun promptların yerine giriş noktasıdır; canlı kayıt okunmadan kendi başına bütün geçmişi temsil etmez.
 
 ## 8. Değişiklik kaydı
+- M1.53 · 2026-12-08 · ÜRÜN03 ayrı R19A tasarım adayı,18 değer/kılıf değişimi,108 aday MPN,14 sayfa,605 pin-net korunur; parent 9c5b62843791bbf7f4232fdacead43dc61a5311e; üretim kapıları korunur.
 - M1.52 · 2026-12-08 · ÜRÜN02 tam R19 mantıksal aday, üç yeniden üretim betiği, 14 sayfa şema ve BOM/pin/net teslimi; parent a525b9e2749d0bc6fe463ba28a24af519dd874a6; üretim kapıları korunur.
 M1.51 2026-12-08: Kullanıcı ürün odaklı eksiksiz teslim standardı, güncel kılavuz, R19 saha pin/BOM/net ihracı ve sentetik öğrenme kayıtları. Parent 9f75bf3ae90940530fb028f3556248d008c4345e. Test tekrarı yok, Actions/Library yok.
 M1.50 2026-12-08: R42-R1 özgün kaynaklardan yeniden hesaplanan model doğrulaması,4 yeni+2 etkilenen PASS. Parent 5c5d865fa05958ee50cc84a65ae56effd78796fe. Actions/Library yok.
