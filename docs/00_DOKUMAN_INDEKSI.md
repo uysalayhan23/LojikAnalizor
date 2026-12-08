@@ -373,3 +373,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [137 — R43-R12 kaynak doğrulamalı ölçüm hafızası ve ezmesiz JSON](engineering/137_LA08_R43_R12_WAVE_BOOKMARKS.md)
 
 - [138 — R43-R13 ölçüm etiketi/notu, açık kaynak eşleştirmesi ve servis CSV](engineering/138_LA08_R43_R13_WAVE_SERVICE.md)
+
+- [139 — R43-R14 nominal tolerans ve doğrulanmış kabul CSV](engineering/139_LA08_R43_R14_WAVE_REVIEW.md)

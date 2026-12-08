@@ -6,6 +6,7 @@ import queue
 from pulse_search import ScanCancelled
 import wave_bookmarks as memory
 import wave_service as service
+import wave_review as review
 
 
 class BookmarkWorkbench:
@@ -23,13 +24,70 @@ class BookmarkWorkbench:
         self.bookmark_note=ttk.Entry(notes,width=22);self.bookmark_note.pack(side='left',fill='x',expand=True,padx=2)
         for key,tr,en,fn in (('annotate','Notu kaydet','Save note',self.annotate_pair),('relocate','Kaynağı eşleştir','Relink source',self.relocate_pair),('import_moved','Taşınmış JSON','Moved JSON',self.import_moved_pairs),('report','Servis CSV','Service CSV',self.report_pairs)):
             b=ttk.Button(notes,text=self.t(tr,en),command=fn);b.pack(side='left',padx=2);self.bookmark_buttons[key]=b
+        self.review_policies={};self.review_results=[]
+        rb=ttk.Frame(self.window,padding=3);rb.pack(fill='x',before=self.canvas)
+        self.review_group=ttk.Label(rb,width=24);self.review_group.pack(side='left')
+        ttk.Label(rb,text='min/max µs').pack(side='left')
+        self.review_min=ttk.Entry(rb,width=8);self.review_min.pack(side='left',padx=2)
+        self.review_max=ttk.Entry(rb,width=8);self.review_max.pack(side='left',padx=2)
+        for key,tr,en,fn in (('limits','Sınırı kaydet','Set limits',self.set_review_limits),('clear_limits','Kaldır','Clear',self.clear_review_limits),('review','Değerlendir','Review',self.review_pairs),('review_csv','Kabul CSV','Review CSV',self.export_review)):
+            b=ttk.Button(rb,text=self.t(tr,en),command=fn);b.pack(side='left',padx=2);self.bookmark_buttons[key]=b
+        self.review_info=ttk.Label(self.window,padding=3,wraplength=1000);self.review_info.pack(fill='x',before=self.status)
         self.bookmark_choice.bind('<<ComboboxSelected>>',lambda e:self.load_annotation());self.load_annotation()
+
+    def load_review_group(self):
+        row=self.bookmark_selection();key=review.group(row) if row else None
+        text=self.t('Etiketli grup seç','Select labeled group')
+        if key and key[0].strip():
+            label,ca,pa,cb,pb=key;text=f'{label[:16]} CH{ca+1}{"↑" if pa else "↓"}→CH{cb+1}{"↑" if pb else "↓"}'
+        self.review_group.configure(text=text)
+        bounds=self.review_policies.get(key,('',''))
+        for w,val in zip((self.review_min,self.review_max),bounds):
+            w.configure(state='normal');w.delete(0,'end');w.insert(0,str(val))
+        self.update_review_info()
+
+    def update_review_info(self):
+        if not self.review_results:
+            self.review_info.configure(text=self.t('Nominal kabul: doğrulama gerekli','Nominal review: verification required'));return
+        counts={k:sum(r['status']==k for r in self.review_results) for k in ('PASS','OUTSIDE','NOT_CONFIGURED')}
+        row=self.bookmark_selection();result=next((r for r in self.review_results if r['row']==row),None)
+        info=self.t('Doğrulanmış anlık sonuç','Verified snapshot')+' | '+' / '.join(f'{k}: {v}' for k,v in counts.items())
+        if result:info+=f" | {row['us']:+d} µs: {result['status']}"
+        self.review_info.configure(text=info)
+
+    def invalidate_review(self):
+        self.review_results=[];self.update_review_info()
+
+    def set_review_limits(self):
+        row=self.bookmark_selection()
+        if self.worker or self.closing or not row or not row.get('label','').strip():return
+        try:bounds=review.limits(int(self.review_min.get()),int(self.review_max.get()))
+        except ValueError as exc:self.status.configure(text=str(exc));return
+        key=review.group(row)
+        self.review_policies[key]=bounds;self.invalidate_review();self.load_review_group();self.refresh_bookmarks()
+
+    def clear_review_limits(self):
+        row=self.bookmark_selection()
+        if self.worker or self.closing or not row:return
+        self.review_policies.pop(review.group(row),None);self.invalidate_review();self.load_review_group();self.refresh_bookmarks()
+
+    def review_pairs(self):
+        if self.worker or not self.bookmarks:return
+        rows=tuple(self.bookmarks);policies=dict(self.review_policies);self.invalidate_review()
+        self.bookmark_start('review',lambda stop:review.review(rows,policies,stop))
+
+    def export_review(self):
+        if self.worker or not self.bookmarks:return
+        path=filedialog.asksaveasfilename(parent=self.window,defaultextension='.csv',filetypes=[('CSV','*.csv')])
+        if path:
+            rows=tuple(self.bookmarks);policies=dict(self.review_policies)
+            self.bookmark_start('export',lambda stop:review.report(rows,policies,path,stop))
 
     def load_annotation(self):
         row=self.bookmark_selection() or {}
         for w,key in ((self.bookmark_label,'label'),(self.bookmark_note,'note')):
             w.configure(state='normal');w.delete(0,'end');w.insert(0,row.get(key,''))
-        self.refresh_bookmarks()
+        self.load_review_group();self.refresh_bookmarks()
 
     def annotate_pair(self):
         if self.worker or self.closing:return
@@ -87,10 +145,14 @@ class BookmarkWorkbench:
         selected=ready and self.bookmark_selection() is not None
         enabled.update(annotate=selected,relocate=selected,import_moved=ready,report=ready and bool(self.bookmarks))
         for w in (self.bookmark_label,self.bookmark_note):w.configure(state='normal' if selected else 'disabled')
+        row=self.bookmark_selection();named=selected and bool(row.get('label','').strip())
+        enabled.update(limits=named,clear_limits=named and review.group(row) in self.review_policies,review=ready and bool(self.bookmarks),review_csv=ready and bool(self.bookmarks))
+        for w in (self.review_min,self.review_max):w.configure(state='normal' if named else 'disabled')
         for k,b in self.bookmark_buttons.items():b.configure(state='normal' if enabled[k] else 'disabled')
 
     def show_bookmarks(self,rows,selected=None):
         self.bookmarks=rows
+        keys={review.group(r) for r in rows};self.review_policies={k:v for k,v in self.review_policies.items() if k in keys};self.invalidate_review()
         arrow=lambda p:'↑' if p else '↓'
         self.bookmark_choice.configure(values=[f"{i+1}. {r.get('label','') or Path(r['path']).name} P{r['page']+1} CH{r['ca']+1}{arrow(r['pa'])}→CH{r['cb']+1}{arrow(r['pb'])} {r['us']:+d}µs" for i,r in enumerate(rows)])
         if rows:self.bookmark_choice.current(len(rows)-1 if selected is None else selected)
@@ -152,6 +214,7 @@ class BookmarkWorkbench:
                     if key=='ok' and (kind=='export' or not self.stop.is_set()):
                         if kind=='restore':self.install_pair(value[0],*value[1])
                         elif kind=='add':self.show_bookmarks(service.merge(self.bookmarks,[value]));self.status.configure(text=self.t('Ölçüm saklandı','Pair kept'))
+                        elif kind=='review':self.review_results=value;self.update_review_info();self.status.configure(text=self.t('Nominal kabul doğrulandı','Nominal review verified'))
                         elif kind in ('import','relocate'):self.show_bookmarks(value);self.status.configure(text=self.t('Ölçümler doğrulandı','Bookmarks verified'))
                         else:self.status.configure(text=self.t('Dışa aktarıldı','Exported')+f' | {value}')
                     elif key=='cancel' or self.stop.is_set():self.status.configure(text=self.t('İptal edildi','Cancelled'))
