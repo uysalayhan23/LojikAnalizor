@@ -323,3 +323,9 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [113 — R42 çoklu kayıt çevrim referansı ürün kabulü](engineering/113_LA08_R42_MULTI_CYCLE_GUI.md)
 
 - [114 — R42-R1 özgün kaynak doğrulaması](engineering/114_LA08_R42_R1_SOURCE_VERIFICATION.md)
+
+## Ürün odaklı teslim
+- [115 — ÜRÜN01 gerçek teslim ve çalışma konsepti](engineering/115_LA08_URUN_ODAKLI_TESLIM01.md)
+- [Zorunlu teslim standardı](product/00_TESLIM_KOSULLARI.md)
+- [Güncel LA05 TR/EN kılavuzu](product/01_LA05_KULLANIM_TR_EN.md)
+- [Donanım revizyon dosyası](product/02_DONANIM_REVIZYON_DOSYASI.md)

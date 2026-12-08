@@ -1,3 +1,6 @@
+## Güncel ürün teslim merkezi
+[Bağlayıcı teslim koşulları](docs/product/00_TESLIM_KOSULLARI.md) · [Güncel LA05 TR/EN kullanım kılavuzu](docs/product/01_LA05_KULLANIM_TR_EN.md) · [Donanım revizyon ve saha bağlantı dosyası](docs/product/02_DONANIM_REVIZYON_DOSYASI.md). Nihai üretim onayı YOK; aşağıdaki R0/LA01 açıklaması tarihsel, güncel R19 bağlantısı değildir.
+
 ## Güncel proje başlangıcı — zorunlu
 Önce [kalıcı proje manifestosu](PROJECT_MANIFESTO.md) ve [AGENTS.md](AGENTS.md) dosyalarını oku. Aşağıdaki LA01 metni tarihsel ilk prototip açıklamasıdır; güncel teknik durum ve yol haritası manifestodadır.
 

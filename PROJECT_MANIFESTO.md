@@ -1,6 +1,6 @@
 # Lojik Analizör — Kalıcı proje manifestosu
-Sürüm M1.50 · 2026-12-08 · Sahibi: proje sahibi Ayhan Uysal
-Durum: R42-R1 özgün kaynak yeniden doğrulaması hedefli PASS; R43 sırada; tam regresyon açık, G1 BLOCKED, G2 açık. Fiziksel üretim kabulü YOK.
+Sürüm M1.51 · 2026-12-08 · Sahibi: proje sahibi Ayhan Uysal
+Durum: ÜRÜN01 ürün odaklı teslim standardı ve saha dosyaları/kılavuz hazır; ÜRÜN02 tam aday şema/BOM sırada; tam regresyon açık, G1 BLOCKED, G2 açık. Fiziksel üretim kabulü YOK.
 Bu dosya proje için tek ana kılavuzdur; AGENTS.md başlangıç protokolünü uygular. Geçmiş mühendislik belgeleri silinmez, bu özet onların yerine geçmez.
 
 ## 1. Amaç ve değişmez ürün kapsamı
@@ -114,6 +114,8 @@ Manifest oluşturulmadan önce doğrulanan teknik commit: 2c70bc3f78cdc68e7752ca
 
 - R42-R1 [özgün kaynak yeniden doğrulaması](host/multi_cycle_reference.py),[gerçek TR/EN arayüz](host/multi_cycle_reference_gui.py),[test](host/test_multi_cycle_verification.py),4 yeni+2 etkilenen=6/6 PASS; tüm özgün kayıt SHA256 ve kanonik istatistik yeniden hesaplama,uydurulmuş istatistik reddi,anlık doğrulama etiketi. Mevcut R42 15 hedefli tarihsel PASS korunur. [Devir](docs/engineering/114_LA08_R42_R1_SOURCE_VERIFICATION.md). R43 adım süreleri.
 
+- ÜRÜN01: [Ürün geliştirme ve eksiksiz teslim standardı V1.0](docs/product/00_TESLIM_KOSULLARI.md) bağlayıcı; %70/%20/%10 normal tur hedefi, zorunlu kabul atlanmaz. [TR/EN güncel kılavuz](docs/product/01_LA05_KULLANIM_TR_EN.md), [donanım revizyon dosyası](docs/product/02_DONANIM_REVIZYON_DOSYASI.md), [saha ihracı](hardware/R2DTR19/export_field_delivery.py) gerçek120ref/288pin/98net; [eğitim örneği](host/make_training.py) 3 gerçek okuyucu açılışı, sentetik. Tam R19 şema/PCB/üretim açık; G1–G3 kapıları korunur. [Devir](docs/engineering/115_LA08_URUN_ODAKLI_TESLIM01.md).
+
 ## 4. Kanıt arşivleri ve kalıcılık
 Aşağıdakiler tarihsel doğrulanmış teslim kayıtlarıdır, bu manifesto turunda ZIP baytları yeniden edinilmedi. GitHub ikili aktarımı tamamlanmış sayılmaz. Her tur gerçek arşivi erişilebilir kaynaktan edin, SHA256/byte/CRC/manifest doğrula, nested zinciri koru; dosya kimliği veya URL uydurma. Yeni arşiv için gerçek erişilebilir konum ve restore komutu kaydet; sohbet sandbox geçicidir. Kalıcı Library veya yetkili repo ikili saklama başarıyla doğrulanmadıkça PERSISTENCE_OPEN. Kota veya aktarım engeli varsa izinsiz silme yok, durumu açık yaz.
 | Arşiv | Bayt | SHA256 | CRC/manifest |
@@ -197,6 +199,7 @@ Kapanış: yeni numaralı engineering devir belgesi, doküman indeksi, bu manife
 Bu komut, tarihsel uzun promptların yerine giriş noktasıdır; canlı kayıt okunmadan kendi başına bütün geçmişi temsil etmez.
 
 ## 8. Değişiklik kaydı
+M1.51 2026-12-08: Kullanıcı ürün odaklı eksiksiz teslim standardı, güncel kılavuz, R19 saha pin/BOM/net ihracı ve sentetik öğrenme kayıtları. Parent 9f75bf3ae90940530fb028f3556248d008c4345e. Test tekrarı yok, Actions/Library yok.
 M1.50 2026-12-08: R42-R1 özgün kaynaklardan yeniden hesaplanan model doğrulaması,4 yeni+2 etkilenen PASS. Parent 5c5d865fa05958ee50cc84a65ae56effd78796fe. Actions/Library yok.
 M1.49 2026-12-08: R42 gerçek LA05 çoklu kayıt referansı,15 hedefli PASS,9 yeni test. Parent 2ff544e06fb215967e8b035af7ff6a0ad5d1e7af. Actions/Library yok.
 M1.48 2026-12-08: R42-C01 çoklu kayıt referansı,7/7 yeni PASS,PARTIAL. Parent 64f88ab93d582cc9a725ef85529b65726057a3fb. Actions/Library yok.
