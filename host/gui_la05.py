@@ -10,6 +10,7 @@ from pulse_search import ScanCancelled
 from dwell_reference import coverage
 from wave_workbench import WaveWorkbench
 from wave_bookmark_gui import BookmarkWorkbench
+from workbench_sections import WorkbenchSections
 
 # Load a diagnostic tool only when requested. Preserve the original public
 # names (including existing callers that import or patch them).
@@ -44,14 +45,15 @@ def _resolve(name):
     return globals()[name] if name in globals() else __getattr__(name)
 
 
-class ProtocolWorkbench(WaveWorkbench,BookmarkWorkbench,Workbench):
+class ProtocolWorkbench(WorkbenchSections,WaveWorkbench,BookmarkWorkbench,Workbench):
     def __init__(self,window,port='',language='TR'):
         self.pending_jump=self.active_jump=self.jump_worker=None
         self.jump_results=queue.Queue()
         super().__init__(window,port,language)
         window.title('LA05 — '+self.t('Olay ve çevrim teşhisi','Event and cycle diagnosis'))
         window.geometry(f'{min(1180,window.winfo_screenwidth()-40)}x{min(800,window.winfo_screenheight()-80)}')
-        diagnostics=ttk.Frame(window);diagnostics.pack(fill='x',before=self.canvas)
+        self.init_sections()
+        diagnostics=self.section_row('diagnostics')
         response=ttk.Button(diagnostics,text=self.t('Kanal tepki süresi','Channel response timing'),command=self.response_scan)
         response.pack(side='left',padx=4);self.controls.append(response)
         sequence=ttk.Button(diagnostics,text=self.t('Çok adımlı sinyal sırası','Multi-step signal order'),command=lambda:self.open_tool('open_signal_order'))
@@ -60,14 +62,14 @@ class ProtocolWorkbench(WaveWorkbench,BookmarkWorkbench,Workbench):
         level.pack(side='left',padx=4);self.controls.append(level)
         multi=ttk.Button(diagnostics,text=self.t('Çoklu kural teşhisi','Multi-rule diagnosis'),command=lambda:self.open_tool('open_multi_rule'))
         multi.pack(side='left',padx=4);self.controls.append(multi)
-        advanced=ttk.Frame(window);advanced.pack(fill='x',before=self.canvas)
+        advanced=self.section_row('diagnostics')
         profile=ttk.Button(advanced,text=self.t('Makine teşhis profilleri','Machine diagnosis profiles'),command=lambda:self.open_tool('open_profile_tool'))
         profile.pack(side='left',padx=4);self.controls.append(profile)
         matrix=ttk.Button(advanced,text=self.t('Durum ve geçiş teşhisi','State and transition diagnosis'),command=lambda:self.open_tool('open_state_matrix'))
         matrix.pack(side='left',padx=4);self.controls.append(matrix)
         reference=ttk.Button(advanced,text=self.t('Referans geçiş teşhisi','Reference transition diagnosis'),command=lambda:self.open_tool('open_reference'))
         reference.pack(side='left',padx=4);self.controls.append(reference)
-        cycles=ttk.LabelFrame(window,text=self.t('Çevrim teşhisi','Cycle diagnosis'),padding=3);cycles.pack(fill='x',before=self.canvas)
+        cycles=ttk.LabelFrame(self.section_frames['diagnostics'],text=self.t('Çevrim teşhisi','Cycle diagnosis'),padding=3);cycles.pack(fill='x')
         for i,(tr,en,command) in enumerate((
             ('Süre referansı ve sapma teşhisi','Dwell reference diagnosis',lambda:self.open_tool('open_dwell')),
             ('Makine çevrim teşhisi','Machine cycle diagnosis',self.cycle_scan),
@@ -78,7 +80,7 @@ class ProtocolWorkbench(WaveWorkbench,BookmarkWorkbench,Workbench):
             button.grid(row=i//2,column=i%2,sticky='ew',padx=3,pady=1);self.controls.append(button)
         cycles.columnconfigure(0,weight=1);cycles.columnconfigure(1,weight=1)
         ttk.Label(cycles,text=self.t('Kayıt aç → Çoklu kayıt çevrim referansı → Adım süreleri → Trend raporu → Gecikme yükü → Matris → Kritik olaylar.','Open recording → Multi-record cycle reference → Step timing → Trend report → Delay burden → Matrix → Critical events.'),wraplength=1000,justify='left').grid(row=2,column=0,columnspan=2,sticky='w',padx=3)
-        selection=ttk.Frame(window);selection.pack(fill='x',before=self.canvas)
+        selection=self.section_row('diagnostics')
         self.decode_pages=tk.StringVar(window,value='1')
         ttk.Label(selection,text=self.t('Çözümleme sayfası (1–32)','Decode pages (1–32)')).pack(side='left')
         self.page_count=ttk.Combobox(selection,textvariable=self.decode_pages,values=tuple(range(1,33)),width=4,state='readonly')
@@ -95,7 +97,7 @@ class ProtocolWorkbench(WaveWorkbench,BookmarkWorkbench,Workbench):
         self.jump_label=ttk.Label(jumpbar,wraplength=650);self.jump_label.pack(side='left',fill='x',expand=True)
         self.jump_apply=ttk.Button(jumpbar,text=self.t('Konumu aç','Open location'),command=self.apply_jump);self.jump_apply.pack(side='left')
         self.jump_discard=ttk.Button(jumpbar,text=self.t('Vazgeç','Discard'),command=self.discard_jump);self.jump_discard.pack(side='left')
-        self.window.stage_diagnostic_jump=self.stage_jump;self.refresh_jump();self.init_wave_controls();self.init_bookmarks()
+        self.window.stage_diagnostic_jump=self.stage_jump;self.refresh_jump();self.init_wave_controls();self.init_bookmarks();self.finish_sections()
 
     def refresh_jump(self):
         j=self.pending_jump

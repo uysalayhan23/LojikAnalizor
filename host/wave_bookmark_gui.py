@@ -16,12 +16,12 @@ import wave_record_review as records
 class BookmarkWorkbench:
     def init_bookmarks(self):
         self.bookmarks=[];self.bookmark_worker=None;self.bookmark_results=queue.Queue()
-        bar=ttk.Frame(self.window,padding=3);bar.pack(fill='x',before=self.canvas)
+        bar=self.section_row('memory',padding=3)
         self.bookmark_choice=ttk.Combobox(bar,state='disabled',width=32);self.bookmark_choice.pack(side='left',fill='x',expand=True)
         self.bookmark_buttons={}
         for key,tr,en,fn in (('add','Ölçümü sakla','Keep pair',self.keep_pair),('restore','Geri aç','Restore',self.restore_pair),('import','İçe al','Import',self.import_pairs),('export','Dışa aktar','Export',self.export_pairs)):
             b=ttk.Button(bar,text=self.t(tr,en),command=fn);b.pack(side='left',padx=2);self.bookmark_buttons[key]=b
-        notes=ttk.Frame(self.window,padding=3);notes.pack(fill='x',before=self.canvas)
+        notes=self.section_row('memory',padding=3)
         ttk.Label(notes,text=self.t('Etiket','Label')).pack(side='left')
         self.bookmark_label=ttk.Entry(notes,width=16);self.bookmark_label.pack(side='left',padx=2)
         ttk.Label(notes,text=self.t('Not','Note')).pack(side='left')
@@ -29,28 +29,28 @@ class BookmarkWorkbench:
         for key,tr,en,fn in (('annotate','Notu kaydet','Save note',self.annotate_pair),('relocate','Kaynağı eşleştir','Relink source',self.relocate_pair),('import_moved','Taşınmış JSON','Moved JSON',self.import_moved_pairs),('report','Servis CSV','Service CSV',self.report_pairs)):
             b=ttk.Button(notes,text=self.t(tr,en),command=fn);b.pack(side='left',padx=2);self.bookmark_buttons[key]=b
         self.review_policies={};self.review_results=[]
-        rb=ttk.Frame(self.window,padding=3);rb.pack(fill='x',before=self.canvas)
+        rb=self.section_row('review',padding=3)
         self.review_group=ttk.Label(rb,width=24);self.review_group.pack(side='left')
         ttk.Label(rb,text='min/max µs').pack(side='left')
         self.review_min=ttk.Entry(rb,width=8);self.review_min.pack(side='left',padx=2)
         self.review_max=ttk.Entry(rb,width=8);self.review_max.pack(side='left',padx=2)
         for key,tr,en,fn in (('limits','Sınırı kaydet','Set limits',self.set_review_limits),('clear_limits','Kaldır','Clear',self.clear_review_limits),('review','Değerlendir','Review',self.review_pairs),('review_csv','Kabul CSV','Review CSV',self.export_review)):
             b=ttk.Button(rb,text=self.t(tr,en),command=fn);b.pack(side='left',padx=2);self.bookmark_buttons[key]=b
-        pb=ttk.Frame(self.window,padding=3);pb.pack(fill='x',before=self.canvas)
+        pb=self.section_row('review',padding=3)
         self.policy_info=ttk.Label(pb);self.policy_info.pack(side='left',fill='x',expand=True)
         for key,tr,en,fn in (('policy_import','Profil aç','Load profile',self.import_policy),('policy_export','Profil kaydet','Save profile',self.export_policy),('policy_clear','Tüm sınırları kaldır','Clear all limits',self.clear_policy)):
             b=ttk.Button(pb,text=self.t(tr,en),command=fn);b.pack(side='left',padx=2);self.bookmark_buttons[key]=b
-        gb=ttk.Frame(self.window,padding=3);gb.pack(fill='x',before=self.canvas)
+        gb=self.section_row('evidence',padding=3)
         self.group_rows=[];self.group_choice=ttk.Combobox(gb,state='disabled',width=30);self.group_choice.pack(side='left',fill='x',expand=True)
         self.group_choice.bind('<<ComboboxSelected>>',lambda e:self.refresh_bookmarks())
         self.group_detail=ttk.Label(gb);self.group_detail.pack(side='left',padx=3)
         b=ttk.Button(gb,text=self.t('En büyük sapmayı aç','Open worst deviation'),command=self.open_worst);b.pack(side='left');self.bookmark_buttons['worst']=b
-        eb=ttk.Frame(self.window,padding=3);eb.pack(fill='x',before=self.canvas)
+        eb=self.section_row('evidence',padding=3)
         self.outside_rows=[];self.outside_choice=ttk.Combobox(eb,state='disabled',width=42);self.outside_choice.pack(side='left',fill='x',expand=True)
         self.outside_choice.bind('<<ComboboxSelected>>',lambda e:self.refresh_bookmarks())
         for key,tr,en,fn in (('ranked','Seçili sapmayı aç','Open selected deviation',self.open_ranked),('group_csv','Grup CSV','Group CSV',self.export_group)):
             b=ttk.Button(eb,text=self.t(tr,en),command=fn);b.pack(side='left',padx=2);self.bookmark_buttons[key]=b
-        self.record_bar=ttk.Frame(self.window,padding=3)
+        self.record_bar=ttk.Frame(self.section_frames['evidence'],padding=3)
         self.record_rows=[];self.record_items=[];self.record_snapshot=None;self.record_group=None
         self.record_choice=ttk.Combobox(self.record_bar,state='disabled',width=28);self.record_choice.grid(row=0,column=0,sticky='ew',padx=2)
         self.record_pair=ttk.Combobox(self.record_bar,state='disabled',width=28);self.record_pair.grid(row=0,column=1,sticky='ew',padx=2)
@@ -61,7 +61,7 @@ class BookmarkWorkbench:
         self.record_detail=ttk.Label(self.record_bar);self.record_detail.grid(row=1,column=0,columnspan=2,sticky='w',padx=2)
         self.record_identity=ttk.Entry(self.record_bar,state='readonly',width=28);self.record_identity.grid(row=1,column=2,columnspan=2,sticky='ew',padx=2)
         self.record_bar.columnconfigure(0,weight=1);self.record_bar.columnconfigure(1,weight=1)
-        self.review_info=ttk.Label(self.window,padding=3,wraplength=1000);self.review_info.pack(fill='x',before=self.status)
+        self.review_info=ttk.Label(self.section_frames['review'],padding=3,wraplength=1000);self.review_info.pack(fill='x')
         self.bookmark_choice.bind('<<ComboboxSelected>>',lambda e:self.load_annotation());self.load_annotation()
 
     def import_policy(self):
@@ -169,8 +169,10 @@ class BookmarkWorkbench:
             self.record_pair.configure(values=[f"P{r['row']['page']+1} A{r['row']['a']}/B{r['row']['b']} {r['row']['us']:+d} µs {r['status']}" for r in items])
             if items:self.record_pair.current(next((i for i,r in enumerate(items) if r==previous),next((i for i,r in enumerate(items) if r['row']==record['worst']),0)))
             else:self.record_pair.set('')
-        if self.record_rows and not self.record_bar.winfo_manager():self.record_bar.pack(fill='x',before=self.canvas)
-        elif not self.record_rows and self.record_bar.winfo_manager():self.record_bar.pack_forget()
+        if self.record_rows and not self.record_bar.winfo_manager():
+            self.record_bar.pack(fill='x');self.window.after_idle(self.section_resize)
+        elif not self.record_rows and self.record_bar.winfo_manager():
+            self.record_bar.pack_forget();self.window.after_idle(self.section_resize)
         detail='';identity=''
         if record:
             detail=f"n={record['count']} | P/O/N={record['PASS']}/{record['OUTSIDE']}/{record['NOT_CONFIGURED']} | min/max={record['min']:+d}/{record['max']:+d} µs"
@@ -317,6 +319,7 @@ class BookmarkWorkbench:
             if g['deviation'] is not None:detail+=f" | Δ={g['deviation']:+d} µs"
         self.group_detail.configure(text=detail)
         for k,b in self.bookmark_buttons.items():b.configure(state='normal' if enabled[k] else 'disabled')
+        self.section_resize()
 
     def show_bookmarks(self,rows,selected=None):
         self.bookmarks=rows

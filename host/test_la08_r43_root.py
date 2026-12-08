@@ -75,6 +75,7 @@ class RootChainTests(unittest.TestCase):
                 def exercise_workbench(wb):
                     try:
                         self.assertIs(wb.window.grab_current(),wb.window);self.assertIn('LA05',wb.window.title());self.assertEqual(wb.tr,tr)
+                        wb.section_buttons['diagnostics'].invoke();self.root.update()
                         start=self.button(wb.window,'Çoklu kayıt çevrim referansı' if tr else 'Multi-record cycle reference')
                         self.assertIn(start,wb.controls);self.assertTrue(start.winfo_ismapped());self.assertGreater(wb.canvas.winfo_height(),100)
                         self.assertLess(start.winfo_rooty(),wb.canvas.winfo_rooty())

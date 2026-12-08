@@ -29,7 +29,7 @@ class WaveWorkbench:
         self.wave_label=ttk.Label(bar);self.wave_label.pack(side='left',padx=4,fill='x',expand=True)
         self.wave_scroll=ttk.Scrollbar(self.window,orient='horizontal',command=self.wave_scroll_command)
         self.wave_scroll.pack(fill='x',before=self.info)
-        edgebar=ttk.Frame(self.window,padding=3);edgebar.pack(fill='x',before=self.canvas)
+        edgebar=self.section_row('edges',padding=3)
         ttk.Label(edgebar,text=self.t('Kenar (kaynak CH)','Edge (source CH)')).pack(side='left')
         self.edge_mode=ttk.Combobox(edgebar,state='readonly',values=(self.t('Örnek','Sample'),self.t('Kenara hizala','Snap to edge')),width=15);self.edge_mode.current(0);self.edge_mode.pack(side='left',padx=3)
         self.edge_polarity=ttk.Combobox(edgebar,state='readonly',values=(self.t('Tümü','Both'),self.t('Yükselen','Rising'),self.t('Düşen','Falling')),width=10);self.edge_polarity.current(0);self.edge_polarity.pack(side='left',padx=3)
@@ -39,7 +39,7 @@ class WaveWorkbench:
             b=ttk.Button(edgebar,text=self.t(tr,en),command=lambda d=direction:self.edge_step(d));b.pack(side='left',padx=3);self.edge_buttons[direction]=b
         for widget in (self.edge_mode,self.edge_polarity,self.edge_cursor):widget.bind('<<ComboboxSelected>>',lambda e:self.draw())
         self.edge_note=ttk.Label(edgebar);self.edge_note.pack(side='left',padx=4,fill='x',expand=True)
-        pairbar=ttk.Frame(self.window,padding=3);pairbar.pack(fill='x',before=self.canvas)
+        pairbar=self.section_row('edges',padding=3)
         self.pair_mode=ttk.Combobox(pairbar,state='readonly',values=(self.t('Ortak CH','Shared CH'),self.t('Bağımsız A/B','Independent A/B')),width=17);self.pair_mode.current(0);self.pair_mode.pack(side='left',padx=3)
         self.pair_channels=[];self.pair_polarities=[]
         for name,initial in (('A',0),('B',1)):
