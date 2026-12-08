@@ -329,3 +329,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [Zorunlu teslim standardı](product/00_TESLIM_KOSULLARI.md)
 - [Güncel LA05 TR/EN kılavuzu](product/01_LA05_KULLANIM_TR_EN.md)
 - [Donanım revizyon dosyası](product/02_DONANIM_REVIZYON_DOSYASI.md)
+- [116 — ÜRÜN02 tam mantıksal donanım teslimi](engineering/116_LA08_URUN_ODAKLI_TESLIM02.md)
+- [R19 tam şema ve revizyon kapısı](product/03_R19_TAM_SEMA_VE_REVIZYON_KAPISI.md)
