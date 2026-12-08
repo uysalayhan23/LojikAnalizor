@@ -315,3 +315,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [109 — R41 bağımsız çevrim referansı arayüzü](engineering/109_LA08_R41_CYCLE_REFERENCE_GUI.md)
 
 - [110 — R41-R1 gerçek LA05 bütünleşik kabul](engineering/110_LA08_R41_R1_LA05_NATIVE.md)
+
+- [111 — R41-R1 iki dilde ek bütünleşik kabul](engineering/111_LA08_R41_R1_BILINGUAL_ACCEPTANCE.md)
