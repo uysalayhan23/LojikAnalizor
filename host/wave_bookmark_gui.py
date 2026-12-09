@@ -418,6 +418,8 @@ class BookmarkWorkbench:
                             self.pair_report_review.install_navigation(value)
                         elif kind=='pair_report_cycle':
                             self.pair_report_review.install_cycle_navigation(value)
+                        elif kind=='pair_report_neighbor':
+                            self.pair_report_review.install_neighbor_navigation(value)
                         elif kind=='pair_report_review':
                             self.pair_report_review.install(value);self.status.configure(text=self.t('Rapor ve iki kaynak doğrulandı','Report and both sources verified'))
                         elif kind=='pair_report':
@@ -430,16 +432,16 @@ class BookmarkWorkbench:
                         elif kind in ('import','relocate'):self.show_bookmarks(value);self.status.configure(text=self.t('Ölçümler doğrulandı','Bookmarks verified'))
                         else:self.status.configure(text=self.t('Dışa aktarıldı','Exported')+f' | {value}')
                     elif key=='cancel' or self.stop.is_set():
-                        if kind in ('pair_report_review','pair_report_open','pair_report_cycle'):self.pair_report_review.invalidate(self.t('İnceleme iptal edildi','Inspection cancelled'))
+                        if kind in ('pair_report_review','pair_report_open','pair_report_cycle','pair_report_neighbor'):self.pair_report_review.invalidate(self.t('İnceleme iptal edildi','Inspection cancelled'))
                         if kind in ('pair_compare','pair_compare_open','pair_report'):self.pair_compare.invalidate()
                         self.status.configure(text=self.t('İptal edildi','Cancelled'))
                     else:
-                        if kind in ('pair_report_review','pair_report_open','pair_report_cycle'):self.pair_report_review.invalidate(self.t('Rapor doğrulanamadı: ','Report verification failed: ')+str(value))
+                        if kind in ('pair_report_review','pair_report_open','pair_report_cycle','pair_report_neighbor'):self.pair_report_review.invalidate(self.t('Rapor doğrulanamadı: ','Report verification failed: ')+str(value))
                         if kind in ('pair_compare','pair_compare_open','pair_report'):self.pair_compare.invalidate()
                         if kind in ('worst','ranked','group_export','record_pair','record_export'):self.invalidate_review()
                         self.status.configure(text=value)
                 except (ValueError,OSError) as exc:
-                    if kind in ('pair_report_review','pair_report_open','pair_report_cycle'):self.pair_report_review.invalidate(self.t('Rapor doğrulanamadı: ','Report verification failed: ')+str(exc))
+                    if kind in ('pair_report_review','pair_report_open','pair_report_cycle','pair_report_neighbor'):self.pair_report_review.invalidate(self.t('Rapor doğrulanamadı: ','Report verification failed: ')+str(exc))
                     if kind in ('pair_compare','pair_compare_open','pair_report'):self.pair_compare.invalidate()
                     if kind in ('worst','ranked','group_export','record_pair','record_export'):self.invalidate_review()
                     self.status.configure(text=str(exc))

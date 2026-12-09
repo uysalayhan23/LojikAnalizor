@@ -20,6 +20,7 @@ class PairReportReviewPanel:
         self.cycle_key = None
         self.cycle_focus_key = None
         self.cycle_focus_data = None
+        self.cycle_interval = None
         self.cycle_focus_options = ()
         self.selection = None
         self.replacements = [None, None]
@@ -283,6 +284,7 @@ class PairReportReviewPanel:
         self.cycle_position.configure(text='')
         self.cycle_count = 0
         self.cycle_focus_data = None
+        self.cycle_interval = None
         self.cycle_focus_tools.grid_remove()
         self.cycle_focus_detail.grid_remove()
         self.cycle_focus_detail.configure(text='')
@@ -338,6 +340,7 @@ class PairReportReviewPanel:
         self.cycle_open_button.configure(state='normal' if ready and self.cycle_focus_data is not None and callable(getattr(self.owner, 'install_cycle', None)) else 'disabled')
 
     def draw_cycle_focus(self, interval):
+        self.cycle_interval = interval
         t = self.owner.t
         options = cycle_focus.choices(interval)
         self.cycle_focus_options = tuple((role, channel) for role, channel, _ in options)
@@ -421,6 +424,64 @@ class PairReportReviewPanel:
             raise ValueError('Selected cycle changed before display')
         inspection.check_live(fresh)
         self.owner.install_cycle(pair, index, segments, selected)
+        self.bind_main_cycle(snapshot, selection, ordinal, cursors, selected)
+
+    def bind_main_cycle(self, snapshot, selection, ordinal, cursors, selected):
+        marker = getattr(self.owner, 'cycle_marker', None)
+        if marker is not None:
+            marker['report_context'] = (snapshot, selection, ordinal, cursors, dict(selected))
+            self.owner.refresh_wave()
+
+    def main_cycle_context(self, marker):
+        if marker is None or self.result is None:return None
+        context = marker.get('report_context')
+        if context is None:return None
+        snapshot, selection, ordinal, cursors, selected = context
+        if (snapshot is not self.result or self.cycle_interval is None
+                or (self.cycle_focus_key, self.cycle_index, (self.cursor_us,self.cursor2_us), self.cycle_focus_data)
+                   != (selection,ordinal,cursors,selected)):
+            return None
+        return context
+
+    def main_neighbor_ordinal(self, marker, step):
+        context = self.main_cycle_context(marker)
+        if context is None:return None
+        return inspection.neighbor_ordinal(self.cycle_interval, context[4], step)
+
+    def open_main_neighbor(self, step):
+        owner = self.owner
+        if owner.worker or owner.closing or owner.window.grab_current() not in (None,owner.window):return
+        marker = owner.valid_cycle_marker()
+        context = self.main_cycle_context(marker)
+        if context is None or marker['channel'] not in owner.visible_bits():return
+        ordinal = self.main_neighbor_ordinal(marker, step)
+        if ordinal is None:return
+        snapshot, selection, _, cursors, current = context
+        target = cycle_focus.focus(snapshot['preview'], self.cycle_interval, selection, ordinal)
+        if target is None:return
+        a,b,c = target['ticks'];row = snapshot['comparison']['rows'][selection[0]]
+        if not messagebox.askyesno('LA05', owner.t('Komşu çevrimi ana dalgada aç?\nA/B imleçleri ve görünüm değişecek.', 'Open adjacent cycle in main wave?\nA/B cursors and view will change.') + f"\n{row['path']} | P{row['page']+1} | CH{selection[1]} | {a}→{b}→{c}", parent=owner.window):return
+        if (owner.worker or owner.closing or owner.valid_cycle_marker() is not marker
+                or self.main_cycle_context(marker) is not context or marker['channel'] not in owner.visible_bits()):return
+        owner.bookmark_start('pair_report_neighbor', lambda stop: (marker, context, step,
+            inspection.prepare_neighbor_navigation(snapshot, selection, cursors, current, step, target, stop)))
+
+    def install_neighbor_navigation(self, value):
+        marker, context, step, navigation = value
+        fresh, selection, ordinal, cursors, selected, pair, index, segments = navigation
+        owner = self.owner
+        if (owner.valid_cycle_marker() is not marker or self.main_cycle_context(marker) is not context
+                or marker['channel'] not in owner.visible_bits() or self.main_neighbor_ordinal(marker, step) != ordinal):
+            raise ValueError('Adjacent cycle context changed before display')
+        snapshot = context[0]
+        if any(fresh[key] != snapshot[key] for key in ('path','sha256','original_rows','effective_paths','data','preview')):
+            raise ValueError('Report selection changed')
+        inspection.check_live(fresh)
+        owner.install_cycle(pair,index,segments,selected)
+        self.cycle_index = ordinal
+        self.draw_preview()
+        self.refresh()
+        self.bind_main_cycle(snapshot, selection, ordinal, cursors, selected)
 
     def step_cycle(self, step):
         if self.owner.worker or self.owner.closing or self.result is None or not 0 <= self.cycle_index+step < self.cycle_count:
@@ -523,6 +584,8 @@ class PairReportReviewPanel:
             enabled = ready and self.result is not None and (action != 0 or active is not None)
             button.configure(state='normal' if enabled else 'disabled')
         self.refresh_cycle_buttons()
+        if callable(getattr(self.owner,'refresh_cycle_neighbors',None)):
+            self.owner.refresh_cycle_neighbors(getattr(self.owner,'cycle_marker',None),ready)
         report_value = self.selection[0]+' | SHA256 '+self.selection[1] if selected else ''
         if self.selected_report.get() != report_value:
             self.set_entry(self.selected_report, report_value)

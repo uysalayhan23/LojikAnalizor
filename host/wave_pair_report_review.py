@@ -179,3 +179,32 @@ def prepare_cycle_navigation(snapshot, selection, ordinal, cursors, selected, ca
     if cancelled():
         raise ScanCancelled()
     return fresh, selection, ordinal, cursors, verified, pair, index, segments
+
+
+def neighbor_ordinal(interval, selected, step):
+    """Only the immediate same-channel cycle sharing the actual rising boundary."""
+    if type(step) is not int or step not in (-1, 1) or selected is None:
+        return None
+    entry = next((ch for ch in interval['panels'][selected['role']]['channels']
+                  if ch['channel'] == selected['channel']), None)
+    if entry is None:return None
+    cycles = entry['cycles']['cycles'];ordinal = selected['ordinal'];target = ordinal+step
+    if not 0 <= ordinal < len(cycles) or not 0 <= target < len(cycles):return None
+    if cycles[ordinal][:3] != selected['ticks']:return None
+    a,b,c = cycles[target][:3]
+    if (c != selected['ticks'][0] if step == -1 else a != selected['ticks'][2]):return None
+    return target
+
+
+def prepare_neighbor_navigation(snapshot, selection, cursors, current, step, target, cancelled=lambda: False):
+    """R43 explicitly reuses R36's full report/two-source SHA and real edge gate."""
+    import wave_pair_cycle_focus as focus
+    value = prepare_cycle_navigation(snapshot, selection, target['ordinal'], cursors, target, cancelled)
+    fresh = value[0]
+    interval = preview.inspect_cycles(fresh['preview'], *cursors)
+    if (focus.focus(fresh['preview'], interval, selection, current['ordinal']) != current
+            or neighbor_ordinal(interval, current, step) != target['ordinal']):
+        raise ValueError('Adjacent cycle context changed')
+    check_live(fresh)
+    if cancelled():raise ScanCancelled()
+    return value

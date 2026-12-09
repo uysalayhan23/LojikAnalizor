@@ -80,6 +80,11 @@ class WaveWorkbench(WaveDisplayControls):
             b.pack(side='left',padx=2);self.cycle_fit_buttons[key]=b
         self.cycle_previous=None
         self.cycle_return_button=ttk.Button(self.cycle_focus_bar,text=self.t('↶ Geri','↶ Back'),command=self.restore_cycle_view)
+        self.cycle_neighbor_buttons={}
+        for step,tr,en in ((-1,'← Ç','← C'),(1,'Ç →','C →')):
+            button=ttk.Button(self.cycle_focus_bar,text=self.t(tr,en),width=4,
+                              command=lambda step=step:self.pair_report_review.open_main_neighbor(step))
+            self.cycle_neighbor_buttons[step]=button
         self.draw()
 
     def visible_bits(self):
@@ -334,6 +339,17 @@ class WaveWorkbench(WaveDisplayControls):
             self.cycle_previous=None
             self.draw()
 
+    def refresh_cycle_neighbors(self, marker, ready):
+        panel=getattr(self,'pair_report_review',None)
+        for step,button in getattr(self,'cycle_neighbor_buttons',{}).items():
+            context=panel.main_cycle_context(marker) if panel else None
+            enabled=bool(ready and context and marker['channel'] in self.visible_bits()
+                         and panel.main_neighbor_ordinal(marker,step) is not None)
+            button.configure(state='normal' if enabled else 'disabled')
+            if context is not None:
+                if not button.winfo_manager():button.pack(side='left',padx=1)
+            elif button.winfo_manager():button.pack_forget()
+
     def refresh_wave(self):
         if not hasattr(self,'wave_buttons'):return
         v=self.current_view();j=self.active_jump;ready=v is not None and not self.worker and not self.closing
@@ -347,6 +363,7 @@ class WaveWorkbench(WaveDisplayControls):
         self.refresh_cycle_focus(m,v,ready)
         self.refresh_cycle_fit(m,v,ready)
         self.refresh_cycle_return(m,v,ready)
+        self.refresh_cycle_neighbors(m,ready)
         if not v:self.wave_scroll.set(0,1);self.wave_label.configure(text='');return
         self.wave_scroll.set(*v.fractions())
         outside=j is not None and not v.lo<=j.tick<v.hi

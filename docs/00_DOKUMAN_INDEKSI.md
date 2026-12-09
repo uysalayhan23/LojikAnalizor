@@ -437,3 +437,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [169 — R43-R41 ana dalgada HIGH/LOW/tam çevrime sığdırma](engineering/169_LA08_R43_R41_MAIN_CYCLE_INTERVAL_FIT.md)
 
 - [170 — R43-R42 ana dalgada tek adımlı önceki görünümü geri yükleme](engineering/170_LA08_R43_R42_MAIN_CYCLE_VIEW_RETURN.md)
+
+- [171 — R43-R43 ana dalgada doğrulanmış komşu çevrime geçiş](engineering/171_LA08_R43_R43_MAIN_CYCLE_NEIGHBOR.md)
