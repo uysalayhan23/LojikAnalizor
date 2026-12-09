@@ -1,0 +1,363 @@
+diff --git a/host/wave_display_controls.py b/host/wave_display_controls.py
+--- a/host/wave_display_controls.py
++++ b/host/wave_display_controls.py
+@@ -19,9 +19,9 @@
+         entry.bind('<Return>', lambda e: self.apply_display_name())
+         self.display_apply = ttk.Button(bar, text=self.t('Uygula', 'Apply'), command=self.apply_display_name)
+         self.display_apply.pack(side='left', padx=2)
+-        self.display_save = ttk.Button(bar, text=self.t('Profil kaydet', 'Save profile'), command=self.choose_save_display)
++        self.display_save = ttk.Button(bar, text=self.t('Görünümü kaydet', 'Save display'), command=self.choose_save_display)
+         self.display_save.pack(side='left', padx=2)
+-        self.display_load = ttk.Button(bar, text=self.t('Profil yükle', 'Load profile'), command=self.choose_load_display)
++        self.display_load = ttk.Button(bar, text=self.t('Görünümü yükle', 'Load display'), command=self.choose_load_display)
+         self.display_load.pack(side='left', padx=2)
+ 
+     def display_profile(self):
+@@ -67,14 +67,14 @@
+ 
+     def choose_save_display(self):
+         if self.closing: return
+-        path = filedialog.asksaveasfilename(parent=self.window, title=self.t('Yeni görüntüleme profili', 'New display profile'), defaultextension='.json', filetypes=[('JSON', '*.json')])
++        path = filedialog.asksaveasfilename(parent=self.window, title=self.t('Yeni görüntüleme profili', 'New display profile'), defaultextension='.json', filetypes=[(self.t('Görüntüleme JSON', 'Display JSON'), '*.json')])
+         if not path or self.closing: return
+         try: save_profile(path, self.display_profile())
+         except (ValueError, OSError) as exc: self.display_error(exc)
+ 
+     def choose_load_display(self):
+         if self.closing: return
+-        path = filedialog.askopenfilename(parent=self.window, title=self.t('Görüntüleme profili yükle', 'Load display profile'), filetypes=[('JSON', '*.json')])
++        path = filedialog.askopenfilename(parent=self.window, title=self.t('Görüntüleme profili yükle', 'Load display profile'), filetypes=[(self.t('Görüntüleme JSON', 'Display JSON'), '*.json')])
+         if not path or self.closing: return
+         try: profile = load_profile(path)
+         except (ValueError, OSError) as exc:
+diff --git a/validation/r21_c02_data_path.py b/validation/r21_c02_data_path.py
+new file mode 100644
+--- /dev/null
++++ b/validation/r21_c02_data_path.py
+@@ -0,0 +1,120 @@
++"""C02 isolated native display controls + actual R8/R12-R18 evidence engines.
++Not a substitute for the complete LA05 launcher test. No serial or hardware.
++"""
++import hashlib
++import json
++import tempfile
++import tkinter as tk
++from tkinter import ttk
++from pathlib import Path
++from unittest.mock import patch
++import unittest
++from event_core import Event, BASE, CHANGE, HEART, STOP, event_row
++from session_index import SessionIndex
++from pulse_search import fingerprint
++from diagnostic_jump import Jump, prepare
++from wave_view import Viewport
++from wave_edges import EdgeIndex
++from wave_display_controls import WaveDisplayControls
++from wave_display_profile import DisplayProfile, load_profile
++import wave_bookmarks as memory
++import wave_service as service
++import wave_policy as policy
++import wave_review as review
++import wave_group_evidence as evidence
++import wave_record_review as records
++
++
++class Fixture(WaveDisplayControls):
++    """Only Tk layout/draw are a harness; data engines and display I/O are real."""
++    def __init__(self, root, tr, source):
++        self.window, self.tr, self.closing = root, tr, False
++        self.channel_visibility = [tk.BooleanVar(root, value=True) for _ in range(8)]
++        self.index = SessionIndex(source)
++        self.segments = self.index.page(0)
++        self.edge_index = EdgeIndex(self.segments)
++        self.view = Viewport(self.segments)
++        self.view.zoom(True,4)
++        self.channel, self.target = tk.IntVar(root,value=1), tk.IntVar(root,value=8)
++        self.cursors = [4,7]
++        self.draw_count = 0
++        self.init_display_profile()
++
++    def t(self, tr, en): return tr if self.tr else en
++    def section_row(self, key, **kw):
++        frame = ttk.Frame(self.window, **kw); frame.pack(); return frame
++    def draw(self): self.draw_count += 1
++
++
++class DataPathTests(unittest.TestCase):
++    def test_native_controls_preserve_all_seven_evidence_outputs(self):
++        root = tk.Tk()
++        try:
++            for tr in (True,False):
++                with self.subTest(tr=tr), tempfile.TemporaryDirectory() as directory:
++                    p = Path(directory); source = p/'source.jsonl'
++                    events = [Event(BASE,1,0),Event(CHANGE,4,1),Event(CHANGE,7,129),Event(CHANGE,10,0),Event(CHANGE,14,1),Event(CHANGE,17,129),Event(CHANGE,20,0),Event(HEART,30,0),Event(STOP,31,0)]
++                    source.write_text('\n'.join(map(json.dumps,[dict(type='session',version='LA04',period_us=100)]+[dict(event_row(e),sequence=i) for i,e in enumerate(events)]))+'\n',encoding='utf-8')
++                    raw = source.read_bytes(); digest = hashlib.sha256(raw).hexdigest()
++                    wb = Fixture(root,tr,source); root.update()
++                    idx, segments = wb.index, wb.segments
++                    self.assertEqual(fingerprint(idx,lambda:False),digest)
++                    jump = Jump(str(source.resolve()),digest,0,4,255,1,1,1,'first')
++                    self.assertEqual(prepare(jump)[1],segments)
++                    def capture_rows():
++                        return [service.annotate(memory.capture(idx,0,segments,a,b,0,7,1,1),'Motor','Original note') for a,b in ((4,7),(14,7),(4,17))]
++                    rows = capture_rows(); key = review.group(rows[0]); policies = {key:(0,500)}
++                    self.assertEqual([r['us'] for r in rows],[300,-700,1300])
++                    def snapshot(prefix, observations):
++                        writers = {'r12.json':lambda dst:memory.export([service.measurement(r) for r in observations],dst),
++                                   'r13.json':lambda dst:service.export(observations,dst),
++                                   'r15.json':lambda dst:policy.export(policies,dst),
++                                   'r13.csv':lambda dst:service.report(observations,dst),
++                                   'r14.csv':lambda dst:review.report(observations,policies,dst),
++                                   'r17.csv':lambda dst:evidence.report(observations,policies,key,dst),
++                                   'r18.csv':lambda dst:records.report(observations,policies,key,dst)}
++                        output = {}
++                        for name, writer in writers.items():
++                            dest = p/(prefix+'-'+name); writer(dest); output[name]=dest.read_bytes()
++                        return output
++                    before=snapshot('before',rows); span=(wb.view.lo,wb.view.hi)
++                    self.assertEqual(wb.display_save['text'],'Görünümü kaydet' if tr else 'Save display')
++                    self.assertEqual(wb.display_load['text'],'Görünümü yükle' if tr else 'Load display')
++                    for bit,name in ((0,'Saat'),(7,'Çıkış')):
++                        wb.display_channel.current(bit); wb.refresh_display_editor(); wb.display_name.set(name); wb.display_apply.invoke()
++                    for bit in range(1,8): wb.channel_visibility[bit].set(False)
++                    dest=p/'view.json'
++                    with patch('wave_display_controls.filedialog.asksaveasfilename',return_value=str(dest)) as dialog:
++                        wb.display_save.invoke()
++                        self.assertEqual(dialog.call_args.kwargs['filetypes'][0][0],'Görüntüleme JSON' if tr else 'Display JSON')
++                    saved=dest.read_bytes(); profile=load_profile(dest)
++                    self.assertEqual(profile.identity(7),'CH8 (Çıkış)')
++                    self.assertEqual(profile.visible,(True,False,False,False,False,False,False,False))
++                    wb.apply_display_profile(DisplayProfile())
++                    with patch('wave_display_controls.filedialog.askopenfilename',return_value=str(dest)) as dialog:
++                        wb.display_load.invoke()
++                        self.assertEqual(dialog.call_args.kwargs['filetypes'][0][0],'Görüntüleme JSON' if tr else 'Display JSON')
++                    self.assertEqual(wb.display_profile(),profile)
++                    with patch('wave_display_controls.filedialog.askopenfilename',return_value=str(p/'before-r15.json')), patch('wave_display_controls.messagebox.showerror') as err:
++                        wb.display_load.invoke(); err.assert_called_once()
++                    self.assertEqual(wb.display_profile(),profile)
++                    with self.assertRaises(ValueError): policy.read(dest)
++                    with self.assertRaises(ValueError): service.read(dest)
++                    self.assertEqual(dest.read_bytes(),saved)
++                    after_rows=capture_rows(); self.assertEqual(after_rows,rows)
++                    self.assertEqual(snapshot('after',after_rows),before)
++                    self.assertEqual((wb.channel.get(),wb.target.get(),wb.cursors),(1,8,[4,7]))
++                    self.assertEqual((wb.view.lo,wb.view.hi),span)
++                    self.assertIs(wb.segments,segments)
++                    self.assertEqual(wb.edge_index.pair(4,7,0,7,1,1)['us'],300)
++                    self.assertEqual(prepare(jump)[1],segments)
++                    self.assertEqual(memory.restore(service.measurement(rows[0]))[1],segments)
++                    self.assertEqual(source.read_bytes(),raw)
++                    self.assertEqual(fingerprint(idx,lambda:False),digest)
++                    for name,data in before.items():
++                        print(f'{"TR" if tr else "EN"} {name} {len(data)} bytes byte-identical')
++                    for child in root.winfo_children(): child.destroy()
++        finally: root.destroy()
++
++
++if __name__=='__main__': unittest.main()
+diff --git a/validation/r21_c02_native.py b/validation/r21_c02_native.py
+new file mode 100644
+--- /dev/null
++++ b/validation/r21_c02_native.py
+@@ -0,0 +1,170 @@
++"""R21: real LA05 root, source-verified memory and display-only I/O."""
++import hashlib
++import json
++import tempfile
++import time
++import tkinter as tk
++import unittest
++from pathlib import Path
++from unittest.mock import patch
++
++from event_core import Event, BASE, CHANGE, HEART, STOP, event_row
++from session_index import SessionIndex
++from pulse_search import fingerprint
++from wave_display_profile import DisplayProfile, load_profile
++from gui import COLORS
++import diagnostic_jump
++import gui_la05
++import wave_bookmarks as memory
++import wave_service as service
++import wave_policy as policy
++import wave_review as review
++import wave_group_evidence as evidence
++import wave_record_review as records
++
++
++class DisplayIntegrationTests(unittest.TestCase):
++    def wait(self, predicate):
++        deadline = time.monotonic() + 5
++        while not predicate():
++            if time.monotonic() >= deadline: self.fail('native worker/window timeout')
++            self.root.update()
++            time.sleep(0.01)
++
++    def root_exists(self):
++        try: return bool(self.root.winfo_exists())
++        except tk.TclError: return False
++
++    def test_real_root_display_profiles_preserve_measurement_evidence(self):
++        with tempfile.TemporaryDirectory() as directory:
++            base = Path(directory)
++            source = base / 'source.jsonl'
++            events = [Event(BASE,1,0), Event(CHANGE,4,1), Event(CHANGE,7,129),
++                      Event(CHANGE,10,0), Event(CHANGE,14,1), Event(CHANGE,17,129),
++                      Event(CHANGE,20,0), Event(HEART,30,0), Event(STOP,31,0)]
++            source.write_text('\n'.join(map(json.dumps,[dict(type='session',version='LA04',period_us=100)]+[dict(event_row(e),sequence=i) for i,e in enumerate(events)]))+'\n',encoding='utf-8')
++            raw = source.read_bytes()
++            digest = hashlib.sha256(raw).hexdigest()
++            self.root = tk.Tk()
++            app = gui_la05.LA05App(self.root)
++            callbacks = []
++            self.root.report_callback_exception = lambda *a: callbacks.append(a[1])
++            try:
++                for lang in ('TR','EN'):
++                    app.lang.set(lang); app.rebuild(); self.root.update()
++                    folder = base / lang; folder.mkdir()
++                    errors = []; real = gui_la05.ProtocolWorkbench
++                    def factory(*args):
++                        wb = real(*args)
++                        wb.window.after(60, lambda: exercise(wb))
++                        return wb
++                    def exercise(wb):
++                        try:
++                            def idle():
++                                self.wait(lambda: wb.worker is None)
++                            def select(widget,index):
++                                widget.current(index); widget.event_generate('<<ComboboxSelected>>'); self.root.update()
++                            def set_name(bit,name):
++                                select(wb.display_channel,bit)
++                                wb.display_name.set(name); wb.display_apply.invoke(); self.root.update()
++                            def export_snapshot(prefix):
++                                row = wb.bookmark_selection()
++                                rows = list(wb.bookmarks); policies = dict(wb.review_policies)
++                                key = review.group(row)
++                                writers = {
++                                    'r12.json': lambda p: memory.export([service.measurement(r) for r in rows],p),
++                                    'r13.json': lambda p: service.export(rows,p),
++                                    'r15.json': lambda p: policy.export(policies,p),
++                                    'r13.csv': lambda p: service.report(rows,p),
++                                    'r14.csv': lambda p: review.report(rows,policies,p),
++                                    'r17.csv': lambda p: evidence.report(rows,policies,key,p),
++                                    'r18.csv': lambda p: records.report(rows,policies,key,p),
++                                }
++                                output = {}
++                                for name,write in writers.items():
++                                    target = folder / (prefix+'-'+name)
++                                    write(target); output[name] = target.read_bytes()
++                                return output
++                            wb.window.geometry('800x600'); wb.load(str(source)); self.root.update()
++                            j = diagnostic_jump.Jump(str(source.resolve()),fingerprint(SessionIndex(source),lambda:False),0,4,255,1,1,1,'first')
++                            wb.stage_jump(j); wb.jump_apply.invoke(); idle()
++                            select(wb.pair_mode,1); select(wb.pair_channels[1],7)
++                            select(wb.pair_polarities[0],1); select(wb.pair_polarities[1],1)
++                            wb.target.set(8); wb.cursors=[4,7]; wb.draw()
++                            wb.bookmark_buttons['add'].invoke(); idle()
++                            self.assertEqual(len(wb.bookmarks),1)
++                            self.assertEqual(wb.bookmarks[0]['sha256'],digest)
++                            wb.bookmark_label.delete(0,'end'); wb.bookmark_label.insert(0,'Machine timing')
++                            wb.bookmark_note.delete(0,'end'); wb.bookmark_note.insert(0,'Original note')
++                            wb.bookmark_buttons['annotate'].invoke()
++                            wb.review_min.delete(0,'end'); wb.review_min.insert(0,'0')
++                            wb.review_max.delete(0,'end'); wb.review_max.insert(0,'500')
++                            wb.bookmark_buttons['limits'].invoke()
++                            original_row = dict(wb.bookmarks[0]); original_policy = dict(wb.review_policies)
++                            self.assertEqual(original_policy[review.group(original_row)],(0,500))
++                            before = export_snapshot('before')
++                            self.assertEqual(json.loads(before['r12.json'])['schema'],'LA43-R12/1')
++                            self.assertEqual(json.loads(before['r13.json'])['schema'],'LA43-R13/1')
++                            self.assertEqual(json.loads(before['r15.json'])['schema'],'LA43-R15/1')
++                            wb.section_buttons['edges'].invoke(); self.root.update()
++                            wb.wave_buttons['in'].invoke(); v = wb.current_view()
++                            span = (v.lo,v.hi); segments = wb.segments; edge_index = wb.edge_index
++                            set_name(0,'Saat'); set_name(7,'Çıkış')
++                            for bit in range(1,8): wb.visibility_buttons[bit].invoke()
++                            self.root.update()
++                            self.assertEqual(wb.visible_bits(),(0,))
++                            self.assertIn('CH1 (Saat)',wb.pair_info['text'])
++                            self.assertIn('CH8 (Çıkış)',wb.pair_info['text'])
++                            self.assertIn('+300 µs',wb.pair_info['text'])
++                            for alias in ('CH1 (Saat)','CH8 (Çıkış)'):
++                                self.assertEqual(wb.info['text'].count(alias),1)
++                                self.assertEqual(wb.pair_info['text'].count(alias),1)
++                            self.assertIn('Gizli:' if wb.tr else 'Hidden:',wb.pair_info['text'])
++                            self.assertEqual((v.lo,v.hi),span)
++                            self.assertIs(wb.segments,segments); self.assertIs(wb.edge_index,edge_index)
++                            self.assertEqual((wb.channel.get(),wb.target.get()),(1,8))
++                            self.assertEqual(wb.edge_channel(1),7)
++                            self.assertEqual(wb.active_jump,j)
++                            label = next(i for i in wb.canvas.find_withtag('channel_1') if wb.canvas.type(i)=='text')
++                            self.assertTrue(wb.canvas.itemcget(label,'text').startswith('CH1'))
++                            self.assertEqual(wb.canvas.itemcget(label,'fill'),COLORS[0])
++                            self.assertFalse(wb.canvas.find_withtag('channel_8'))
++                            saved = folder / 'display.json'
++                            with patch('wave_display_controls.filedialog.asksaveasfilename',return_value=str(saved)):
++                                wb.display_save.invoke()
++                                self.assertTrue(saved.exists()); data = saved.read_bytes()
++                                with patch('wave_display_controls.messagebox.showerror') as err:
++                                    wb.display_save.invoke(); err.assert_called_once()
++                            self.assertEqual(saved.read_bytes(),data)
++                            profile = load_profile(saved); self.assertEqual(profile.names[7],'Çıkış')
++                            self.assertEqual(profile.visible,(True,False,False,False,False,False,False,False))
++                            wb.apply_display_profile(DisplayProfile())
++                            with patch('wave_display_controls.filedialog.askopenfilename',return_value=str(saved)):
++                                wb.display_load.invoke()
++                            self.assertEqual(wb.display_profile(),profile)
++                            # An R15 tolerance profile is not a display profile, and vice versa.
++                            with patch('wave_display_controls.filedialog.askopenfilename',return_value=str(folder/'before-r15.json')), patch('wave_display_controls.messagebox.showerror') as err:
++                                wb.display_load.invoke(); err.assert_called_once()
++                            self.assertEqual(wb.display_profile(),profile)
++                            with self.assertRaises(ValueError): policy.read(saved)
++                            with self.assertRaises(ValueError): service.read(saved)
++                            self.assertEqual(wb.bookmarks,[original_row]); self.assertEqual(wb.review_policies,original_policy)
++                            self.assertEqual(export_snapshot('after'),before)
++                            wb.bookmark_buttons['restore'].invoke(); idle()
++                            self.assertEqual(wb.cursors,[4,7]); self.assertEqual(wb.display_profile(),profile)
++                            self.assertEqual(wb.active_jump,j); self.assertEqual(source.read_bytes(),raw)
++                            self.assertEqual(fingerprint(wb.index,lambda:False),digest)
++                            self.assertEqual(wb.bookmark_selection(),original_row)
++                        except BaseException as exc:
++                            errors.append(exc)
++                        finally:
++                            wb.close()
++                    with patch.object(gui_la05,'ProtocolWorkbench',side_effect=factory):
++                        self.root.nametowidget(self.root.cget('menu')).invoke(1)
++                    if errors: raise errors[0]
++                    self.assertFalse(callbacks,callbacks); self.assertIsNone(self.root.grab_current())
++            finally:
++                app.close(); self.wait(lambda:not self.root_exists())
++
++
++if __name__ == '__main__': unittest.main()
+diff --git a/host/wave_workbench.py b/host/wave_workbench.py
+--- a/host/wave_workbench.py
++++ b/host/wave_workbench.py
+@@ -94,7 +94,7 @@
+         if not hasattr(self,'pair_info'):return
+         if not self.independent_pair() or not self.current_view():self.pair_info.configure(text='');return
+         a,b=self.cursors;ca,cb=(self.edge_channel(i) for i in (0,1))
+-        hidden=self.hidden_note(((f'A {self.channel_identity(ca)}',ca),(f'B {self.channel_identity(cb)}',cb)))
++        hidden=self.hidden_note(((f'A CH{ca+1}',ca),(f'B CH{cb+1}',cb)))
+         try:r=self.edge_index.pair(a,b,ca,cb,self.edge_filter(0),self.edge_filter(1))
+         except ValueError:self.pair_info.configure(text=f'A {self.channel_identity(ca)} → B {self.channel_identity(cb)} | '+self.t('A→B: iki uygun gerçek kenar ve kesintisiz gözlem gerekli.','A→B: two matching observed edges in one contiguous block required.')+hidden);return
+         kinds={'after':self.t('B sonra','B after A'),'before':self.t('B önce','B before A'),'same_tick':self.t('Aynı gözlenen tick; fiziksel eşzamanlılık kanıtı değil','Same observed tick; not proof of physical simultaneity'),'same_edge':self.t('Aynı kenar','Same edge')}
+@@ -224,7 +224,8 @@
+             label='' if polarity is None else (' ↑' if polarity else ' ↓')
+             states.append(f'{name}={time_ms(tick)} ms ['+(f'{raw:02X}' if raw is not None else self.t('sınır/örnek yok','boundary/no sample'))+']'+label)
+         source=self.channel_identity(self.channel.get()-1);target=self.channel_identity(self.target.get()-1)
+-        prefix=' | '.join(states)+f' | {source} → {target}'+self.hidden_note(((source,self.channel.get()-1),(target,self.target.get()-1)))
++        source_ch=f'CH{self.channel.get()}';target_ch=f'CH{self.target.get()}'
++        prefix=' | '.join(states)+f' | {source} → {target}'+self.hidden_note(((source_ch,self.channel.get()-1),(target_ch,self.target.get()-1)))
+         if self.independent_pair():prefix=self.t('Ortak kaynak ölçümü: ','Shared source measurement: ')+prefix
+         if a==b:self.info.configure(text=prefix+' | A = B');return
+         try:
+@@ -233,6 +234,6 @@
+             detail=self.edge_index.interval(a,b,self.channel.get()-1)
+         except ValueError:self.info.configure(text=prefix+' | '+self.t('Kesintisiz ölçüm aralığı yok','No contiguous measurement interval'));return
+         kinds={'span':self.t('Aralık','Span'),'high':'HIGH','low':'LOW','period':self.t('Tek periyot','One period')}
+-        prefix+=f" | {source} {kinds[detail['kind']]} {detail['ticks']} tick | "+self.t('Kenar','Edges')+f"={detail['edges']}"
++        prefix+=f" | {source_ch} {kinds[detail['kind']]} {detail['ticks']} tick | "+self.t('Kenar','Edges')+f"={detail['edges']}"
+         fmt=lambda n:'—' if n is None else f'{n:.3f}'
+-        self.info.configure(text=prefix+f" | Δt={m['delta_us']} µs | {source} {fmt(m['frequency_hz'])} Hz  {fmt(m['duty_pct'])}% | HIGH/LOW µs {m['high_us'][:5]}/{m['low_us'][:5]} | {target} Δrise={fmt(d)} µs")
++        self.info.configure(text=prefix+f" | Δt={m['delta_us']} µs | {source_ch} {fmt(m['frequency_hz'])} Hz  {fmt(m['duty_pct'])}% | HIGH/LOW µs {m['high_us'][:5]}/{m['low_us'][:5]} | {target_ch} Δrise={fmt(d)} µs")

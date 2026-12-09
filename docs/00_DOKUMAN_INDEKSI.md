@@ -389,3 +389,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [145 — R43-R20 kanal görünürlüğü ve okunabilir dalga çizimi](engineering/145_LA08_R43_R20_WAVE_VISIBILITY.md)
 
 - [146 — R43-R21-C01 teknik kanal adları ve görüntüleme profili adayı (PARTIAL)](engineering/146_LA08_R43_R21_C01_DISPLAY_PROFILE.md)
+
+- [147 — R43-R21-C02 gerçek veri yolu bütünleşmesi ve profil ayrımı (PARTIAL)](engineering/147_LA08_R43_R21_C02_DATA_PATH.md)
