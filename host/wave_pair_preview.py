@@ -113,7 +113,27 @@ def read_cursor(model, position):
     return tuple(values)
 
 
-def draw(canvas, preview, t, cursor=None):
+def inspect_interval(model, first, second):
+    """Separate nominal displacement from observed coverage; both endpoints required."""
+    endpoints = read_cursor(model, first), read_cursor(model, second)
+    lo, hi = sorted((first, second))
+    span = hi-lo
+    values = []
+    for i, panel in enumerate(model['panels']):
+        observed = sum(max(0, min(b,hi)-max(a,lo)) for a,b,_ in panel['runs'])
+        missing = span-observed
+        lost = max(0, hi-max(lo,panel['observed_end'])) if panel['lost'] else 0
+        start, end = endpoints[0][i], endpoints[1][i]
+        unknown = start['tick'] is None or end['tick'] is None
+        values.append(dict(first=start, second=end, observed_us=observed,
+                           missing_us=missing, lost_us=lost, gap_us=missing-lost,
+                           endpoint_unknown=unknown,
+                           continuous=span>0 and not unknown and missing==0))
+    return dict(signed_us=second-first, span_us=span, panels=tuple(values),
+                comparable=model['comparable'])
+
+
+def draw(canvas, preview, t, cursor=None, cursor2=None):
     """Draw only observed horizontal runs and contiguous real transitions."""
     canvas.delete('all')
     if preview is None:
@@ -161,6 +181,12 @@ def draw(canvas, preview, t, cursor=None):
             end=x(panel['observed_end'])
             canvas.create_line(end,73,end,124,fill='#f87171',width=2,tags=('lost',))
             canvas.create_text(end,73,text='LOST',fill='#fca5a5',anchor='se' if end>right-48 else 'sw')
+        if cursor is not None and cursor2 is not None:
+            start, end = max(lo,min(cursor,cursor2)), min(hi,max(cursor,cursor2))
+            if start < end:
+                canvas.create_line(x(start),70,x(end),70,fill='#a78bfa',width=3,tags=('interval',))
         if cursor is not None and lo <= cursor < hi:
             canvas.create_line(x(cursor),73,x(cursor),124,fill='#f472b6',width=2,dash=(4,2),tags=('shared_cursor',f'cursor{i}'))
+        if cursor2 is not None and lo <= cursor2 < hi:
+            canvas.create_line(x(cursor2),73,x(cursor2),124,fill='#c4b5fd',width=2,dash=(2,4),tags=('second_cursor',f'cursor2_{i}'))
     text(8, 154, t('Taralı: gözlenmedi/sayfa dışı · LOST: son gözlenen sınır', 'Shaded: unobserved/outside page · LOST: last observed boundary'))

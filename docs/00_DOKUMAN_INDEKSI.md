@@ -411,3 +411,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [156 — R43-R28 ortak mini dalga zoom/pan/fit](engineering/156_LA08_R43_R28_PAIR_PREVIEW_ZOOM.md)
 
 - [157 — R43-R29 ortak nominal mini dalga imleci](engineering/157_LA08_R43_R29_PAIR_PREVIEW_CURSOR.md)
+
+- [158 — R43-R30 çift nominal imleç ve gözlenen aralık](engineering/158_LA08_R43_R30_PAIR_PREVIEW_INTERVAL.md)

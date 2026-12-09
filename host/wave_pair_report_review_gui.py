@@ -1,5 +1,5 @@
 """Inline report inspection, separate from saved-pair selection and memory."""
-from tkinter import ttk, filedialog, Canvas
+from tkinter import ttk, filedialog, Canvas, IntVar
 from pathlib import Path
 import hashlib
 from wave_pair_compare_gui import pair_text
@@ -13,6 +13,7 @@ class PairReportReviewPanel:
         self.result = None
         self.preview_bounds = None
         self.cursor_us = None
+        self.cursor2_us = None
         self.selection = None
         self.replacements = [None, None]
         t = owner.t
@@ -66,6 +67,12 @@ class PairReportReviewPanel:
         self.preview_range.grid(row=14, column=0, columnspan=3, sticky='w')
         self.cursor_tools = ttk.Frame(frame)
         self.cursor_tools.grid(row=15, column=0, columnspan=3, sticky='ew')
+        self.cursor_role = IntVar(master=frame, value=0)
+        self.cursor_roles = []
+        for role, label in ((0, 'I · '+t('Pembe', 'Pink')), (1, 'II · '+t('Mor', 'Violet'))):
+            button = ttk.Radiobutton(self.cursor_tools, text=label, value=role, variable=self.cursor_role, command=self.refresh)
+            button.pack(side='left', padx=2)
+            self.cursor_roles.append(button)
         self.cursor_buttons = {}
         for action, label in ((-1, t('İmleç −', 'Cursor −')), (1, t('İmleç +', 'Cursor +')), (0, t('İmleci sil', 'Clear cursor'))):
             button = ttk.Button(self.cursor_tools, text=label, command=lambda a=action: self.step_cursor(a))
@@ -73,6 +80,8 @@ class PairReportReviewPanel:
             self.cursor_buttons[action] = button
         self.cursor_detail = ttk.Label(frame, wraplength=680, justify='left')
         self.cursor_detail.grid(row=16, column=0, columnspan=3, sticky='w')
+        self.interval_detail = ttk.Label(frame, wraplength=680, justify='left')
+        self.interval_detail.grid(row=17, column=0, columnspan=3, sticky='w')
         self.preview_canvas.bind('<Button-1>', self.pick_cursor)
         self.preview_canvas.bind('<B1-Motion>', self.pick_cursor)
         frame.columnconfigure(1, weight=1)
@@ -83,19 +92,20 @@ class PairReportReviewPanel:
         entry.configure(state='normal'); entry.delete(0, 'end'); entry.insert(0, value); entry.configure(state='readonly')
 
     def draw_preview(self):
-        widgets = (self.preview_tools, self.preview_canvas, self.preview_range, self.cursor_tools, self.cursor_detail)
+        widgets = (self.preview_tools, self.preview_canvas, self.preview_range, self.cursor_tools, self.cursor_detail, self.interval_detail)
         if self.result is None:
             for widget in widgets:
                 widget.grid_remove()
             self.preview_range.configure(text='')
             self.cursor_detail.configure(text='')
+            self.interval_detail.configure(text='')
             preview.draw(self.preview_canvas, None, self.owner.t)
             return
         for widget in widgets:
             if not widget.winfo_manager():
                 widget.grid()
         model = preview.window(self.result['preview'], self.preview_bounds)
-        preview.draw(self.preview_canvas, model, self.owner.t, self.cursor_us)
+        preview.draw(self.preview_canvas, model, self.owner.t, self.cursor_us, self.cursor2_us)
         observed = [sum(b-a for a,b,_ in p['runs']) for p in model['panels']]
         lo, hi = self.preview_bounds
         self.preview_range.configure(text=f'{lo} … {hi} µs | Δt {hi-lo} µs | '+
@@ -103,6 +113,7 @@ class PairReportReviewPanel:
                                      f'{observed[0]}/{observed[1]} µs')
 
         self.draw_cursor_detail()
+        self.draw_interval_detail()
 
     def draw_cursor_detail(self):
         t = self.owner.t
@@ -111,7 +122,7 @@ class PairReportReviewPanel:
             return
         lo, hi = self.preview_bounds
         outside = '' if lo <= self.cursor_us < hi else t(' (pencere dışında)', ' (outside window)')
-        lines = [t('Nominal imleç: ', 'Nominal cursor: ')+f'{self.cursor_us:+d} µs'+outside]
+        lines = [t('I · Nominal imleç: ', 'I · Nominal cursor: ')+f'{self.cursor_us:+d} µs'+outside]
         for i, value in enumerate(preview.read_cursor(self.result['preview'], self.cursor_us)):
             role = t('Ref', 'Ref') if i == 0 else t('Aday', 'Candidate')
             levels = ' / '.join(f'{label} CH{ch}={level if level is not None else "UNKNOWN"}' for label,ch,level in zip('AB',value['channels'],value['levels']))
@@ -120,7 +131,35 @@ class PairReportReviewPanel:
             lines.append(f"{role} P{value['page']} | {sample} | {levels} | T={value['period_us']} µs")
         self.cursor_detail.configure(text='\n'.join(lines))
 
-    def set_cursor(self, value):
+    def draw_interval_detail(self):
+        t = self.owner.t
+        if self.cursor2_us is None:
+            self.interval_detail.configure(text='')
+            return
+        model = self.result['preview']
+        lo, hi = self.preview_bounds
+        outside = '' if lo <= self.cursor2_us < hi else t(' (pencere dışında)', ' (outside window)')
+        lines = [f'II: {self.cursor2_us:+d} µs'+outside]
+        for i, sample in enumerate(preview.read_cursor(model,self.cursor2_us)):
+            role = t('Ref', 'Ref') if i == 0 else t('Aday', 'Candidate')
+            tick = 'UNKNOWN' if sample['tick'] is None else f"tick {sample['tick']} ({sample['nominal_us']:+d} µs)"
+            levels = ' / '.join(f'{label} CH{ch}={level if level is not None else "UNKNOWN"}' for label,ch,level in zip('AB',sample['channels'],sample['levels']))
+            lines.append(f"{role} P{sample['page']} | {tick} | {levels} | T={sample['period_us']} µs")
+        if self.cursor_us is not None:
+            interval = preview.inspect_interval(model,self.cursor_us,self.cursor2_us)
+            lines.append(t('Nominal II−I: ', 'Nominal II−I: ')+f"{interval['signed_us']:+d} µs")
+            for i, value in enumerate(interval['panels']):
+                role = t('Ref', 'Ref') if i == 0 else t('Aday', 'Candidate')
+                status = (t('uç UNKNOWN', 'endpoint UNKNOWN') if value['endpoint_unknown'] else
+                          t('aynı konum', 'same position') if interval['span_us']==0 else
+                          t('kesintisiz kapsama', 'continuous coverage') if value['continuous'] else
+                          t('kesintili', 'interrupted'))
+                lines.append(f"{role}: {t('gözlenen', 'observed')} {value['observed_us']} µs | GAP {value['gap_us']} µs | LOST {value['lost_us']} µs | {status}")
+        self.interval_detail.configure(text='\n'.join(lines))
+
+    def set_cursor(self, value, role=0):
+        if type(role) is not int or role not in (0,1):
+            raise ValueError('Invalid cursor role')
         if self.owner.worker or self.owner.closing or self.result is None:
             return
         try:
@@ -131,7 +170,10 @@ class PairReportReviewPanel:
             self.invalidate(self.owner.t('Rapor doğrulanamadı: ', 'Report verification failed: ')+str(exc))
             self.refresh()
             return
-        self.cursor_us = value
+        if role == 0:
+            self.cursor_us = value
+        else:
+            self.cursor2_us = value
         self.draw_preview()
         self.refresh()
 
@@ -140,19 +182,20 @@ class PairReportReviewPanel:
             return
         value = preview.cursor_at(self.preview_canvas.winfo_width(), self.preview_bounds, event.x, event.y)
         if value is not None:
-            self.set_cursor(value)
+            self.set_cursor(value,self.cursor_role.get())
 
     def step_cursor(self, action):
         if self.result is None:
             return
+        role = self.cursor_role.get()
         if action == 0:
-            self.set_cursor(None)
+            self.set_cursor(None,role)
         else:
             lo, hi = self.preview_bounds
             step = max(p['row']['period_us'] for p in self.result['preview']['panels'])
-            current = self.cursor_us
+            current = self.cursor_us if role == 0 else self.cursor2_us
             value = current+action*step if current is not None and lo <= current < hi else min(hi-1,max(lo,0))
-            self.set_cursor(min(hi-1,max(lo,value)))
+            self.set_cursor(min(hi-1,max(lo,value)),role)
 
     def change_preview(self, action):
         if self.owner.worker or self.owner.closing or self.result is None:
@@ -171,6 +214,8 @@ class PairReportReviewPanel:
         self.result = None
         self.preview_bounds = None
         self.cursor_us = None
+        self.cursor2_us = None
+        self.cursor_role.set(0)
         self.draw_preview()
         for entry in self.entries:
             self.set_entry(entry, '')
@@ -193,8 +238,11 @@ class PairReportReviewPanel:
         for action, button in self.preview_buttons.items():
             enabled = ready and self.result is not None and preview.adjust(self.result['preview'], self.preview_bounds, action) != self.preview_bounds
             button.configure(state='normal' if enabled else 'disabled')
+        for button in self.cursor_roles:
+            button.configure(state='normal' if ready and self.result is not None else 'disabled')
+        active = self.cursor_us if self.cursor_role.get() == 0 else self.cursor2_us
         for action, button in self.cursor_buttons.items():
-            enabled = ready and self.result is not None and (action != 0 or self.cursor_us is not None)
+            enabled = ready and self.result is not None and (action != 0 or active is not None)
             button.configure(state='normal' if enabled else 'disabled')
         report_value = self.selection[0]+' | SHA256 '+self.selection[1] if selected else ''
         if self.selected_report.get() != report_value:
@@ -268,6 +316,8 @@ class PairReportReviewPanel:
         if self.result is None or self.result['preview'] != result['preview']:
             self.preview_bounds = (result['preview']['lo'], result['preview']['hi'])
             self.cursor_us = None
+            self.cursor2_us = None
+            self.cursor_role.set(0)
         self.result = result
         t = self.owner.t
         data, fresh = result['data'], result['comparison']
