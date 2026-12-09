@@ -395,3 +395,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [148 — R43-R21 gerçek LA05 native teknik kanal adları ve görüntüleme profilleri](engineering/148_LA08_R43_R21_C03_NATIVE_DISPLAY_PROFILE.md)
 
 - [149 — R43-R22-C01 iki saklı ölçüm karşılaştırma adayı (PARTIAL)](engineering/149_LA08_R43_R22_C01_PAIR_COMPARE.md)
+
+- [150 — R43-R22-C02 gerçek LA05 iki saklı ölçüm karşılaştırması](engineering/150_LA08_R43_R22_C02_NATIVE_PAIR_COMPARE.md)
