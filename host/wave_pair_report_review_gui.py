@@ -14,6 +14,9 @@ class PairReportReviewPanel:
         self.preview_bounds = None
         self.cursor_us = None
         self.cursor2_us = None
+        self.cycle_index = 0
+        self.cycle_count = 0
+        self.cycle_key = None
         self.selection = None
         self.replacements = [None, None]
         t = owner.t
@@ -88,6 +91,17 @@ class PairReportReviewPanel:
         self.edge_detail.grid(row=19, column=0, columnspan=3, sticky='w')
         self.pulse_detail = ttk.Label(frame, wraplength=680, justify='left')
         self.pulse_detail.grid(row=20, column=0, columnspan=3, sticky='w')
+        self.cycle_tools = ttk.Frame(frame)
+        self.cycle_tools.grid(row=21, column=0, columnspan=3, sticky='ew')
+        self.cycle_buttons = {}
+        for step, name in ((-1, t('Önceki çevrim', 'Previous cycle')), (1, t('Sonraki çevrim', 'Next cycle'))):
+            button = ttk.Button(self.cycle_tools, text=name, command=lambda d=step: self.step_cycle(d))
+            button.pack(side='left', padx=2)
+            self.cycle_buttons[step] = button
+        self.cycle_position = ttk.Label(self.cycle_tools)
+        self.cycle_position.pack(side='left', padx=4)
+        self.cycle_detail = ttk.Label(frame, wraplength=680, justify='left')
+        self.cycle_detail.grid(row=22, column=0, columnspan=3, sticky='w')
         self.preview_canvas.bind('<Button-1>', self.pick_cursor)
         self.preview_canvas.bind('<B1-Motion>', self.pick_cursor)
         frame.columnconfigure(1, weight=1)
@@ -111,6 +125,7 @@ class PairReportReviewPanel:
             self.edge_detail.grid_remove()
             self.pulse_detail.configure(text='')
             self.pulse_detail.grid_remove()
+            self.hide_cycles()
             preview.draw(self.preview_canvas, None, self.owner.t)
             return
         for widget in widgets:
@@ -151,6 +166,7 @@ class PairReportReviewPanel:
         self.edge_detail.grid_remove()
         self.pulse_detail.configure(text='')
         self.pulse_detail.grid_remove()
+        self.hide_cycles(reset=self.cursor_us is None or self.cursor2_us is None)
         if self.cursor2_us is None:
             self.interval_detail.configure(text='')
             return
@@ -164,7 +180,7 @@ class PairReportReviewPanel:
             levels = ' / '.join(f'{label} CH{ch}={level if level is not None else "UNKNOWN"}' for label,ch,level in zip('AB',sample['channels'],sample['levels']))
             lines.append(f"{role} P{sample['page']} | {tick} | {levels} | T={sample['period_us']} µs")
         if self.cursor_us is not None:
-            interval = preview.inspect_pulses(model,self.cursor_us,self.cursor2_us)
+            interval = preview.inspect_cycles(model,self.cursor_us,self.cursor2_us)
             lines.append(t('Nominal II−I: ', 'Nominal II−I: ')+f"{interval['signed_us']:+d} µs")
             for i, value in enumerate(interval['panels']):
                 role = t('Ref', 'Ref') if i == 0 else t('Aday', 'Candidate')
@@ -176,6 +192,7 @@ class PairReportReviewPanel:
             self.draw_level_detail(interval)
             self.draw_edge_detail(interval)
             self.draw_pulse_detail(interval)
+            self.draw_cycle_detail(interval)
         self.interval_detail.configure(text='\n'.join(lines))
 
     def draw_level_detail(self, interval):
@@ -232,6 +249,66 @@ class PairReportReviewPanel:
                     lines.append(f"{level} n={stats['count']} | min {width_text(stats['shortest'])} | max {width_text(stats['longest'])}")
         self.pulse_detail.configure(text='\n'.join(lines))
         self.pulse_detail.grid()
+
+    def hide_cycles(self, reset=True):
+        self.cycle_tools.grid_remove()
+        self.cycle_detail.grid_remove()
+        self.cycle_detail.configure(text='')
+        self.cycle_position.configure(text='')
+        self.cycle_count = 0
+        if reset:
+            self.cycle_key = None
+            self.cycle_index = 0
+
+    def draw_cycle_detail(self, interval):
+        t = self.owner.t
+        key = tuple(sorted((self.cursor_us, self.cursor2_us)))
+        if key != self.cycle_key:
+            self.cycle_key = key
+            self.cycle_index = 0
+        self.cycle_count = max(ch['cycles']['count'] for p in interval['panels'] for ch in p['channels'])
+        self.cycle_index = min(self.cycle_index, max(0, self.cycle_count-1))
+        self.cycle_position.configure(text=(f'{self.cycle_index+1}/{self.cycle_count}' if self.cycle_count else '0/0'))
+        lines = [t('Tam nominal çevrimler ↑→↑ · her kanalın sırası bağımsız', 'Complete nominal cycles ↑→↑ · independent channel order')]
+        for i, value in enumerate(interval['panels']):
+            role = t('Ref', 'Ref') if i == 0 else t('Aday', 'Candidate')
+            status = (t('tam kapsama', 'full coverage') if value['continuous'] else
+                      t('aynı konum', 'same position') if interval['span_us']==0 else
+                      t('eksik kapsama', 'incomplete coverage'))
+            for ch in value['channels']:
+                stats = ch['cycles']
+                def period_text(cycle):
+                    return 'UNKNOWN' if cycle is None else f'{cycle[5]} µs (tick {cycle[0]}→{cycle[2]})'
+                lines.append(f"{role} {ch['roles']} CH{ch['channel']} | n={stats['count']} | {status}")
+                lines.append(f"T min {period_text(stats['shortest'])} | max {period_text(stats['longest'])}")
+                if self.cycle_index < stats['count']:
+                    start, middle, end, high, low, period = stats['cycles'][self.cycle_index]
+                    lines.append(f"#{self.cycle_index+1} tick {start}→{middle}→{end} | HIGH {high} / LOW {low} µs | T {period} µs | HIGH {100*high/period:.2f}%")
+                else:
+                    lines.append(t('Bu sırada tam çevrim yok.', 'No complete cycle at this ordinal.'))
+        self.cycle_detail.configure(text='\n'.join(lines))
+        self.cycle_tools.grid()
+        self.cycle_detail.grid()
+        self.refresh_cycle_buttons()
+
+    def refresh_cycle_buttons(self):
+        ready = not self.owner.worker and not self.owner.closing and self.result is not None
+        for step, button in self.cycle_buttons.items():
+            enabled = ready and 0 <= self.cycle_index+step < self.cycle_count
+            button.configure(state='normal' if enabled else 'disabled')
+
+    def step_cycle(self, step):
+        if self.owner.worker or self.owner.closing or self.result is None or not 0 <= self.cycle_index+step < self.cycle_count:
+            return
+        try:
+            inspection.check_live(self.result)
+        except (ValueError, OSError) as exc:
+            self.invalidate(self.owner.t('Rapor doğrulanamadı: ', 'Report verification failed: ')+str(exc))
+            self.refresh()
+            return
+        self.cycle_index += step
+        self.draw_preview()
+        self.refresh()
 
     def set_cursor(self, value, role=0):
         if type(role) is not int or role not in (0,1):
@@ -320,6 +397,7 @@ class PairReportReviewPanel:
         for action, button in self.cursor_buttons.items():
             enabled = ready and self.result is not None and (action != 0 or active is not None)
             button.configure(state='normal' if enabled else 'disabled')
+        self.refresh_cycle_buttons()
         report_value = self.selection[0]+' | SHA256 '+self.selection[1] if selected else ''
         if self.selected_report.get() != report_value:
             self.set_entry(self.selected_report, report_value)
@@ -394,6 +472,8 @@ class PairReportReviewPanel:
             self.cursor_us = None
             self.cursor2_us = None
             self.cursor_role.set(0)
+            self.cycle_key = None
+            self.cycle_index = 0
         self.result = result
         t = self.owner.t
         data, fresh = result['data'], result['comparison']

@@ -233,6 +233,27 @@ def inspect_pulses(model, first, second):
     return dict(interval, panels=tuple(panels))
 
 
+def inspect_cycles(model, first, second):
+    """Join complete HIGH and LOW pulses at the same recorded falling edge."""
+    interval = inspect_pulses(model, first, second)
+    panels = []
+    for coverage in interval['panels']:
+        channels = []
+        for channel in coverage['channels']:
+            lows = {start: (end, width) for start, end, width in channel['low_pulses']['pulses']}
+            cycles = []
+            for start, middle, high in channel['high_pulses']['pulses']:
+                if middle in lows:
+                    end, low = lows[middle]
+                    cycles.append((start, middle, end, high, low, high+low))
+            stats = dict(count=len(cycles), cycles=tuple(cycles),
+                         shortest=min(cycles, key=lambda c: c[5], default=None),
+                         longest=max(cycles, key=lambda c: c[5], default=None))
+            channels.append(dict(channel, cycles=stats))
+        panels.append(dict(coverage, channels=tuple(channels)))
+    return dict(interval, panels=tuple(panels))
+
+
 def draw(canvas, preview, t, cursor=None, cursor2=None):
     """Draw only observed horizontal runs and contiguous real transitions."""
     canvas.delete('all')
