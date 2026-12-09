@@ -1,0 +1,449 @@
+diff --git a/host/wave_bookmark_gui.py b/host/wave_bookmark_gui.py
+--- a/host/wave_bookmark_gui.py
++++ b/host/wave_bookmark_gui.py
+@@ -11,6 +11,7 @@
+ import wave_group_review as group_review
+ import wave_group_evidence as evidence
+ import wave_record_review as records
++from wave_pair_compare_gui import PairComparisonPanel
+ 
+ 
+ class BookmarkWorkbench:
+@@ -63,6 +64,8 @@
+         self.record_bar.columnconfigure(0,weight=1);self.record_bar.columnconfigure(1,weight=1)
+         self.review_info=ttk.Label(self.section_frames['review'],padding=3,wraplength=1000);self.review_info.pack(fill='x')
+         self.bookmark_choice.bind('<<ComboboxSelected>>',lambda e:self.load_annotation());self.load_annotation()
++        self.pair_compare=PairComparisonPanel(self)
++        self.section_resize()
+ 
+     def import_policy(self):
+         if self.worker or self.closing:return
+@@ -319,6 +322,7 @@
+             if g['deviation'] is not None:detail+=f" | Δ={g['deviation']:+d} µs"
+         self.group_detail.configure(text=detail)
+         for k,b in self.bookmark_buttons.items():b.configure(state='normal' if enabled[k] else 'disabled')
++        if hasattr(self,'pair_compare'):self.pair_compare.refresh()
+         self.section_resize()
+ 
+     def show_bookmarks(self,rows,selected=None):
+@@ -383,20 +387,27 @@
+             if not self.closing:
+                 try:
+                     if key=='ok' and (kind in ('export','group_export','record_export') or not self.stop.is_set()):
+-                        if kind in ('restore','worst','ranked','record_pair'):
++                        if kind in ('restore','worst','ranked','record_pair','pair_compare_open'):
++                            if kind=='pair_compare_open':self.pair_compare.validate_navigation()
+                             self.install_pair(value[0],*value[1])
+-                            if kind in ('worst','ranked','record_pair'):
++                            if kind in ('worst','ranked','record_pair','pair_compare_open'):
+                                 self.bookmark_choice.current(self.bookmarks.index(value[0]));self.load_annotation()
++                        elif kind=='pair_compare':
++                            self.pair_compare.install(value);self.status.configure(text=self.t('İki ölçüm doğrulandı','Two saved pairs verified'))
+                         elif kind=='add':self.show_bookmarks(service.merge(self.bookmarks,[value]));self.status.configure(text=self.t('Ölçüm saklandı','Pair kept'))
+                         elif kind=='policy_import':self.review_policies=value;self.invalidate_review();self.load_review_group();self.status.configure(text=self.t('Tolerans profili alındı','Tolerance profile loaded'))
+                         elif kind=='review':self.review_results=value;self.update_review_info();self.status.configure(text=self.t('Nominal kabul doğrulandı','Nominal review verified'))
+                         elif kind in ('import','relocate'):self.show_bookmarks(value);self.status.configure(text=self.t('Ölçümler doğrulandı','Bookmarks verified'))
+                         else:self.status.configure(text=self.t('Dışa aktarıldı','Exported')+f' | {value}')
+-                    elif key=='cancel' or self.stop.is_set():self.status.configure(text=self.t('İptal edildi','Cancelled'))
++                    elif key=='cancel' or self.stop.is_set():
++                        if kind in ('pair_compare','pair_compare_open'):self.pair_compare.invalidate()
++                        self.status.configure(text=self.t('İptal edildi','Cancelled'))
+                     else:
++                        if kind in ('pair_compare','pair_compare_open'):self.pair_compare.invalidate()
+                         if kind in ('worst','ranked','group_export','record_pair','record_export'):self.invalidate_review()
+                         self.status.configure(text=value)
+                 except (ValueError,OSError) as exc:
++                    if kind in ('pair_compare','pair_compare_open'):self.pair_compare.invalidate()
+                     if kind in ('worst','ranked','group_export','record_pair','record_export'):self.invalidate_review()
+                     self.status.configure(text=str(exc))
+                 for b in self.controls:b.configure(state='normal')
+diff --git a/host/wave_pair_compare.py b/host/wave_pair_compare.py
+new file mode 100644
+--- /dev/null
++++ b/host/wave_pair_compare.py
+@@ -0,0 +1,40 @@
++"""Two explicitly selected saved observations; no automatic limits or causality."""
++from pulse_search import fingerprint, ScanCancelled
++import wave_bookmarks as memory
++import wave_service as service
++
++
++def physical_key(row):
++    r = service.measurement(row)
++    return tuple(r[k] for k in ('ca', 'pa', 'cb', 'pb', 'period_us'))
++
++
++def check_live(result):
++    """Cheap final signature guard before UI publication; not a live monitor."""
++    for index in result['indices']:
++        memory.live(index)
++
++
++def compare(reference, candidate, cancelled=lambda: False):
++    """Verify both actual recorded pairs, then compute candidate minus reference.
++
++    Labels/notes do not establish physical equivalence. Different ordered
++    channels, edge polarities or nominal periods have no comparison delta.
++    The source identities remain separate even for byte-identical recordings.
++    """
++    rows = tuple(service.check(r) for r in (reference, candidate))
++    if service.measurement(rows[0]) == service.measurement(rows[1]):
++        raise ValueError('Select two distinct saved measurements')
++    if cancelled():
++        raise ScanCancelled()
++    indices = tuple(service.restore(r, cancelled)[0] for r in rows)
++    for row, index in zip(rows, indices):
++        if fingerprint(index, cancelled) != row['sha256']:
++            raise ValueError('Recording changed during comparison')
++    if cancelled():
++        raise ScanCancelled()
++    comparable = physical_key(rows[0]) == physical_key(rows[1])
++    result = dict(rows=rows, indices=indices, comparable=comparable,
++                  delta_us=rows[1]['us'] - rows[0]['us'] if comparable else None)
++    check_live(result)
++    return result
+diff --git a/host/wave_pair_compare_gui.py b/host/wave_pair_compare_gui.py
+new file mode 100644
+--- /dev/null
++++ b/host/wave_pair_compare_gui.py
+@@ -0,0 +1,132 @@
++"""Inline R22 controls for the existing measurement memory section."""
++from pathlib import Path
++from tkinter import ttk
++import wave_pair_compare as comparison
++
++
++def pair_text(row):
++    arrow = lambda p: '↑' if p else '↓'
++    return (f"CH{row['ca']+1}{arrow(row['pa'])} → CH{row['cb']+1}{arrow(row['pb'])}"
++            f" | P{row['page']+1} | A{row['a']}/B{row['b']} | {row['us']:+d} µs")
++
++
++class PairComparisonPanel:
++    def __init__(self, owner):
++        self.owner = owner
++        self.rows = ()
++        self.result = None
++        t = owner.t
++        frame = ttk.LabelFrame(owner.section_frames['memory'], padding=3,
++                               text=t('İki ölçümü karşılaştır', 'Compare two saved pairs'))
++        frame.pack(fill='x')
++        self.choices, self.identities, self.open_buttons = [], [], []
++        for i, title in enumerate((t('Referans', 'Reference'), t('Karşılaştırılan', 'Candidate'))):
++            ttk.Label(frame, text=title).grid(row=i*2, column=0, sticky='w', padx=2)
++            choice = ttk.Combobox(frame, state='disabled', width=43)
++            choice.grid(row=i*2, column=1, sticky='ew', padx=2)
++            choice.bind('<<ComboboxSelected>>', self.selection_changed)
++            self.choices.append(choice)
++            button = ttk.Button(frame, text=t('Konumu aç', 'Open pair'),
++                                command=lambda i=i: self.open_pair(i), state='disabled')
++            button.grid(row=i*2, column=2, padx=2)
++            self.open_buttons.append(button)
++            identity = ttk.Entry(frame, state='readonly', width=43)
++            identity.grid(row=i*2+1, column=1, columnspan=2, sticky='ew', padx=2)
++            self.identities.append(identity)
++        self.run = ttk.Button(frame, text=t('Doğrula ve karşılaştır', 'Verify and compare'),
++                              command=self.request, state='disabled')
++        self.run.grid(row=4, column=0, columnspan=3, sticky='w', pady=2)
++        self.detail = ttk.Label(frame, wraplength=680, justify='left')
++        self.detail.grid(row=5, column=0, columnspan=3, sticky='w', padx=2)
++        frame.columnconfigure(1, weight=1)
++        self.refresh()
++
++    def selected(self):
++        return tuple(self.rows[w.current()] if 0 <= w.current() < len(self.rows) else None
++                     for w in self.choices)
++
++    def invalidate(self):
++        self.result = None
++        self.detail.configure(text=self.owner.t('İki farklı kayıtlı ölçüm seçin; doğrulama gerekli.',
++                                               'Choose two distinct saved pairs; verification required.'))
++
++    def selection_changed(self, _event=None):
++        self.invalidate()
++        self.refresh()
++
++    def refresh(self):
++        owner = self.owner
++        rows = tuple(dict(r) for r in owner.bookmarks)
++        if rows != self.rows:
++            previous = self.selected()
++            self.rows = rows
++            values = tuple(f"{i+1}. {Path(r['path']).name} | {pair_text(r)}" for i, r in enumerate(rows))
++            for w, old in zip(self.choices, previous):
++                w.configure(values=values)
++                if old in rows:
++                    w.current(rows.index(old))
++                else:
++                    w.set('')
++            self.invalidate()
++        selected = self.selected()
++        if self.result is not None and selected != self.result['rows']:
++            self.invalidate()
++        if self.result is None and not self.detail.cget('text'):
++            self.invalidate()
++        ready = not owner.worker and not owner.closing
++        for w, identity, row in zip(self.choices, self.identities, selected):
++            w.configure(state='readonly' if ready and rows else 'disabled')
++            text = '' if row is None else row['path'] + ' | SHA256 ' + row['sha256']
++            if identity.get() != text:
++                identity.configure(state='normal')
++                identity.delete(0, 'end'); identity.insert(0, text)
++                identity.configure(state='readonly')
++        self.run.configure(state='normal' if ready and None not in selected and selected[0] != selected[1] else 'disabled')
++        for b in self.open_buttons:
++            b.configure(state='normal' if ready and self.result is not None else 'disabled')
++
++    def request(self):
++        owner = self.owner
++        if owner.worker or owner.closing:
++            return
++        a, b = self.selected()
++        if a is None or b is None or a == b:
++            return
++        self.invalidate()
++        self.refresh()
++        owner.bookmark_start('pair_compare', lambda stop: comparison.compare(a, b, stop))
++
++    def install(self, result):
++        if self.selected() != result['rows']:
++            raise ValueError('Comparison selection changed')
++        comparison.check_live(result)
++        self.result = result
++        t = self.owner.t
++        a, b = result['rows']
++        delta = (t('Fark (karşılaştırılan − referans)', 'Difference (candidate − reference)')
++                 + f": {result['delta_us']:+d} µs" if result['comparable'] else
++                 t('Fark hesaplanmadı: fiziksel kanal/yön grupları farklı.',
++                   'Delta not computed: physical channel/edge groups differ.'))
++        self.detail.configure(text=t('Doğrulanmış anlık sonuç', 'Verified snapshot') + '\n'
++                              + t('Referans: ', 'Reference: ') + pair_text(a) + '\n'
++                              + t('Karşılaştırılan: ', 'Candidate: ') + pair_text(b) + '\n'
++                              + delta + ' | ' + t('Nominal; fiziksel nedensellik kanıtı değil.',
++                                                   'Nominal; not proof of physical causality.'))
++        self.refresh()
++
++    def validate_navigation(self):
++        if self.result is None or self.selected() != self.result['rows']:
++            raise ValueError('Comparison selection changed')
++        comparison.check_live(self.result)
++
++    def open_pair(self, which):
++        owner = self.owner
++        if owner.worker or owner.closing or self.result is None or self.selected() != self.result['rows']:
++            return
++        try:
++            self.validate_navigation()
++        except (ValueError, OSError) as exc:
++            self.invalidate(); self.refresh()
++            owner.status.configure(text=str(exc))
++            return
++        owner.open_group_pair(self.result['rows'][which], 'pair_compare_open')
+diff --git a/host/test_wave_pair_compare.py b/host/test_wave_pair_compare.py
+new file mode 100644
+--- /dev/null
++++ b/host/test_wave_pair_compare.py
+@@ -0,0 +1,106 @@
++"""R22: real recorded source comparison and inline Tk component acceptance."""
++import hashlib
++import json
++from pathlib import Path
++import tempfile
++import tkinter as tk
++from tkinter import ttk
++import unittest
++from unittest.mock import patch
++from event_core import Event, BASE, CHANGE, HEART, STOP, event_row
++from pulse_search import ScanCancelled
++from session_index import SessionIndex
++import wave_bookmarks as memory
++import wave_service as service
++import wave_pair_compare as compare
++from wave_pair_compare_gui import PairComparisonPanel
++
++
++def recording(path):
++    events = [Event(BASE,1,0), Event(CHANGE,4,1), Event(CHANGE,7,129),
++              Event(CHANGE,10,0), Event(CHANGE,14,1), Event(CHANGE,17,129),
++              Event(CHANGE,20,0), Event(HEART,30,0), Event(STOP,31,0)]
++    path.write_text('\n'.join(map(json.dumps, [dict(type='session', version='LA04', period_us=100)]
++        + [dict(event_row(e), sequence=i) for i,e in enumerate(events)]))+'\n', encoding='utf-8')
++    return SessionIndex(path)
++
++
++def rows(base):
++    a = recording(base/'ref.jsonl'); b = recording(base/'candidate.jsonl')
++    def capture(index, x, y, ca=0, cb=7, pa=1, pb=1):
++        return memory.capture(index, 0, index.page(0), x, y, ca, cb, pa, pb)
++    return [capture(a,4,7), capture(b,14,7), capture(b,4,17), capture(b,10,10,0,7,0,0)]
++
++
++class ComparisonTests(unittest.TestCase):
++    def test_signed_and_distinct_source_identity(self):
++        with tempfile.TemporaryDirectory() as folder:
++            base = Path(folder); a,b,c,d = rows(base)
++            original = {p:p.read_bytes() for p in base.iterdir()}
++            for ref, target, delta in ((a,b,-1000),(b,a,1000),(a,c,1000),(b,c,2000)):
++                result = compare.compare(ref,target)
++                self.assertEqual(result['delta_us'],delta)
++                self.assertTrue(result['comparable']); self.assertEqual(result['rows'],(ref,target))
++                self.assertEqual([r['sha256'] for r in result['rows']], [hashlib.sha256(original[Path(r['path'])]).hexdigest() for r in (ref,target)])
++            self.assertEqual(a['sha256'],b['sha256']); self.assertNotEqual(a['path'],b['path'])
++            mismatch = compare.compare(a,d)
++            self.assertFalse(mismatch['comparable']); self.assertIsNone(mismatch['delta_us'])
++            with self.assertRaises(ValueError): compare.compare(a,service.annotate(a,'Name','Note'))
++            self.assertEqual({p:p.read_bytes() for p in base.iterdir()},original)
++
++    def test_fail_closed(self):
++        with tempfile.TemporaryDirectory() as folder:
++            a,b,_,_ = rows(Path(folder)); p = Path(a['path']); raw = p.read_bytes()
++            with self.assertRaises(ScanCancelled): compare.compare(a,b,lambda:True)
++            with self.assertRaises(ValueError): compare.compare(a,dict(b,us=0))
++            result = compare.compare(a,b); p.write_bytes(raw+b' ')
++            with self.assertRaises(ValueError): compare.check_live(result)
++            with self.assertRaises(ValueError): compare.compare(a,b)
++            p.write_bytes(raw)
++            real = service.restore; n = 0
++            def change_during_restore(row, stop):
++                nonlocal n
++                value = real(row,stop); n += 1
++                if n == 2: p.write_bytes(raw+b' ')
++                return value
++            with patch('wave_service.restore', side_effect=change_during_restore):
++                with self.assertRaises(ValueError): compare.compare(a,b)
++
++    def test_inline_tk_component_both_languages(self):
++        # Only the host lifecycle is a fixture; real panel, real source engines.
++        with tempfile.TemporaryDirectory() as folder:
++            observations = rows(Path(folder)); root = tk.Tk()
++            try:
++                for lang in ('TR','EN'):
++                    class Owner:
++                        worker=None; closing=False
++                        def __init__(self):
++                            self.bookmarks=list(observations); self.opened=[]
++                            self.section_frames={'memory':ttk.Frame(root)}
++                            self.section_frames['memory'].pack()
++                            self.status=ttk.Label(root)
++                        def t(self,tr,en): return tr if lang=='TR' else en
++                        def bookmark_start(self,kind,fn): self.job=(kind,fn); self.worker=True; panel.refresh()
++                        def open_group_pair(self,row,kind): self.opened.append((row,kind)); service.restore(row)
++                    owner=Owner(); panel=PairComparisonPanel(owner); root.update()
++                    self.assertIn('disabled',str(panel.run['state']))
++                    for w,i in zip(panel.choices,(0,1)):
++                        w.current(i); w.event_generate('<<ComboboxSelected>>'); root.update()
++                    self.assertEqual(panel.selected(),tuple(observations[:2]))
++                    for w,r in zip(panel.identities,observations): self.assertIn(r['sha256'],w.get()); self.assertIn(r['path'],w.get())
++                    panel.run.invoke(); self.assertEqual(owner.job[0],'pair_compare'); self.assertIn('disabled',str(panel.run['state']))
++                    result=owner.job[1](lambda:False); owner.worker=None; panel.install(result)
++                    self.assertIn('-1000 µs',panel.detail['text']); panel.open_buttons[1].invoke()
++                    self.assertEqual(owner.opened,[(observations[1],'pair_compare_open')])
++                    panel.choices[1].current(3); panel.choices[1].event_generate('<<ComboboxSelected>>'); root.update()
++                    self.assertIsNone(panel.result); self.assertIn('disabled',str(panel.open_buttons[0]['state']))
++                    panel.run.invoke(); result=owner.job[1](lambda:False); owner.worker=None; panel.install(result)
++                    self.assertIsNone(result['delta_us']); self.assertIn('hesaplanmadı' if lang=='TR' else 'not computed',panel.detail['text'])
++                    # List edits invalidate, even if chosen indices are still usable.
++                    owner.bookmarks[0]=service.annotate(observations[0],'new','note'); panel.refresh(); self.assertIsNone(panel.result)
++                    self.assertIn('disabled',str(panel.open_buttons[0]['state']))
++                    owner.section_frames['memory'].destroy(); owner.status.destroy()
++            finally: root.destroy()
++
++
++if __name__=='__main__': unittest.main()
+diff --git a/host/test_wave_pair_compare_integration.py b/host/test_wave_pair_compare_integration.py
+new file mode 100644
+--- /dev/null
++++ b/host/test_wave_pair_compare_integration.py
+@@ -0,0 +1,92 @@
++"""R22 real LA05 root integration acceptance, no substitute product classes."""
++from pathlib import Path
++import tempfile
++import time
++import tkinter as tk
++import unittest
++from unittest.mock import patch
++import gui_la05
++import wave_service as service
++import diagnostic_jump
++from wave_display_profile import DisplayProfile
++from test_wave_pair_compare import rows
++
++
++class PairComparisonIntegrationTests(unittest.TestCase):
++    def wait(self, condition):
++        deadline = time.monotonic() + 8
++        while not condition():
++            if time.monotonic() >= deadline: self.fail('Native UI timeout')
++            self.root.update(); time.sleep(.01)
++        try: self.root.update()
++        except tk.TclError: pass
++
++    def exists(self):
++        try: return bool(self.root.winfo_exists())
++        except tk.TclError: return False
++
++    def test_real_native_two_saved_pairs(self):
++        with tempfile.TemporaryDirectory() as folder:
++            base = Path(folder); observations = rows(base); a,b,c,d = observations
++            original = {Path(r['path']):Path(r['path']).read_bytes() for r in observations}
++            saved = base/'memory.json'; service.export(observations,saved)
++            self.root = tk.Tk(); app = gui_la05.LA05App(self.root); callbacks = []
++            self.root.report_callback_exception = lambda *args:callbacks.append(args[1])
++            try:
++                for lang in ('TR','EN'):
++                    app.lang.set(lang); app.rebuild(); self.root.update()
++                    errors = []; real = gui_la05.ProtocolWorkbench
++                    def factory(*args):
++                        wb = real(*args); wb.window.after(60,lambda:exercise(wb)); return wb
++                    def exercise(wb):
++                        try:
++                            def idle(): self.wait(lambda:wb.worker is None)
++                            def select(w,i): w.current(i); w.event_generate('<<ComboboxSelected>>'); self.root.update()
++                            wb.window.geometry('800x600'); wb.load(a['path']); self.root.update()
++                            j=diagnostic_jump.Jump(a['path'],a['sha256'],0,4,255,1,1,1,'first')
++                            wb.stage_jump(j); wb.jump_apply.invoke(); idle()
++                            profile=DisplayProfile(('Saat','','','','','','','Çıkış'),(True,False,False,False,False,False,False,False))
++                            wb.apply_display_profile(profile); wb.wave_buttons['in'].invoke()
++                            v=wb.current_view(); before=(wb.index,wb.segments,wb.cursors[:],v.lo,v.hi,wb.active_jump)
++                            wb.section_buttons['memory'].invoke(); self.root.update()
++                            with patch('wave_bookmark_gui.filedialog.askopenfilename',return_value=str(saved)):
++                                wb.bookmark_buttons['import'].invoke(); idle()
++                            self.assertEqual(wb.bookmarks,observations); panel=wb.pair_compare
++                            self.assertIn('disabled',str(panel.run['state']))
++                            select(panel.choices[0],0); select(panel.choices[1],1)
++                            panel.run.invoke(); idle(); self.assertEqual(panel.result['delta_us'],-1000)
++                            self.assertIn('-1000 µs',panel.detail['text'])
++                            for identity,r in zip(panel.identities,(a,b)):
++                                self.assertIn(r['path'],identity.get()); self.assertIn(r['sha256'],identity.get())
++                            self.assertEqual((wb.index,wb.segments,wb.cursors,v.lo,v.hi,wb.active_jump),before)
++                            self.assertEqual(wb.display_profile(),profile); self.assertEqual(wb.review_policies,{})
++                            self.assertGreaterEqual(wb.canvas.winfo_height(),150)
++                            with patch('wave_bookmark_gui.messagebox.askyesno',return_value=False): panel.open_buttons[1].invoke()
++                            self.assertEqual(Path(wb.index.path),Path(a['path'])); self.assertEqual(wb.active_jump,j)
++                            with patch('wave_bookmark_gui.messagebox.askyesno',return_value=True): panel.open_buttons[1].invoke(); idle()
++                            self.assertEqual(Path(wb.index.path),Path(b['path'])); self.assertEqual(wb.cursors,[14,7])
++                            self.assertEqual(wb.bookmark_selection(),b); self.assertIsNone(wb.active_jump)
++                            self.assertEqual(wb.display_profile(),profile)
++                            select(panel.choices[1],3); self.assertIsNone(panel.result)
++                            panel.run.invoke(); idle(); self.assertFalse(panel.result['comparable']); self.assertIsNone(panel.result['delta_us'])
++                            select(panel.choices[1],2); panel.run.invoke(); idle(); self.assertEqual(panel.result['delta_us'],1000)
++                            current=(wb.index,wb.segments,wb.cursors[:]); path=Path(a['path']); path.write_bytes(original[path]+b' ')
++                            try:
++                                panel.open_buttons[0].invoke(); self.assertIsNone(panel.result)
++                                self.assertEqual((wb.index,wb.segments,wb.cursors),current)
++                                panel.run.invoke(); idle(); self.assertIsNone(panel.result)
++                            finally: path.write_bytes(original[path])
++                            self.assertEqual(wb.bookmarks,observations); self.assertEqual(wb.review_policies,{})
++                            self.assertEqual({p:p.read_bytes() for p in original},original)
++                            self.assertFalse(callbacks,callbacks)
++                        except BaseException as exc: errors.append(exc)
++                        finally: wb.close()
++                    with patch.object(gui_la05,'ProtocolWorkbench',side_effect=factory):
++                        self.root.nametowidget(self.root.cget('menu')).invoke(1)
++                    if errors: raise errors[0]
++                    self.assertIsNone(self.root.grab_current()); self.assertFalse(callbacks,callbacks)
++            finally:
++                app.close(); self.wait(lambda:not self.exists())
++
++
++if __name__=='__main__': unittest.main()
