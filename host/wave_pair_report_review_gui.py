@@ -42,6 +42,11 @@ class PairReportReviewPanel:
         self.reset_button.grid(row=10, column=0, sticky='w')
         self.verify_button = ttk.Button(frame, text=t('Yeniden doğrula', 'Reverify'), command=self.verify)
         self.verify_button.grid(row=10, column=1, columnspan=2, sticky='e')
+        self.navigation_buttons = []
+        for i, name in enumerate((t('Referans ölçümü aç', 'Open reference pair'), t('Karşılaştırılan ölçümü aç', 'Open candidate pair'))):
+            button = ttk.Button(frame, text=name, command=lambda i=i: self.open_pair(i))
+            button.grid(row=11, column=0 if i == 0 else 1, columnspan=1 if i == 0 else 2, sticky='w', pady=2)
+            self.navigation_buttons.append(button)
         frame.columnconfigure(1, weight=1)
         self.invalidate()
         self.refresh()
@@ -67,6 +72,8 @@ class PairReportReviewPanel:
         selected = self.selection is not None
         for button in (*self.source_buttons, self.reset_button, self.verify_button):
             button.configure(state='normal' if ready and selected else 'disabled')
+        for button in self.navigation_buttons:
+            button.configure(state='normal' if ready and self.result is not None else 'disabled')
         report_value = self.selection[0]+' | SHA256 '+self.selection[1] if selected else ''
         if self.selected_report.get() != report_value:
             self.set_entry(self.selected_report, report_value)
@@ -150,3 +157,28 @@ class PairReportReviewPanel:
                               + t('Referans: ', 'Reference: ')+pair_text(fresh['rows'][0])+' | '+data['reference']['record_version']+'\n'
                               + t('Karşılaştırılan: ', 'Candidate: ')+pair_text(fresh['rows'][1])+' | '+data['candidate']['record_version']+'\n'+delta)
         self.refresh()
+
+
+    def open_pair(self, role):
+        owner = self.owner
+        if owner.worker or owner.closing or self.result is None:
+            return
+        snapshot = self.result
+        row = snapshot['comparison']['rows'][role]
+        if not owner.confirm_pair_record(row):
+            return
+        if owner.worker or owner.closing or self.result is not snapshot:
+            return
+        owner.bookmark_start('pair_report_open', lambda stop: inspection.prepare_navigation(snapshot, role, stop))
+
+    def install_navigation(self, value):
+        fresh, role, index, segments = value
+        snapshot = self.result
+        if snapshot is None or self.selection is None or (fresh['path'], fresh['sha256']) != self.selection[:2]:
+            raise ValueError('Report selection changed')
+        for key in ('original_rows', 'effective_paths', 'data'):
+            if fresh[key] != snapshot[key]:
+                raise ValueError('Report navigation selection changed')
+        self.install(fresh)
+        inspection.check_live(fresh)
+        self.owner.install_pair(fresh['comparison']['rows'][role], index, segments)

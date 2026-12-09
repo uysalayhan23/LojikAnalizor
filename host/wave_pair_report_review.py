@@ -128,3 +128,22 @@ def inspect_report(path, cancelled=lambda: False, *, replacements=(None, None), 
     if cancelled():
         raise ScanCancelled()
     return result
+
+
+def prepare_navigation(snapshot, role, cancelled=lambda: False):
+    """Reverify both sources and the pinned report before restoring one real pair."""
+    if type(role) is not int or role not in (0, 1):
+        raise ValueError('Select reference or candidate')
+    replacements = tuple(path if path != row['path'] else None
+                         for row, path in zip(snapshot['original_rows'], snapshot['effective_paths']))
+    fresh = inspect_report(snapshot['path'], cancelled, replacements=replacements,
+                           expected_sha256=snapshot['sha256'])
+    for key in ('original_rows', 'effective_paths', 'data'):
+        if fresh[key] != snapshot[key]:
+            raise ValueError('Report navigation selection changed')
+    row = fresh['comparison']['rows'][role]
+    index, segments = service.restore(row, cancelled)
+    check_live(fresh)
+    if cancelled():
+        raise ScanCancelled()
+    return fresh, role, index, segments
