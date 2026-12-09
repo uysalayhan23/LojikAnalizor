@@ -84,6 +84,8 @@ class PairReportReviewPanel:
         self.interval_detail.grid(row=17, column=0, columnspan=3, sticky='w')
         self.level_detail = ttk.Label(frame, wraplength=680, justify='left')
         self.level_detail.grid(row=18, column=0, columnspan=3, sticky='w')
+        self.edge_detail = ttk.Label(frame, wraplength=680, justify='left')
+        self.edge_detail.grid(row=19, column=0, columnspan=3, sticky='w')
         self.preview_canvas.bind('<Button-1>', self.pick_cursor)
         self.preview_canvas.bind('<B1-Motion>', self.pick_cursor)
         frame.columnconfigure(1, weight=1)
@@ -103,6 +105,8 @@ class PairReportReviewPanel:
             self.interval_detail.configure(text='')
             self.level_detail.configure(text='')
             self.level_detail.grid_remove()
+            self.edge_detail.configure(text='')
+            self.edge_detail.grid_remove()
             preview.draw(self.preview_canvas, None, self.owner.t)
             return
         for widget in widgets:
@@ -139,6 +143,8 @@ class PairReportReviewPanel:
         t = self.owner.t
         self.level_detail.configure(text='')
         self.level_detail.grid_remove()
+        self.edge_detail.configure(text='')
+        self.edge_detail.grid_remove()
         if self.cursor2_us is None:
             self.interval_detail.configure(text='')
             return
@@ -152,7 +158,7 @@ class PairReportReviewPanel:
             levels = ' / '.join(f'{label} CH{ch}={level if level is not None else "UNKNOWN"}' for label,ch,level in zip('AB',sample['channels'],sample['levels']))
             lines.append(f"{role} P{sample['page']} | {tick} | {levels} | T={sample['period_us']} µs")
         if self.cursor_us is not None:
-            interval = preview.inspect_levels(model,self.cursor_us,self.cursor2_us)
+            interval = preview.inspect_edges(model,self.cursor_us,self.cursor2_us)
             lines.append(t('Nominal II−I: ', 'Nominal II−I: ')+f"{interval['signed_us']:+d} µs")
             for i, value in enumerate(interval['panels']):
                 role = t('Ref', 'Ref') if i == 0 else t('Aday', 'Candidate')
@@ -162,6 +168,7 @@ class PairReportReviewPanel:
                           t('kesintili', 'interrupted'))
                 lines.append(f"{role}: {t('gözlenen', 'observed')} {value['observed_us']} µs | GAP {value['gap_us']} µs | LOST {value['lost_us']} µs | {status}")
             self.draw_level_detail(interval)
+            self.draw_edge_detail(interval)
         self.interval_detail.configure(text='\n'.join(lines))
 
     def draw_level_detail(self, interval):
@@ -178,6 +185,25 @@ class PairReportReviewPanel:
                 lines.append(f"{role} {ch['roles']} CH{ch['channel']} | HIGH {ch['high_us']} / LOW {ch['low_us']} / UNKNOWN {ch['unknown_us']} µs | {percent} | {status}")
         self.level_detail.configure(text='\n'.join(lines))
         self.level_detail.grid()
+
+    def draw_edge_detail(self, interval):
+        t = self.owner.t
+        lines = [t('Gözlenen kenarlar · [başlangıç, bitiş) · kronolojik', 'Observed edges · [start, end) · chronological')]
+        for i, value in enumerate(interval['panels']):
+            role = t('Ref', 'Ref') if i == 0 else t('Aday', 'Candidate')
+            status = (t('aynı konum', 'same position') if interval['span_us']==0 else
+                      t('tam kapsama', 'full coverage') if value['continuous'] else
+                      t('alt sınır (eksik)', 'lower bound (incomplete)'))
+            def edge_text(edge):
+                if edge is None:
+                    return '—' if value['continuous'] or interval['span_us']==0 else 'UNKNOWN'
+                tick, nominal, polarity = edge
+                return f"{'↑' if polarity else '↓'} tick {tick} ({nominal:+d} µs)"
+            for ch in value['channels']:
+                lines.append(f"{role} {ch['roles']} CH{ch['channel']} | ↑ {ch['rising']} / ↓ {ch['falling']} | {status}")
+                lines.append(t('İlk: ', 'First: ')+edge_text(ch['first_edge'])+' | '+t('Son: ', 'Last: ')+edge_text(ch['last_edge']))
+        self.edge_detail.configure(text='\n'.join(lines))
+        self.edge_detail.grid()
 
     def set_cursor(self, value, role=0):
         if type(role) is not int or role not in (0,1):

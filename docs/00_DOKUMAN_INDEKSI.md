@@ -415,3 +415,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [158 — R43-R30 çift nominal imleç ve gözlenen aralık](engineering/158_LA08_R43_R30_PAIR_PREVIEW_INTERVAL.md)
 
 - [159 — R43-R31 gözlenen nominal HIGH/LOW kanal süreleri](engineering/159_LA08_R43_R31_PAIR_PREVIEW_LEVELS.md)
+
+- [160 — R43-R32 gözlenen gerçek kenar sayımı](engineering/160_LA08_R43_R32_PAIR_PREVIEW_EDGES.md)

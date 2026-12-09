@@ -33,7 +33,17 @@ def build(result, cancelled=lambda: False):
             last = b
         if last < hi:
             gaps.append((last, hi))
+        # Preserve real boundaries from the original page, including an edge at
+        # the fit's left limit whose preceding sample was clipped out of runs.
+        transitions = []
+        for previous, current in zip(page, page[1:]):
+            tick, _, state = current
+            nominal = (tick-origin)*period
+            changed = previous[2] ^ state
+            if previous[1] == tick and changed and lo <= nominal < hi:
+                transitions.append((nominal, tick, changed, state))
         panels.append(dict(row=row.copy(), runs=tuple(runs), gaps=tuple(gaps),
+                           transitions=tuple(transitions),
                            lost=index.observed_terminal == LOST and row['page'] == len(index.offsets)-1,
                            observed_end=(page[-1][1]-origin)*period))
     comparison.check_live(result)
@@ -156,6 +166,32 @@ def inspect_levels(model, first, second):
                                unknown_us=coverage['missing_us'], gap_us=coverage['gap_us'],
                                lost_us=coverage['lost_us'], high_ratio=(h, observed) if observed else None))
         panels.append(dict(coverage, channels=tuple(values)))
+    return dict(interval, panels=tuple(panels))
+
+
+def inspect_edges(model, first, second):
+    """Count recorded transitions in [min, max); never bridge a gap or page."""
+    interval = inspect_levels(model, first, second)
+    lo, hi = sorted((first, second))
+    panels = []
+    for panel, coverage in zip(model['panels'], interval['panels']):
+        channels = []
+        for channel in coverage['channels']:
+            mask = 1 << (channel['channel']-1)
+            rising = falling = 0
+            first_edge = last_edge = None
+            for nominal, tick, changed, state in panel['transitions']:
+                if lo <= nominal < hi and changed & mask:
+                    polarity = int(bool(state & mask))
+                    rising += polarity
+                    falling += 1-polarity
+                    edge = (tick, nominal, polarity)
+                    if first_edge is None:
+                        first_edge = edge
+                    last_edge = edge
+            channels.append(dict(channel, rising=rising, falling=falling,
+                                 first_edge=first_edge, last_edge=last_edge))
+        panels.append(dict(coverage, channels=tuple(channels)))
     return dict(interval, panels=tuple(panels))
 
 
