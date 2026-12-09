@@ -8,6 +8,25 @@ import wave_pair_preview as preview
 import wave_pair_cycle_focus as cycle_focus
 
 
+def nominal_cycle_delta(current, target):
+    """Signed target-current nominal differences; round exact ratio once.
+
+    Durations are integer microseconds. Round percentage points to hundredths,
+    ties away from zero; suppress a sign on displayed zero.
+    """
+    high, low, period = (target[k]-current[k] for k in ('high_us','low_us','total_us'))
+    ch, ct = current['high_us'], current['total_us']
+    th, tt = target['high_us'], target['total_us']
+    numerator = 10000*(th*ct-ch*tt)
+    denominator = ct*tt
+    units, remainder = divmod(abs(numerator), denominator)
+    units += int(2*remainder >= denominator)
+    sign = ('-' if numerator < 0 else '+') if units else ''
+    def signed(value):return f'{value:+d}' if value else '0'
+    return (f'HIGH {signed(high)} / LOW {signed(low)} / T {signed(period)} µs',
+            f'{sign}{units//100}.{units%100:02d}')
+
+
 class PairReportReviewPanel:
     def __init__(self, owner):
         self.owner = owner
@@ -471,10 +490,13 @@ class PairReportReviewPanel:
             high,low,period = (item[k] for k in ('high_us','low_us','total_us'))
             return (f"{label} {item['ordinal']+1}/{total}: {a}→{b}→{c} tick\n"
                     f"HIGH {high} / LOW {low} / T {period} µs\nHIGH/T {100*high/period:.2f}%")
+        durations, pp = nominal_cycle_delta(current, target)
         return (direction + ' — ' + t('Seçili aralık (nominal)','Selected interval (nominal)')
                 + f"\n{role} | P{row['page']+1} | CH{selection[1]}\n{row['path']}\n\n"
                 + describe(t('Mevcut','Current'),current) + '\n\n'
                 + describe(t('Hedef','Target'),target) + '\n\n'
+                + t('Nominal fark (hedef − mevcut)','Nominal difference (target − current)') + '\n'
+                + durations + '\nHIGH/T ' + pp + ' ' + t('yüzde puan','percentage points') + '\n\n'
                 + t('Onaydan sonra rapor ve iki kayıt tam SHA256 doğrulanacak. A/B imleçleri ve görünüm değişecek.',
                     'After approval, full SHA256 of report and both recordings will be checked. A/B cursors and view will change.'))
 
