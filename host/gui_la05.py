@@ -53,6 +53,9 @@ class ProtocolWorkbench(WorkbenchSections,WaveWorkbench,BookmarkWorkbench,Workbe
         window.title('LA05 — '+self.t('Olay ve çevrim teşhisi','Event and cycle diagnosis'))
         window.geometry(f'{min(1180,window.winfo_screenwidth()-40)}x{min(800,window.winfo_screenheight()-80)}')
         self.init_sections()
+        quick=self.section_row('diagnostics')
+        self.triage_button=ttk.Button(quick,text=self.t('Hızlı sinyal analizi — 8 kanal','Signal triage — 8 channels'),command=self.signal_triage)
+        self.triage_button.pack(fill='x');self.controls.append(self.triage_button)
         diagnostics=self.section_row('diagnostics')
         response=ttk.Button(diagnostics,text=self.t('Kanal tepki süresi','Channel response timing'),command=self.response_scan)
         response.pack(side='left',padx=4);self.controls.append(response)
@@ -98,6 +101,10 @@ class ProtocolWorkbench(WorkbenchSections,WaveWorkbench,BookmarkWorkbench,Workbe
         self.jump_apply=ttk.Button(jumpbar,text=self.t('Konumu aç','Open location'),command=self.apply_jump);self.jump_apply.pack(side='left')
         self.jump_discard=ttk.Button(jumpbar,text=self.t('Vazgeç','Discard'),command=self.discard_jump);self.jump_discard.pack(side='left')
         self.window.stage_diagnostic_jump=self.stage_jump;self.refresh_jump();self.init_wave_controls();self.init_bookmarks();self.finish_sections()
+
+    def signal_triage(self):
+        from signal_triage_gui import open_triage
+        return open_triage(self)
 
     def refresh_jump(self):
         j=self.pending_jump

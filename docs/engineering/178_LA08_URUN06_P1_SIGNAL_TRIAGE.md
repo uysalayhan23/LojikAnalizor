@@ -1,0 +1,21 @@
+# 178 — LA08 ÜRÜN06 P1: hızlı sekiz kanal sinyal analizi
+2026-12-09 — hedefli LA05 kabulü PASS, tam ürün release değil.
+
+M1.113 tabanı HEAD 234735e9a3df8e3a8d2261d9071651581506353f, tree b1e8eca52d1a0220c6b69c68f111ca09914943ad,parent c2de30680346c2953b7ad44653e489496beeba17,582 blob. AGENTS, ürün standardı,177 devir ve DEVIR_R49 okundu; M1.113 manifestosu önceki eksiksiz okunmuş M1.112 metnine ters dönüşümle tam eşit. R49 özgün ZIP13547329 bayt SHA256 6df21d3156feb1363826be15cf87373956256ba234d57ac9cc0cdcf12492d008, manifest restore PASS. Yeni %85/%10/%5 planlama hedefi; mikro R50 yapılmadı.
+
+## Ürün
+LA05 Teşhis → Hızlı sinyal analizi — 8 kanal. TR/EN panel: tüm sayfa veya görünür yarı açık tick aralığı, gözlenen/gözlenmeyen süre, sekiz fiziksel kanal durum/kenar, tam HIGH/LOW min-max, tam çevrim sayısı/periyot min-max, nominal frekans ve HIGH/T. Frekans=çevrim adedi/toplam tam çevrim zamanı; HIGH/T=toplam HIGH/toplam tam çevrim zamanı. Tam çevrim yoksa oran/frekans yok, gözlem yoksa UNKNOWN. Tam kısa HIGH/LOW darbeleri <= kullanıcı tick eşiği; çok kanallı mask/value HEX ve min gözlenen desen süresi >= tick. CH1 bit0...CH8 bit7; mask03/value03 CH1 ve CH2 HIGH, diğerleri serbest. Yalnız gerçek nonmatch→match, ilgisiz kanal kenarları eşleşmeyi bölmez. Başlangıçtaki eşleşme ve boşluk sonrası ilk durum tetik sayılmaz; bitiş sınırda kesilebilir. Bulguya aynı ölçekle odak veya tam aralığa sığdır; A/B ve kayıt değişmez. Açılışta mevcut stat ve gerçek sayfa eşitliği, analiz/odakta bağlam ve stat kontrolü; tam dosya SHA taraması değil. R26/R36/R43 tam SHA kapıları aynen. Yeni donanım tetikleme, fiziksel arıza hükmü veya PWM kesinliği yok; nominal 100 µs tick. Ayrı panel, kısa=2, desen min=1, mask/value=01/01 ve 760×540 tasarım kararı. Mevcut SPI/I2C/UART motorları değişmedi.
+
+## Kaynak
+host/signal_triage.py 2995 bayt blob 318d278b9bf31063d698ead34eb4ebad3fc971c8
+host/signal_triage_gui.py 7496 bayt blob cfe1c694130943eba7d8217a9b1166d8465e0b96
+host/gui_la05.py 14283 bayt blob 969a8176a0f297ca6a4e700f2e14b718073adf18
+host/test_signal_triage.py 5821 bayt blob b7a1313d55cb17f267035379e85ab024fd054ee6
+4/4 kabul kaynağı uzak nesneyle eşit. 53 eski host Python,52 birebir,1 değişen,3 yeni,56 toplam.
+
+## Hedefli kabul
+Son 2/2 PASS 0.835s: gerçek LA05 TR/EN 800×600 ekran, Teşhis düğmesi, sekiz kanal, görünür/tüm sayfa, eşik ve iki kanallı mask/dwell, focus ve fit, A/B/ham veri korunumu, kaynak mutasyon reddi; çekirdek gap ve clipped sınır/unknown/tam çevrim. İlk iki geliştirme koşusu da PASS; İngilizce Analyze düğmesi görsel sıkışması iki satırlı yerleşimle giderildi. Sentetik LA04 kayıt ve algoritma fixture; fiziksel ölçüm değildir. Önceki testler tekrarlanmadı. Komut: TRIAGE_VISUAL_DIR=../new-evidence timeout 30 xvfb-run -a -s '-screen 0 800x600x24' python -B -m unittest -v test_signal_triage (host). triage-delivery.log SHA256 f11a8671edefdc2080e199198dd907bdf8dc0f8abcae6672da0106fa7e6804d0. Dört gerçek TR/EN görüntü. Tam suite/Windows/COM/fiziksel, ayrı LA02/LA03 native ve tüm dosya tarama NOT_RUN; toplu Tk timeout OPEN.
+
+## Teslim
+LA08-URUN06-P1-Checkpoint.zip 13843030 bayt SHA256 82c1fec708588a8f5e734a9e800b323978a329dfa7cca81061682249a67a33a0,68 CRC/67 manifest bağımsız restore/hash/byte PASS. DEVIR_URUN06_P1.md 4735 bayt SHA256 7a53b85708fdfc6065f86741f42f3df3f18999a7ee63dba65d350d6c002f762a. 56 host Python, yeni kanıtlar, patch, özgün R49 ZIP tek kopya history altında; tam repo değil. M1.114 expected-HEAD force:false [skip ci] hedefli kabul sonrası. R21–R49,145–177,ÜRÜN01–05,P03 ve bütün tarihsel kazanımlar korunur. R34 özgün tam ZIP erişimi açık; R10–R14/tam Run10 PERSISTENCE_OPEN;21 Aralık2026 süre engeli,G0 PARTIAL,G1 BLOCKED,G2 OPEN. Yeni Actions 0; bütçe sorgulanmadı. WORK KULLANMA,Work moduna yönlendirme yapma,Codex kullanma. Actions/Library/PCB/üretim/diğer proje/otomasyon yasak. TESPİT ET → ÜRET → GELİŞTİR → DOĞRULA → TESLİM ET. %85 gerçek ürün,%10 teknik dokümantasyon ve teslim,%5 gerekli doğrulama planlama hedefi; zorunlu kapılar atlanmaz. Bir turda bağlantılı önemli işlevler, mikro ve tekrar test döngüsü yok. Kullanıcıdan teknik işlem isteme.
+Sonraki büyük paket: mevcut SPI/I2C/UART çözümleme motorlarının teşhis odaklı ortak sonuç görünümü, veri/uyarı filtreleri ve gerçek kayıt konumuna kontrollü geçiş. Mevcut motorları yeniden üretme; yalnız doğrulanabilir gerçek işlev.
