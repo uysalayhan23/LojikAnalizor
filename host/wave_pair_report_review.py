@@ -196,6 +196,24 @@ def neighbor_ordinal(interval, selected, step):
     return target
 
 
+def neighbor_details(interval, selected):
+    """Ordinal/count and directional availability in the existing selected list.
+
+    Do not infer a missing cycle, scan a recording or relax R43's gate.
+    """
+    if interval is None or selected is None:return None
+    entry = next((ch for ch in interval['panels'][selected['role']]['channels']
+                  if ch['channel'] == selected['channel']), None)
+    if entry is None:return None
+    cycles = entry['cycles']['cycles'];ordinal = selected['ordinal']
+    if not 0 <= ordinal < len(cycles) or cycles[ordinal][:3] != selected['ticks']:return None
+    reasons = tuple('available' if neighbor_ordinal(interval, selected, step) is not None
+                    else 'first' if ordinal+step < 0
+                    else 'last' if ordinal+step >= len(cycles)
+                    else 'gap' for step in (-1,1))
+    return ordinal+1, len(cycles), reasons
+
+
 def prepare_neighbor_navigation(snapshot, selection, cursors, current, step, target, cancelled=lambda: False):
     """R43 explicitly reuses R36's full report/two-source SHA and real edge gate."""
     import wave_pair_cycle_focus as focus

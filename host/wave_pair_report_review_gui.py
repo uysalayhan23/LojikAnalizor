@@ -448,6 +448,11 @@ class PairReportReviewPanel:
         if context is None:return None
         return inspection.neighbor_ordinal(self.cycle_interval, context[4], step)
 
+    def main_neighbor_details(self, marker):
+        context = self.main_cycle_context(marker)
+        if context is None:return None
+        return inspection.neighbor_details(self.cycle_interval, context[4])
+
     def open_main_neighbor(self, step):
         owner = self.owner
         if owner.worker or owner.closing or owner.window.grab_current() not in (None,owner.window):return

@@ -85,6 +85,8 @@ class WaveWorkbench(WaveDisplayControls):
             button=ttk.Button(self.cycle_focus_bar,text=self.t(tr,en),width=4,
                               command=lambda step=step:self.pair_report_review.open_main_neighbor(step))
             self.cycle_neighbor_buttons[step]=button
+        self.cycle_neighbor_info=ttk.Label(self.window,justify='left',padding=0)
+        self.cycle_neighbor_info.bind('<Configure>',lambda e:self.section_resize(),add='+')
         self.draw()
 
     def visible_bits(self):
@@ -341,14 +343,36 @@ class WaveWorkbench(WaveDisplayControls):
 
     def refresh_cycle_neighbors(self, marker, ready):
         panel=getattr(self,'pair_report_review',None)
+        label=getattr(self,'cycle_neighbor_info',None)
+        context=panel.main_cycle_context(marker) if panel else None
+        details=panel.main_neighbor_details(marker) if context else None
+        hidden=marker is not None and marker['channel'] not in self.visible_bits()
         for step,button in getattr(self,'cycle_neighbor_buttons',{}).items():
-            context=panel.main_cycle_context(marker) if panel else None
-            enabled=bool(ready and context and marker['channel'] in self.visible_bits()
+            enabled=bool(ready and context and not hidden
                          and panel.main_neighbor_ordinal(marker,step) is not None)
             button.configure(state='normal' if enabled else 'disabled')
             if context is not None:
                 if not button.winfo_manager():button.pack(side='left',padx=1)
             elif button.winfo_manager():button.pack_forget()
+        if label is None:return
+        if marker is None:
+            if label['text']:label.configure(text='')
+            if label.winfo_manager():label.pack_forget();self.section_resize()
+            return
+        if details is None:
+            text=self.t('Komşu çevrim: rapor bağlamı eşleşmiyor; yeniden seçin/doğrulayın.',
+                        'Adjacent cycle: report context differs; reselect/reverify.')
+        else:
+            ordinal,total,reasons=details
+            names={'available':self.t('uygun','available'), 'first':self.t('ilk çevrim','first cycle'),
+                   'last':self.t('son çevrim','last cycle'), 'gap':self.t('kayıt boşluğu / ortak kenar yok','recording gap / no shared edge')}
+            text=self.t('Seçili aralıkta çevrim','Cycle in selected interval')+f' {ordinal}/{total}'
+            if not ready:text+=' | '+self.t('İşlem sürüyor / kapatılıyor','Busy / closing')
+            elif hidden:text+=' | '+self.t('Kanal gizli','Channel hidden')
+            else:text+=f" | ← {names[reasons[0]]} | → {names[reasons[1]]}"
+        wrap=max(100,self.window.winfo_width()-24)
+        if label['text']!=text or int(label['wraplength'])!=wrap:label.configure(text=text,wraplength=wrap)
+        if not label.winfo_manager():label.pack(side='bottom',fill='x',before=self.canvas);self.section_resize()
 
     def refresh_wave(self):
         if not hasattr(self,'wave_buttons'):return

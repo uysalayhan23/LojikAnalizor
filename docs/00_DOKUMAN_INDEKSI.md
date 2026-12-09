@@ -439,3 +439,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [170 — R43-R42 ana dalgada tek adımlı önceki görünümü geri yükleme](engineering/170_LA08_R43_R42_MAIN_CYCLE_VIEW_RETURN.md)
 
 - [171 — R43-R43 ana dalgada doğrulanmış komşu çevrime geçiş](engineering/171_LA08_R43_R43_MAIN_CYCLE_NEIGHBOR.md)
+
+- [172 — R43-R44 komşu çevrim sıra ve geçiş engeli açıklamaları](engineering/172_LA08_R43_R44_MAIN_CYCLE_NEIGHBOR_STATUS.md)
