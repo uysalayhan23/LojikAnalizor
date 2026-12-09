@@ -429,3 +429,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [165 — R43-R37 ana dalgada geçici çevrim düşen kenar işareti](engineering/165_LA08_R43_R37_MAIN_CYCLE_MARKER.md)
 
 - [166 — R43-R38 ana dalgada doğrulanmış HIGH/LOW vurgusu](engineering/166_LA08_R43_R38_MAIN_CYCLE_SPANS.md)
+
+- [167 — R43-R39 ana dalgada tam/görünür nominal çevrim özeti](engineering/167_LA08_R43_R39_MAIN_CYCLE_SUMMARY.md)

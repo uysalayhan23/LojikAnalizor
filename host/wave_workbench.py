@@ -1,5 +1,6 @@
 """LA05 page-local eight-channel waveform controls and rendering."""
 import tkinter as tk
+from pathlib import Path
 from tkinter import ttk
 from gui import COLORS
 from timing_core import metrics, first_delay
@@ -61,6 +62,8 @@ class WaveWorkbench(WaveDisplayControls):
         self.show_all_button.pack(side='left',padx=3)
         self.init_display_profile()
         self.pair_info=ttk.Label(self.window,wraplength=1050,padding=4);self.pair_info.pack(fill='x',before=self.status)
+        self.cycle_info=ttk.Label(self.window,justify='left',padding=3)
+        self.cycle_info.bind('<Configure>',lambda e:self.section_resize(),add='+')
         self.draw()
 
     def visible_bits(self):
@@ -141,7 +144,7 @@ class WaveWorkbench(WaveDisplayControls):
             raise ValueError('Cycle nominal duration changed')
         self.cycle_marker = dict(index=self.index, segments=self.segments, spans=spans,
                                  path=row['path'], sha256=row['sha256'], page=row['page'],
-                                 channel=selected['channel']-1, ticks=selected['ticks'],
+                                 channel=selected['channel']-1, ticks=selected['ticks'], role=selected['role'],
                                  measurement=self.cycle_measurement_key())
 
     def valid_cycle_marker(self):
@@ -161,6 +164,39 @@ class WaveWorkbench(WaveDisplayControls):
             return None
         return m
 
+    def refresh_cycle_summary(self, marker, view):
+        """Separate full nominal cycle metrics from the actually visible trace."""
+        label=getattr(self,'cycle_info',None)
+        if label is None:return
+        if marker is None or view is None:
+            if label['text']:label.configure(text='')
+            if label.winfo_manager():
+                label.pack_forget()
+                self.section_resize()
+            return
+        high,low=marker['spans'];total=high[3]+low[3]
+        hidden=marker['channel'] not in self.visible_bits()
+        def shown(span):
+            a,b,_,_=span
+            return 0 if hidden else max(0,min(b,view.hi)-max(a,view.lo))*PERIOD_US
+        vh,vl=shown(high),shown(low)
+        role=self.t('Referans','Reference') if marker['role']==0 else self.t('Aday','Candidate')
+        context=(f"{role} · {Path(marker['path']).name} · P{marker['page']+1} · CH{marker['channel']+1}"
+                 f" · SHA256[:12] {marker['sha256'][:12]}")
+        full=f"HIGH {high[3]} / LOW {low[3]} / T {total} µs · HIGH/T {100*high[3]/total:.2f}%"
+        visible=f"HIGH {vh} / LOW {vl} µs"
+        if hidden:visible+=' '+self.t('(kanal gizli)','(channel hidden)')
+        elif vh+vl==0:visible+=' '+self.t('(ekran dışında)','(offscreen)')
+        elif vh+vl<total:visible+=' '+self.t('(kırpılmış)','(clipped)')
+        text=(self.t('Nominal çevrim: ','Nominal cycle: ')+context+'\n'+
+              self.t('Tam: ','Full: ')+full+' | '+self.t('Görünür: ','Visible: ')+visible)
+        wrap=max(100,self.window.winfo_width()-24)
+        if label['text']!=text or int(label['wraplength'])!=wrap:
+            label.configure(text=text,wraplength=wrap)
+        if not label.winfo_manager():
+            label.pack(side='bottom',fill='x',before=self.canvas)
+            self.section_resize()
+
     def refresh_wave(self):
         if not hasattr(self,'wave_buttons'):return
         v=self.current_view();j=self.active_jump;ready=v is not None and not self.worker and not self.closing
@@ -170,6 +206,7 @@ class WaveWorkbench(WaveDisplayControls):
         for k,b in self.wave_buttons.items():b.configure(state='normal' if enabled[k] else 'disabled')
         self.refresh_edges(ready)
         m=self.valid_cycle_marker()
+        self.refresh_cycle_summary(m,v)
         if not v:self.wave_scroll.set(0,1);self.wave_label.configure(text='');return
         self.wave_scroll.set(*v.fractions())
         outside=j is not None and not v.lo<=j.tick<v.hi
