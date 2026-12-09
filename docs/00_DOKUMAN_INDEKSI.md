@@ -427,3 +427,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [164 — R43-R36 seçili çevrimin doğrulanmış ana dalgaya aktarımı](engineering/164_LA08_R43_R36_CYCLE_NAVIGATION.md)
 
 - [165 — R43-R37 ana dalgada geçici çevrim düşen kenar işareti](engineering/165_LA08_R43_R37_MAIN_CYCLE_MARKER.md)
+
+- [166 — R43-R38 ana dalgada doğrulanmış HIGH/LOW vurgusu](engineering/166_LA08_R43_R38_MAIN_CYCLE_SPANS.md)

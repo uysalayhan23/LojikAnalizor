@@ -115,9 +115,31 @@ class WaveWorkbench(WaveDisplayControls):
                 tuple(self.edge_channel(i) for i in (0,1)),
                 tuple(self.edge_filter(i) for i in (0,1)))
 
+    def observed_cycle_spans(self, ticks, bit):
+        """Two complete page-local levels, only if three actual edges bound them."""
+        a, b, c = ticks
+        block = self.edge_index.measurement_block(a, c)
+        if tuple(e for e in self.edge_index.choices(a, bit) if a <= e[0] <= c) != ((a, 1), (b, 0), (c, 1)):
+            raise ValueError('Cycle edges changed')
+        spans = []
+        for start, end, level in ((a, b, 1), (b, c, 0)):
+            position = start
+            for lo, hi, state in block:
+                left, right = max(start, lo), min(end, hi)
+                if left >= right:continue
+                if left != position or int(bool(state & (1 << bit))) != level:
+                    raise ValueError('Cycle coverage changed')
+                position = right
+            if position != end:raise ValueError('Cycle coverage incomplete')
+            spans.append((start, end, level, (end-start)*PERIOD_US))
+        return tuple(spans)
+
     def remember_cycle_marker(self, row, selected):
         # R36 already verified full SHA256 and the three consecutive real edges.
-        self.cycle_marker = dict(index=self.index, segments=self.segments,
+        spans = self.observed_cycle_spans(selected['ticks'], selected['channel']-1)
+        if (spans[0][3], spans[1][3], sum(span[3] for span in spans)) != (selected['high_us'], selected['low_us'], selected['total_us']):
+            raise ValueError('Cycle nominal duration changed')
+        self.cycle_marker = dict(index=self.index, segments=self.segments, spans=spans,
                                  path=row['path'], sha256=row['sha256'], page=row['page'],
                                  channel=selected['channel']-1, ticks=selected['ticks'],
                                  measurement=self.cycle_measurement_key())
@@ -135,6 +157,7 @@ class WaveWorkbench(WaveDisplayControls):
         except (ValueError,OSError):
             self.cycle_marker=None
             self.canvas.delete('cycle_middle')
+            self.canvas.delete('cycle_span')
             return None
         return m
 
@@ -240,6 +263,17 @@ class WaveWorkbench(WaveDisplayControls):
                 if previous and previous[0]==a and previous[1]!=yy:
                     c.create_line(x(a),previous[1],x(a),yy,fill=COLORS[bit],width=line_width,tags=tag)
                 c.create_line(x(a),yy,x(b),yy,fill=COLORS[bit],width=line_width,tags=tag);previous=(b,yy)
+        # Paint only the verified selected channel, clipped to the page viewport.
+        # Draw before A/B and R8 so their full-height markers remain above it.
+        marker=getattr(self,'cycle_marker',None)
+        if marker and marker['channel'] in row_for:
+            y=row_for[marker['channel']]
+            for start,end,level,duration in marker['spans']:
+                a,b=max(start,v.lo),min(end,v.hi)
+                if a>=b:continue
+                yy=y+row*(.2 if level else .8)
+                c.create_line(x(a),yy,x(b),yy,fill='#4ade80' if level else '#fb923c',
+                              width=line_width+2,tags=('cycle_span',f'cycle_span_{level}'))
         for which,(name,tick,col) in enumerate(zip('AB',self.cursors,('#f87171','#facc15'))):
             if v.lo<=tick<=v.hi:
                 c.create_line(x(tick),22,x(tick),22+h,fill=col,dash=(4,3),tags='cursor_'+name)
@@ -264,6 +298,14 @@ class WaveWorkbench(WaveDisplayControls):
             c.create_text(x(j.tick),26,text=f'#{j.ordinal} | {j.tick}',fill='#fb923c',anchor='nw' if x(j.tick)<c.winfo_width()-140 else 'ne',tags='diagnostic_jump')
         cov=coverage(self.index) if self.index else 'unknown'
         c.create_text(left,c.winfo_height()-6,anchor='sw',fill='#cbd5e1',text=self.t('Yalnız gözlenen sayfa • ','Observed page only • ')+cov+f' | CH {len(bits)}/8',tags='coverage')
+        if marker and marker['channel'] in row_for and any(a<v.hi and b>v.lo for a,b,_,_ in marker['spans']):
+            # Full nominal durations (not clipped widths) in the existing footer.
+            high,low=marker['spans'];right=left+w
+            for label,color in ((f'LOW {low[3]} µs','#fb923c'),(f'HIGH {high[3]} µs','#4ade80'),
+                                (self.t('Tam nominal:','Full nominal:'),'#cbd5e1')):
+                item=c.create_text(right,c.winfo_height()-6,anchor='se',text=label,fill=color,
+                                   tags=('cycle_span','cycle_duration'))
+                right=c.bbox(item)[0]-8
         a,b=sorted(self.cursors)
         states=[]
         for which,(name,tick) in enumerate(zip('AB',self.cursors)):
