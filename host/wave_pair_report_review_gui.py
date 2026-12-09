@@ -415,6 +415,21 @@ class PairReportReviewPanel:
         self.draw_preview()
         self.refresh()
 
+    def cycle_transfer_confirmation_text(self, snapshot, selection, selected):
+        if cycle_focus.focus(snapshot['preview'], self.cycle_interval, selection, selected['ordinal']) != selected:
+            return None
+        row = snapshot['comparison']['rows'][selection[0]]
+        t = self.owner.t
+        role = t('Referans','Reference') if selection[0] == 0 else t('Aday','Candidate')
+        a,b,c = selected['ticks']
+        high,low,period = (selected[k] for k in ('high_us','low_us','total_us'))
+        return (t('Seçili çevrimi ana dalgada aç?','Open selected cycle in main wave?')
+                + f"\n{role} | P{row['page']+1} | CH{selection[1]}\n{row['path']}\n\n"
+                + t('Seçili çevrim (nominal)','Selected cycle (nominal)') + f": {a}→{b}→{c} tick\n"
+                + f"HIGH {high} / LOW {low} / T {period} µs\nHIGH/T {100*high/period:.2f}%\n\n"
+                + t('Onaydan sonra rapor ve iki kayıt tam SHA256 doğrulanacak. Ana ölçüm kanalı, A/B imleçleri ve görünüm değişecek.',
+                    'After approval, full SHA256 of report and both recordings will be checked. Main measurement channel, A/B cursors and view will change.'))
+
     def open_cycle(self):
         owner = self.owner
         if owner.worker or owner.closing or self.result is None or self.cycle_focus_data is None or not callable(getattr(owner, 'install_cycle', None)):
@@ -424,9 +439,11 @@ class PairReportReviewPanel:
         cursors = (self.cursor_us, self.cursor2_us)
         selected = dict(self.cycle_focus_data)
         row = snapshot['comparison']['rows'][selection[0]]
-        a, b, c = selected['ticks']
+        message = self.cycle_transfer_confirmation_text(snapshot, selection, selected)
+        if message is None:return
         # Always ask, including when the main waveform already shows this recording.
-        if not messagebox.askyesno('LA05', owner.t('Seçili çevrimi ana dalgada aç?\nAna ölçüm kanalı, A/B imleçleri ve görünüm değişecek.', 'Open selected cycle in main wave?\nMain measurement channel, A/B cursors and view will change.') + f"\n{row['path']} | P{row['page']+1} | CH{selection[1]} | {a}→{b}→{c}", parent=owner.window):
+        if not self.confirm_main_neighbor(message, row, selected, initial=True,
+                                          original_path=snapshot['original_rows'][selection[0]]['path']):
             return
         if owner.worker or owner.closing or self.result is not snapshot or (self.cycle_focus_key, self.cycle_index, (self.cursor_us, self.cursor2_us), self.cycle_focus_data) != (selection, ordinal, cursors, selected):
             return
@@ -500,21 +517,26 @@ class PairReportReviewPanel:
                 + t('Onaydan sonra rapor ve iki kayıt tam SHA256 doğrulanacak. A/B imleçleri ve görünüm değişecek.',
                     'After approval, full SHA256 of report and both recordings will be checked. A/B cursors and view will change.'))
 
-    def confirm_main_neighbor(self, message, row, current, target):
+    def confirm_main_neighbor(self, message, row, current, target=None, *, initial=False, original_path=None):
         """Use the same consent action, with a bounded readable layout for long data."""
         parent = self.owner.window
-        large = any(abs(item[k]) >= 100000 for item in (current,target)
+        items = (current,) if target is None else (current,target)
+        large = any(abs(item[k]) >= 100000 for item in items
                     for k in ('high_us','low_us','total_us'))
-        large = large or any(abs(tick) >= 100000 for item in (current,target) for tick in item['ticks'])
-        if (len(row['path']) <= 80 and not large and parent.winfo_screenwidth() >= 800
+        large = large or any(abs(tick) >= 100000 for item in items for tick in item['ticks'])
+        t = self.owner.t
+        identity_suffix = ''
+        if initial and original_path is not None and original_path != row['path']:
+            identity_suffix = '\n\n'+t('Özgün kaynak yolu:','Original source path:')+'\n'+original_path
+        digest_suffix = '\n\n'+t('Kaynak SHA256 (rapor): ','Source SHA256 (report): ')+row['sha256']
+        if (len(row['path']) <= 80 and len(original_path or '') <= 80 and not large and parent.winfo_screenwidth() >= 800
                 and parent.winfo_screenheight() >= 600):
-            return messagebox.askyesno('LA05', message, parent=parent)
+            return messagebox.askyesno('LA05', message+identity_suffix+(digest_suffix if initial else ''), parent=parent)
         # Replace, rather than precede, the standard consent dialog. Never abbreviate
         # paths, tick values or measurements; scroll only the read-only content.
-        t = self.owner.t
         previous = parent.grab_current()
         accepted = False
-        dialog = Toplevel(parent, name='cycle_neighbor_consent')
+        dialog = Toplevel(parent, name='cycle_transfer_consent' if initial else 'cycle_neighbor_consent')
         dialog.withdraw();dialog.title('LA05');dialog.transient(parent)
         def finish(value=False):
             nonlocal accepted
@@ -529,8 +551,11 @@ class PairReportReviewPanel:
             y = max(0,min(parent.winfo_rooty()+(parent.winfo_height()-height)//2,parent.winfo_screenheight()-height-40))
             dialog.geometry(f'{width}x{height}+{x}+{y}')
             dialog.resizable(False,False)
-            ttk.Label(dialog,text=t('Komşu çevrim onayı — tam metin (kaydırılabilir)',
-                                    'Adjacent cycle consent — full text (scrollable)'),padding=6).pack(fill='x')
+            heading = (t('Çevrim aktarım onayı — tam metin (kaydırılabilir)',
+                         'Cycle transfer consent — full text (scrollable)') if initial else
+                       t('Komşu çevrim onayı — tam metin (kaydırılabilir)',
+                         'Adjacent cycle consent — full text (scrollable)'))
+            ttk.Label(dialog,text=heading,padding=6).pack(fill='x')
             actions = ttk.Frame(dialog,padding=8);actions.pack(side='bottom',fill='x')
             yes = ttk.Button(actions,name='yes',text=t('Evet','Yes'),command=lambda:finish(True))
             no = ttk.Button(actions,name='no',text=t('Hayır','No'),command=finish)
@@ -546,7 +571,7 @@ class PairReportReviewPanel:
             if rest.startswith(prefix):
                 message = (header+'\n'+identity+'\n\n'+rest[len(prefix):]+'\n\n'
                            +t('Tam kaynak yolu:','Full source path:')+'\n'+row['path'])
-            content.insert('1.0',message+'\n\n'+t('Kaynak SHA256 (rapor): ','Source SHA256 (report): ')+row['sha256'])
+            content.insert('1.0',message+identity_suffix+digest_suffix)
             content.configure(state='disabled')
             def select_all(event):
                 content.tag_add('sel','1.0','end-1c')

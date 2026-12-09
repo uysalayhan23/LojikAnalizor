@@ -1,0 +1,33 @@
+# 176 — LA08-R43-R48: ilk çevrim aktarımında tam kimlikli kompakt onay
+2026-12-09 — hedefli LA05 yazılım kabulü PASS; tam suite/Windows/COM/fiziksel NOT_RUN.
+
+## TESPİT ET
+Canlı M1.111 HEAD ce2affb216d434c9f9d3379ac238a43f8fc0d6c8, tree db7eed135131f551c26d13cdba0c57220b6e249a, parent f0cdde7e2fa389c680c3add5190c0650c0f73cab,578 blob. AGENTS, ürün standardı,175 devir ve DEVIR_R47 okundu; M1.111 manifestosu önceki eksiksiz okunmuş M1.110 metnine ters dönüşümle tam eşit. R47 özgün ZIP12941038 bayt SHA256 09cad4cb628ad29208e1d93b7cf593ba16251227d03ebc641a7ce97528e6dfd5,65 CRC/64 manifest PASS. DEVIR_R47 6712 bayt SHA256 dcdd46a2950247ef12f41b066a809a56868649ff6e16a05ed104cfe1423835c6.51 host Python mevcut fiziksel checkpoint kullanıldı; kaynak kurtarma yok. R36 ilk aktarım kodu hâlâ uzun yolu doğrudan askyesno metnine veriyordu; nominal değer ve kaynak SHA kimliği yoktu. R47 komşu modal mekanizması yeniden kullanıldı.
+
+## ÜRET — GELİŞTİR
+cycle_transfer_confirmation_text mevcut rapor focus verisini yeniden eşleştirir; rol, sayfa, fiziksel CH, gerçek üç tick, nominal HIGH/LOW/T ve HIGH/T, R36 tam rapor/iki kayıt SHA256 uyarısı, A/B/kanal/görünüm değişimi açık. confirm_main_neighbor ortak mekanizmasına initial ve original_path seçenekleri. Kısa özgün/etkin yol (<=80), küçük tick/süre (<100000), ekran >=800×600 koşulunda gerçek eski askyesno; ilk aktarımın içeriği zenginleşir, tam kaynak SHA256 ve taşınmış kaynakta özgün yol eklenir. Aksi halde aynı tek onay 740×520 üst sınır, ekran sınırı, salt okunur kaydırılabilir tam metin, ölçümler önce; etkin ve varsa özgün yol, tam SHA256 sonra. Sabit Evet/Hayır, Hayır başlangıç odağı, pencere kapatma/Escape ret, önceki grab korunumu. R47 komşu davranışı aynı, yeni bağımsız ekran veya ikinci onay yok. R36 open_cycle/prepare_cycle_navigation/install_cycle_navigation tam doğrulama, gerçek kenarlar, kesintisiz blok, bağlam, iptal ve eski ana korunumu değişmedi. Ret/kapamada worker başlatılmaz, eski ana/mini ve R42 slot korunur; başarılı yeni aktarım slotu temizler. R46,R45,R44,R43,R42,R41,R40,R39,R38,R37,R35,R26,A/B,profil,R8 korunur. Yeni ölçüm,tolerans,arıza kararı,otomatik arama/geçiş,kalıcı kayıt,genel undo,fiziksel eşzamanlılık/emniyet/nedensellik/PWM kesinliği yok. R47 eşikleri ve boyutları yeniden kullanmak, taşınmış kaynakta iki yolu göstermek, yüzdeyi mevcut biçimde iki ondalık göstermek tasarım kararlarıdır.
+
+## KAYNAK
+host/wave_pair_report_review_gui.py 50376 bayt blob 0097868e1e05c23a9a986adf7b8391a3997e7718
+host/test_wave_cycle_neighbor_layout.py 10921 bayt blob 53661c61e88187a3644a37efe84482039b1a3de4 — yalnız R47 ilk aktarım hazırlık fixture'ı yeni ortak metoda uyarlandı; komşu kabulü aynen.
+host/test_wave_cycle_transfer_layout.py 12954 bayt blob e75c7f4e343688b728d22a070ca0b2afebea9dd9
+3/3 uzak Git blob kabul edilen yerel dosyalarla eşit.49 eski Python birebir,2 değişen,1 yeni,52 toplam,0 silinen.
+
+## DOĞRULA
+Gerçek LA05App/ProtocolWorkbench/worker, Python3.13.5/Tk/Xvfb, gerçek LA04 sentetik disk kayıtları. İlk iki yeni deneme test düzeneği hataları: henüz marker yokken doğrudan attribute okuma, 756 karakterlik yol tamamen sığdığında kaydırma zorunlu varsayımı. getattr ve 1486 karakterlik gerçek uzun yol fixture düzeltmesi; ürün kodu değişmedi. Üçüncü 1/1 PASS 3.117s. Son gerçek 800×600 Xvfb ekranında 2/2 yeni PASS 3.253s: iki dilli gerçek ilk transfer, 740×520 modal, 400000→600000→900000 tick, 20000000/30000000/50000000 µs ve 40.00%, taşınmış aday etkin ve özgün yol, tam SHA256, tam metin kaydırma, sabit gerçek düğmeler, ret ve WM kapatma, ilk kanal değişimi, iki kaynak, R42 slot korunumu/temizliği, diğer kaynak modal sırasında mutasyon SHA kapısı reddi, ham dosya eşitliği ve callback yok. Kısa veri gerçek Tk askyesno testi ayrı minimal Tk owner ve doğrulanmış rapor fixture ile iki dil/Yes/No, tam SHA, nominal değerler ve değiştirilmiş focus reddi; gösterimde yeni tarama yok. 2/2 etkilenen native PASS 5.913s (R47 komşu düzeni, R36 aktarım/iptal); 1280×1000 Xvfb ve 800×600 uygulama penceresi. Dört gerçek 740×520 üst/alt TR/EN referans onay görüntüsü. Windows DPI, ekran <800×600, gerçek Escape/Ctrl+A/clipboard, ayrı eşik izolasyonu, ayrı R8/LOST/çok sayfa ve tam suite ayrıca sınanmadı. Fiziksel ölçüm değildir.
+Komutlar host dizininde:
+- R48_VISUAL_DIR=../new-evidence xvfb-run -a -s '-screen 0 800x600x24' python -B -m unittest -v test_wave_cycle_transfer_layout
+- xvfb-run -a -s '-screen 0 1280x1000x24' python -B -m unittest -v test_wave_cycle_neighbor_layout test_wave_pair_cycle_navigation.CycleNavigationTests.test_native_transfer_confirmation_cancel_and_preservation
+6453913ce19e9825a454df08b25a5de900353a6440e6f329c0137e78077da8ca  R48-EN-bottom.png
+45b432d23dedf12c2daf99859b44fd39ed6a557096ea8bdbc69cbdb7dd1dc594  R48-EN.png
+2cc8f27cf2189b309f4d466010dc81796178f5f5c268c11964409cb41f334ccb  R48-TR-bottom.png
+2dac8f3a65d15549f3547489d4c32a24ab5703b49356b723ab8befbac54f7897  R48-TR.png
+4df4780c63d5c8b7862c2693e7e483cd4c3343008c65c753a606866341f6a6a0  r48-affected.log
+058171fa5481163209ef9a3c5f3e161100bc6d5e575d0a51e4824c9dc859da6e  r48-final.log
+dbde8659b06311c86e7bb008999eb2384712b27fca0a11347e7d56b94e27e89e  r48-first.log
+70d1054e880419536927e4ba3a9057374b39c01adc7670948f571151437a1153  r48-second.log
+f71f1ba16e72d1e8d3dbe0e099490cb00bc07fd8b45c35b2a570454ab769cfbf  r48-third.log
+
+## TESLİM ET
+LA08-R43-R48-Native-Checkpoint.zip13244015 bayt SHA256 2517efbfec564353fb07775a8fe3e56337f8f597385ac58121aa53bca33c6c7d,66 CRC/65 manifest bağımsız restore/hash/byte PASS. DEVIR_R48.md6826 bayt SHA256 bf150c39b5dacefb6ad146d0cd354884aab9833039a2a24742dc1a808e3a9adb.52 host Python, R48.patch, yeni kanıtlar, özgün R47 ZIP tek kopya history altında; önceki zincir onun içinde. Tam repo değil. Ayrı dizinde unzip ve sha256sum -c MANIFEST.sha256. ZIP/PNG rutin main/Library yüklemesi yok. M1.112 minimal 5 değişen/2 yeni/0 silinen,580 blob beklenir; expected-HEAD force:false [skip ci], uzak readback ayrı. R21–R47,145–175,ÜRÜN01–05,P03 50/50 commit,24 ZIP/22 benzersiz,1019 CRC/997 manifest,45957/47628 özgün bayt korunur. R34 özgün tam ZIP erişimi açık. R10–R14/tam Run10 PERSISTENCE_OPEN,21 Aralık2026 süre engeli,G0 PARTIAL,G1 BLOCKED,G2 OPEN. Yeni Actions 0; canlı bütçe sorgulanmadı. WORK KULLANMA,Work moduna yönlendirme yapma,Codex kullanma; sonraki bütün devirlerde bağlayıcı. Actions/Library/PCB/üretim/diğer proje/otomasyon yasak. TESPİT ET → ÜRET → GELİŞTİR → DOĞRULA → TESLİM ET;%70/%20/%10 planlama hedefi. Kullanıcıdan teknik işlem isteme.
+Önerilen R49: R26 rapordan kayıtlı A/B ölçümünü ana dalgaya açma onayındaki uzun kaynak yolu için mevcut kompakt tam kimlik düzenini yeniden kullan; R26'nın gerçek kayıtlı A/B, iki kaynak doğrulaması ve açık onayı korunur. Yeni kapsam yalnız devam komutuyla.

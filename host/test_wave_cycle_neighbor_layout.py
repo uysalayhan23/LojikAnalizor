@@ -60,7 +60,7 @@ class NeighborLayoutTests(unittest.TestCase):
                             def idle():wait(lambda:wb.worker is None);root.update()
                             def show():
                                 p.set_cursor(-200,0);p.set_cursor(130000100,1);root.update();select(p,(0,1))
-                                with patch('wave_pair_report_review_gui.messagebox.askyesno',return_value=True):p.cycle_open_button.invoke();idle()
+                                with patch.object(p,'confirm_main_neighbor',return_value=True):p.cycle_open_button.invoke();idle() # R48 first-transfer consent has its own native test
                             def main():return (wb.index,wb.segments,wb.page_no,tuple(wb.cursors),wb.cycle_marker,wb.cycle_previous,wb.current_view().lo,wb.current_view().hi,wb.display_profile())
                             def mini():return (p.result,p.preview_bounds,p.cursor_us,p.cursor2_us,p.cycle_focus_key,p.cycle_index)
                             def dialog(step,answer,mutate=None,visual=False):
