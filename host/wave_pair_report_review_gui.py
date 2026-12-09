@@ -453,6 +453,31 @@ class PairReportReviewPanel:
         if context is None:return None
         return inspection.neighbor_details(self.cycle_interval, context[4])
 
+    def neighbor_confirmation_text(self, snapshot, selection, current, target, step):
+        """Describe the existing observed list, not a new measurement or scan."""
+        if (cycle_focus.focus(snapshot['preview'], self.cycle_interval, selection, current['ordinal']) != current
+                or cycle_focus.focus(snapshot['preview'], self.cycle_interval, selection, target['ordinal']) != target
+                or inspection.neighbor_ordinal(self.cycle_interval, current, step) != target['ordinal']):
+            return None
+        details = inspection.neighbor_details(self.cycle_interval, current)
+        if details is None:return None
+        _, total, _ = details
+        t = self.owner.t
+        row = snapshot['comparison']['rows'][selection[0]]
+        direction = t('Önceki çevrim','Previous cycle') if step == -1 else t('Sonraki çevrim','Next cycle')
+        role = t('Referans','Reference') if selection[0] == 0 else t('Aday','Candidate')
+        def describe(label, item):
+            a,b,c = item['ticks']
+            high,low,period = (item[k] for k in ('high_us','low_us','total_us'))
+            return (f"{label} {item['ordinal']+1}/{total}: {a}→{b}→{c} tick\n"
+                    f"HIGH {high} / LOW {low} / T {period} µs\nHIGH/T {100*high/period:.2f}%")
+        return (direction + ' — ' + t('Seçili aralık (nominal)','Selected interval (nominal)')
+                + f"\n{role} | P{row['page']+1} | CH{selection[1]}\n{row['path']}\n\n"
+                + describe(t('Mevcut','Current'),current) + '\n\n'
+                + describe(t('Hedef','Target'),target) + '\n\n'
+                + t('Onaydan sonra rapor ve iki kayıt tam SHA256 doğrulanacak. A/B imleçleri ve görünüm değişecek.',
+                    'After approval, full SHA256 of report and both recordings will be checked. A/B cursors and view will change.'))
+
     def open_main_neighbor(self, step):
         owner = self.owner
         if owner.worker or owner.closing or owner.window.grab_current() not in (None,owner.window):return
@@ -464,8 +489,9 @@ class PairReportReviewPanel:
         snapshot, selection, _, cursors, current = context
         target = cycle_focus.focus(snapshot['preview'], self.cycle_interval, selection, ordinal)
         if target is None:return
-        a,b,c = target['ticks'];row = snapshot['comparison']['rows'][selection[0]]
-        if not messagebox.askyesno('LA05', owner.t('Komşu çevrimi ana dalgada aç?\nA/B imleçleri ve görünüm değişecek.', 'Open adjacent cycle in main wave?\nA/B cursors and view will change.') + f"\n{row['path']} | P{row['page']+1} | CH{selection[1]} | {a}→{b}→{c}", parent=owner.window):return
+        message = self.neighbor_confirmation_text(snapshot, selection, current, target, step)
+        if message is None:return
+        if not messagebox.askyesno('LA05', message, parent=owner.window):return
         if (owner.worker or owner.closing or owner.valid_cycle_marker() is not marker
                 or self.main_cycle_context(marker) is not context or marker['channel'] not in owner.visible_bits()):return
         owner.bookmark_start('pair_report_neighbor', lambda stop: (marker, context, step,
