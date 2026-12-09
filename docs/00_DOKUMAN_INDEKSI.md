@@ -449,3 +449,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [175 — R43-R47 uzun veri için sınırlandırılmış komşu çevrim onayı](engineering/175_LA08_R43_R47_MAIN_CYCLE_NEIGHBOR_LAYOUT.md)
 
 - [176 — R43-R48 ilk çevrim aktarımında tam kimlikli kompakt onay](engineering/176_LA08_R43_R48_INITIAL_CYCLE_TRANSFER_LAYOUT.md)
+
+- [177 — R43-R49 kayıtlı A/B aktarımında kompakt tam kimlikli onay](engineering/177_LA08_R43_R49_RECORDED_PAIR_TRANSFER_LAYOUT.md)

@@ -517,26 +517,29 @@ class PairReportReviewPanel:
                 + t('Onaydan sonra rapor ve iki kayıt tam SHA256 doğrulanacak. A/B imleçleri ve görünüm değişecek.',
                     'After approval, full SHA256 of report and both recordings will be checked. A/B cursors and view will change.'))
 
-    def confirm_main_neighbor(self, message, row, current, target=None, *, initial=False, original_path=None):
+    def confirm_main_neighbor(self, message, row, current, target=None, *, initial=False, original_path=None, recorded=False):
         """Use the same consent action, with a bounded readable layout for long data."""
         parent = self.owner.window
         items = (current,) if target is None else (current,target)
-        large = any(abs(item[k]) >= 100000 for item in items
-                    for k in ('high_us','low_us','total_us'))
-        large = large or any(abs(tick) >= 100000 for item in items for tick in item['ticks'])
+        if recorded:
+            large = any(abs(row[k]) >= 100000 for k in ('a','b','ticks','us'))
+        else:
+            large = any(abs(item[k]) >= 100000 for item in items
+                        for k in ('high_us','low_us','total_us'))
+            large = large or any(abs(tick) >= 100000 for item in items for tick in item['ticks'])
         t = self.owner.t
         identity_suffix = ''
-        if initial and original_path is not None and original_path != row['path']:
+        if (initial or recorded) and original_path is not None and original_path != row['path']:
             identity_suffix = '\n\n'+t('Özgün kaynak yolu:','Original source path:')+'\n'+original_path
         digest_suffix = '\n\n'+t('Kaynak SHA256 (rapor): ','Source SHA256 (report): ')+row['sha256']
         if (len(row['path']) <= 80 and len(original_path or '') <= 80 and not large and parent.winfo_screenwidth() >= 800
                 and parent.winfo_screenheight() >= 600):
-            return messagebox.askyesno('LA05', message+identity_suffix+(digest_suffix if initial else ''), parent=parent)
+            return messagebox.askyesno('LA05', message+identity_suffix+(digest_suffix if initial or recorded else ''), parent=parent)
         # Replace, rather than precede, the standard consent dialog. Never abbreviate
         # paths, tick values or measurements; scroll only the read-only content.
         previous = parent.grab_current()
         accepted = False
-        dialog = Toplevel(parent, name='cycle_transfer_consent' if initial else 'cycle_neighbor_consent')
+        dialog = Toplevel(parent, name='recorded_pair_consent' if recorded else 'cycle_transfer_consent' if initial else 'cycle_neighbor_consent')
         dialog.withdraw();dialog.title('LA05');dialog.transient(parent)
         def finish(value=False):
             nonlocal accepted
@@ -555,6 +558,8 @@ class PairReportReviewPanel:
                          'Cycle transfer consent — full text (scrollable)') if initial else
                        t('Komşu çevrim onayı — tam metin (kaydırılabilir)',
                          'Adjacent cycle consent — full text (scrollable)'))
+            if recorded:heading = t('Kayıtlı A/B aktarım onayı — tam metin (kaydırılabilir)',
+                                     'Recorded A/B transfer consent — full text (scrollable)')
             ttk.Label(dialog,text=heading,padding=6).pack(fill='x')
             actions = ttk.Frame(dialog,padding=8);actions.pack(side='bottom',fill='x')
             yes = ttk.Button(actions,name='yes',text=t('Evet','Yes'),command=lambda:finish(True))
@@ -821,13 +826,38 @@ class PairReportReviewPanel:
         self.refresh()
 
 
+    def recorded_pair_confirmation_text(self, snapshot, role):
+        """Describe only the verified saved pair, never an inferred cycle."""
+        if type(role) is not int or role not in (0,1):return None
+        row = snapshot['comparison']['rows'][role]
+        original = snapshot['original_rows'][role]
+        if row != dict(original,path=snapshot['effective_paths'][role]):return None
+        t = self.owner.t
+        name = t('Referans','Reference') if role == 0 else t('Aday','Candidate')
+        relations = {'after':t('B, A sonrasında','B after A'),
+                     'before':t('B, A öncesinde','B before A'),
+                     'same_tick':t('Aynı tick, farklı kanallar','Same tick, different channels'),
+                     'same_edge':t('Aynı kenar','Same edge')}
+        def edge(key):
+            direction = t('yükselen','rising') if row['p'+key] else t('düşen','falling')
+            return f"{key.upper()}: {row[key]} tick | CH{row['c'+key]+1} | {direction}"
+        return (t('Kayıtlı A/B ölçümünü ana dalgada aç?','Open recorded A/B pair in main wave?')
+                + f"\n{name} | P{row['page']+1}\n{row['path']}\n\n"
+                + edge('a') + '\n' + edge('b') + '\n'
+                + t('İlişki: ','Relation: ') + relations[row['kind']] + '\n'
+                + t('Nominal B − A: ','Nominal B − A: ') + f"{row['ticks']:+d} tick | {row['us']:+d} µs\n\n"
+                + t('Onaydan sonra rapor ve iki kayıt tam SHA256 doğrulanacak. A/B imleçleri ve görünüm değişecek.',
+                    'After approval, full SHA256 of report and both recordings will be checked. A/B cursors and view will change.'))
+
     def open_pair(self, role):
         owner = self.owner
-        if owner.worker or owner.closing or self.result is None:
+        if owner.worker or owner.closing or self.result is None or owner.window.grab_current() not in (None,owner.window):
             return
         snapshot = self.result
+        message = self.recorded_pair_confirmation_text(snapshot,role)
+        if message is None:return
         row = snapshot['comparison']['rows'][role]
-        if not owner.confirm_pair_record(row):
+        if not self.confirm_main_neighbor(message,row,None,recorded=True,original_path=snapshot['original_rows'][role]['path']):
             return
         if owner.worker or owner.closing or self.result is not snapshot:
             return

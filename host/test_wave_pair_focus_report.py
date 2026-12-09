@@ -110,7 +110,7 @@ class RealReportAcceptance(unittest.TestCase):
                     select(p,(1,1));self.assertEqual(p.cycle_focus_data['ticks'],(23,24,27))
                     # Actual report navigation re-verifies both sources, preserves selection.
                     snapshot=(p.preview_bounds,p.cursor_us,p.cursor2_us,p.cycle_index,p.cycle_focus_key)
-                    p.navigation_buttons[1].invoke();root.update()
+                    with patch.object(p,'confirm_main_neighbor',return_value=True):p.navigation_buttons[1].invoke();root.update()
                     self.assertEqual((p.preview_bounds,p.cursor_us,p.cursor2_us,p.cycle_index,p.cycle_focus_key),snapshot)
                     row,index,segments=owner.navigation
                     self.assertEqual(row,rows[1]);self.assertEqual(segments,index.page(0))

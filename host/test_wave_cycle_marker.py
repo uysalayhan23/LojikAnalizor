@@ -72,7 +72,9 @@ class MarkerTests(unittest.TestCase):
                             show();wb.channel.set(2);wb.draw();self.assertIsNone(wb.cycle_marker)
                             show();wb.move(1);self.assertIsNone(wb.cycle_marker);self.assertFalse(diamond())
                             show();wb.load(str(b));self.assertIsNone(wb.cycle_marker);self.assertFalse(diamond())
-                            show();p.navigation_buttons[0].invoke();idle();self.assertIsNone(wb.cycle_marker);self.assertFalse(diamond())
+                            show()
+                            with patch.object(p,'confirm_main_neighbor',return_value=True):p.navigation_buttons[0].invoke();idle()
+                            self.assertIsNone(wb.cycle_marker);self.assertFalse(diamond())
                             show();a.write_bytes(original[a]+b' ')
                             try:
                                 wb.refresh_wave();self.assertIsNone(wb.cycle_marker);self.assertFalse(diamond())
