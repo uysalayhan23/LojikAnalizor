@@ -8,6 +8,7 @@ from dwell_reference import coverage
 from wave_view import Viewport
 from wave_edges import EdgeIndex
 from wave_display_controls import WaveDisplayControls
+from wave_bookmarks import live
 
 
 def time_ms(tick):
@@ -108,6 +109,35 @@ class WaveWorkbench(WaveDisplayControls):
             self.edge_index=EdgeIndex(self.segments) if self.segments else None
         return getattr(self,'wave_view',None)
 
+    def cycle_measurement_key(self):
+        return (tuple(self.cursors), self.channel.get(), self.target.get(),
+                self.independent_pair(), self.edge_mode.current(),
+                tuple(self.edge_channel(i) for i in (0,1)),
+                tuple(self.edge_filter(i) for i in (0,1)))
+
+    def remember_cycle_marker(self, row, selected):
+        # R36 already verified full SHA256 and the three consecutive real edges.
+        self.cycle_marker = dict(index=self.index, segments=self.segments,
+                                 path=row['path'], sha256=row['sha256'], page=row['page'],
+                                 channel=selected['channel']-1, ticks=selected['ticks'],
+                                 measurement=self.cycle_measurement_key())
+
+    def valid_cycle_marker(self):
+        m=getattr(self,'cycle_marker',None)
+        if m is None:return None
+        try:
+            if (self.index is not m['index'] or self.segments is not m['segments']
+                    or self.page_no!=m['page'] or str(self.index.path)!=m['path']
+                    or self.cycle_measurement_key()!=m['measurement']
+                    or self.edge_index.at(m['ticks'][1],m['channel'])!=0):
+                raise ValueError('Cycle context changed')
+            live(self.index)
+        except (ValueError,OSError):
+            self.cycle_marker=None
+            self.canvas.delete('cycle_middle')
+            return None
+        return m
+
     def refresh_wave(self):
         if not hasattr(self,'wave_buttons'):return
         v=self.current_view();j=self.active_jump;ready=v is not None and not self.worker and not self.closing
@@ -116,10 +146,17 @@ class WaveWorkbench(WaveDisplayControls):
                  'fit':ready and v.span<v.total,'focus':ready and j is not None and j.page==self.page_no}
         for k,b in self.wave_buttons.items():b.configure(state='normal' if enabled[k] else 'disabled')
         self.refresh_edges(ready)
+        m=self.valid_cycle_marker()
         if not v:self.wave_scroll.set(0,1);self.wave_label.configure(text='');return
         self.wave_scroll.set(*v.fractions())
         outside=j is not None and not v.lo<=j.tick<v.hi
-        self.wave_label.configure(text=f'{v.total/v.span:.2f}× | {v.lo}–{v.hi} tick'+(' | '+self.t('İşaret dışarıda','Marker offscreen') if outside else ''))
+        note=''
+        if m:
+            bit=m['channel'];tick=m['ticks'][1]
+            note=f' | CH{bit+1} ↓{tick}'
+            if bit not in self.visible_bits():note+=' '+self.t('(gizli)','(hidden)')
+            elif not v.lo<=tick<v.hi:note+=' '+self.t('(dışarıda)','(offscreen)')
+        self.wave_label.configure(text=f'{v.total/v.span:.2f}× | {v.lo}–{v.hi} tick'+(' | '+self.t('İşaret dışarıda','Marker offscreen') if outside else '')+note)
 
     def edge_filter(self,which=0):return (None,1,0)[self.pair_polarities[which].current() if self.independent_pair() else self.edge_polarity.current()]
 
@@ -211,6 +248,16 @@ class WaveWorkbench(WaveDisplayControls):
                 if polarity is not None and channel in row_for:
                     yy=row_for[channel]+row*(.2 if polarity else .8);xx=x(tick)
                     c.create_oval(xx-4,yy-4,xx+4,yy+4,fill=col,outline='white',tags=('edge_marker','edge_'+name))
+        m=getattr(self,'cycle_marker',None)  # refresh_wave already checked identity
+        if m and m['channel'] in row_for and v.lo<=m['ticks'][1]<v.hi:
+            tick=m['ticks'][1];xx=x(tick);y=row_for[m['channel']];yy=y+row*.5
+            # Channel-local diamond avoids confusing this with full-height A/B or R8.
+            size=min(5,max(2,row*.15));col='#c084fc'
+            c.create_polygon(xx,yy-size,xx+size,yy,xx,yy+size,xx-size,yy,
+                             fill=col,outline='white',tags=('cycle_middle','cycle_middle_diamond'))
+            c.create_text(xx+8 if xx<left+w-90 else xx-8,yy,text=f'↓ {tick}',
+                          anchor='w' if xx<left+w-90 else 'e',fill=col,
+                          font=('TkDefaultFont',9,'bold'),tags='cycle_middle')
         j=self.active_jump
         if j and j.page==self.page_no and v.lo<=j.tick<v.hi:
             c.create_line(x(j.tick),22,x(j.tick),22+h,fill='#fb923c',width=3,tags='diagnostic_jump')

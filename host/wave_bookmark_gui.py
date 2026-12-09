@@ -378,6 +378,7 @@ class BookmarkWorkbench:
 
     def install_pair(self,row,index,segments):
         memory.live(index)
+        self.cycle_marker=None
         j=self.active_jump
         if j and (j.path!=row['path'] or j.sha256!=row['sha256'] or j.page!=row['page']):self.active_jump=None
         self.index=index;self.page_no=row['page'];self.segments=segments;self.cursors=[row['a'],row['b']]
@@ -395,6 +396,7 @@ class BookmarkWorkbench:
         view.position(a-pad, c-a+2*pad)
         channel = selected['channel']
         self.channel.set(channel)
+        self.remember_cycle_marker(row, selected)
         self.draw()
         hidden = self.hidden_note(((f'CH{channel}', channel-1),))
         self.status.configure(text=self.t('Doğrulanmış nominal çevrim', 'Verified nominal cycle') +
