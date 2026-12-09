@@ -7,6 +7,7 @@ from event_core import PERIOD_US
 from dwell_reference import coverage
 from wave_view import Viewport
 from wave_edges import EdgeIndex
+from wave_display_controls import WaveDisplayControls
 
 
 def time_ms(tick):
@@ -14,7 +15,7 @@ def time_ms(tick):
     return f'{us//1000}.{us%1000:03d}'
 
 
-class WaveWorkbench:
+class WaveWorkbench(WaveDisplayControls):
     def init_wave_controls(self):
         bar=ttk.Frame(self.window,padding=3);bar.pack(fill='x',before=self.canvas)
         self.wave_buttons={}
@@ -57,6 +58,7 @@ class WaveWorkbench:
             b.pack(side='left',padx=1);self.visibility_buttons.append(b)
         self.show_all_button=ttk.Button(display,text=self.t('Tüm kanallar','All channels'),command=self.show_all_channels)
         self.show_all_button.pack(side='left',padx=3)
+        self.init_display_profile()
         self.pair_info=ttk.Label(self.window,wraplength=1050,padding=4);self.pair_info.pack(fill='x',before=self.status)
         self.draw()
 
@@ -94,10 +96,10 @@ class WaveWorkbench:
         a,b=self.cursors;ca,cb=(self.edge_channel(i) for i in (0,1))
         hidden=self.hidden_note(((f'A CH{ca+1}',ca),(f'B CH{cb+1}',cb)))
         try:r=self.edge_index.pair(a,b,ca,cb,self.edge_filter(0),self.edge_filter(1))
-        except ValueError:self.pair_info.configure(text=self.t('A→B: iki uygun gerçek kenar ve kesintisiz gözlem gerekli.','A→B: two matching observed edges in one contiguous block required.')+hidden);return
+        except ValueError:self.pair_info.configure(text=f'A {self.channel_identity(ca)} → B {self.channel_identity(cb)} | '+self.t('A→B: iki uygun gerçek kenar ve kesintisiz gözlem gerekli.','A→B: two matching observed edges in one contiguous block required.')+hidden);return
         kinds={'after':self.t('B sonra','B after A'),'before':self.t('B önce','B before A'),'same_tick':self.t('Aynı gözlenen tick; fiziksel eşzamanlılık kanıtı değil','Same observed tick; not proof of physical simultaneity'),'same_edge':self.t('Aynı kenar','Same edge')}
         arrow=lambda p:'↑' if p else '↓'
-        self.pair_info.configure(text=f"A CH{ca+1}{arrow(r['a'])} → B CH{cb+1}{arrow(r['b'])} | B−A={r['ticks']:+d} tick / {r['us']:+d} µs | "+kinds[r['kind']]+hidden)
+        self.pair_info.configure(text=f"A {self.channel_identity(ca)}{arrow(r['a'])} → B {self.channel_identity(cb)}{arrow(r['b'])} | B−A={r['ticks']:+d} tick / {r['us']:+d} µs | "+kinds[r['kind']]+hidden)
 
     def current_view(self):
         if getattr(self,'_wave_source',None) is not self.segments:
@@ -132,7 +134,7 @@ class WaveWorkbench:
         for direction,b in self.edge_buttons.items():
             possible=ready and self.edge_index.adjacent(self.cursors[which],channel,self.edge_filter(which),direction) is not None
             b.configure(state='normal' if possible else 'disabled')
-        self.edge_note.configure(text=f'CH{channel+1} / '+('AB'[which]))
+        self.edge_note.configure(text=self.channel_identity(channel)+' / '+('AB'[which]))
 
     def edge_step(self,direction):
         v=self.current_view()
@@ -166,7 +168,8 @@ class WaveWorkbench:
         if not v or self.worker or self.closing:return
         h=max(1,self.canvas.winfo_height()-45)
         if not 22<=event.y<=22+h:return
-        tick=v.snap(event.x-65,max(1,self.canvas.winfo_width()-80))
+        left,width=self.plot_geometry()
+        tick=v.snap(event.x-left,width)
         if tick is None:return
         if hasattr(self,'edge_mode') and self.edge_mode.current()==1:
             edge=self.edge_index.nearest(tick,self.edge_channel(which),self.edge_filter(which),v.lo,v.hi)
@@ -179,11 +182,11 @@ class WaveWorkbench:
         self.page_label.configure(text=f'{self.page_no+1 if v else 0}/{len(self.index.offsets) if self.index else 0}')
         self.refresh_wave();self.refresh_visibility();self.pair_summary();self.refresh_bookmarks()
         if not v:self.info.configure(text=self.t('Gözlenen aralık yok','No observed interval'));return
-        w=max(1,c.winfo_width()-80);h=max(1,c.winfo_height()-45)
+        left,w=self.plot_geometry();h=max(1,c.winfo_height()-45)
         bits=self.visible_bits();row=h/len(bits);row_for={bit:22+i*row for i,bit in enumerate(bits)}
         label_font=('TkDefaultFont',min(16,max(9,int(row*.30))))
         line_width=3 if row>=48 else 2
-        x=lambda t:65+w*(t-v.lo)/v.span
+        x=lambda t:left+w*(t-v.lo)/v.span
         visible=v.visible()
         for a,b in v.gaps():
             c.create_rectangle(x(a),22,x(b),22+h,fill='#334155',outline='',stipple='gray50',tags='unobserved')
@@ -192,8 +195,8 @@ class WaveWorkbench:
             c.create_text(x(tick),12,text=time_ms(tick)+' ms',fill='white',font=('TkDefaultFont',9),tags='time_grid')
         for bit in bits:
             y=row_for[bit];tag=f'channel_{bit+1}'
-            c.create_text(8,y+row/2,text=f'CH{bit+1}',anchor='w',fill=COLORS[bit],font=label_font,tags=tag)
-            c.create_line(65,y+row,65+w,y+row,fill='#263448')
+            c.create_text(8,y+row/2,text=self.plot_channel_label(bit,label_font,left),anchor='w',fill=COLORS[bit],font=label_font,tags=tag)
+            c.create_line(left,y+row,left+w,y+row,fill='#263448')
             previous=None
             for a,b,state in visible:
                 yy=y+row*(.2 if state&(1<<bit) else .8)
@@ -213,14 +216,16 @@ class WaveWorkbench:
             c.create_line(x(j.tick),22,x(j.tick),22+h,fill='#fb923c',width=3,tags='diagnostic_jump')
             c.create_text(x(j.tick),26,text=f'#{j.ordinal} | {j.tick}',fill='#fb923c',anchor='nw' if x(j.tick)<c.winfo_width()-140 else 'ne',tags='diagnostic_jump')
         cov=coverage(self.index) if self.index else 'unknown'
-        c.create_text(65,c.winfo_height()-6,anchor='sw',fill='#cbd5e1',text=self.t('Yalnız gözlenen sayfa • ','Observed page only • ')+cov+f' | CH {len(bits)}/8',tags='coverage')
+        c.create_text(left,c.winfo_height()-6,anchor='sw',fill='#cbd5e1',text=self.t('Yalnız gözlenen sayfa • ','Observed page only • ')+cov+f' | CH {len(bits)}/8',tags='coverage')
         a,b=sorted(self.cursors)
         states=[]
         for which,(name,tick) in enumerate(zip('AB',self.cursors)):
             raw=v.sample(tick);polarity=self.edge_index.at(tick,self.edge_channel(which))
             label='' if polarity is None else (' ↑' if polarity else ' ↓')
             states.append(f'{name}={time_ms(tick)} ms ['+(f'{raw:02X}' if raw is not None else self.t('sınır/örnek yok','boundary/no sample'))+']'+label)
-        prefix=' | '.join(states)+self.hidden_note(((f'CH{self.channel.get()}',self.channel.get()-1),(f'CH{self.target.get()}',self.target.get()-1)))
+        source=self.channel_identity(self.channel.get()-1);target=self.channel_identity(self.target.get()-1)
+        source_ch=f'CH{self.channel.get()}';target_ch=f'CH{self.target.get()}'
+        prefix=' | '.join(states)+f' | {source} → {target}'+self.hidden_note(((source_ch,self.channel.get()-1),(target_ch,self.target.get()-1)))
         if self.independent_pair():prefix=self.t('Ortak kaynak ölçümü: ','Shared source measurement: ')+prefix
         if a==b:self.info.configure(text=prefix+' | A = B');return
         try:
@@ -229,6 +234,6 @@ class WaveWorkbench:
             detail=self.edge_index.interval(a,b,self.channel.get()-1)
         except ValueError:self.info.configure(text=prefix+' | '+self.t('Kesintisiz ölçüm aralığı yok','No contiguous measurement interval'));return
         kinds={'span':self.t('Aralık','Span'),'high':'HIGH','low':'LOW','period':self.t('Tek periyot','One period')}
-        prefix+=f" | CH{self.channel.get()} {kinds[detail['kind']]} {detail['ticks']} tick | "+self.t('Kenar','Edges')+f"={detail['edges']}"
+        prefix+=f" | {source_ch} {kinds[detail['kind']]} {detail['ticks']} tick | "+self.t('Kenar','Edges')+f"={detail['edges']}"
         fmt=lambda n:'—' if n is None else f'{n:.3f}'
-        self.info.configure(text=prefix+f" | Δt={m['delta_us']} µs | CH{self.channel.get()} {fmt(m['frequency_hz'])} Hz  {fmt(m['duty_pct'])}% | HIGH/LOW µs {m['high_us'][:5]}/{m['low_us'][:5]} | CH{self.target.get()} Δrise={fmt(d)} µs")
+        self.info.configure(text=prefix+f" | Δt={m['delta_us']} µs | {source_ch} {fmt(m['frequency_hz'])} Hz  {fmt(m['duty_pct'])}% | HIGH/LOW µs {m['high_us'][:5]}/{m['low_us'][:5]} | {target_ch} Δrise={fmt(d)} µs")
