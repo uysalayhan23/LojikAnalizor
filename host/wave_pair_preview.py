@@ -42,6 +42,43 @@ def build(result, cancelled=lambda: False):
     return dict(lo=lo, hi=hi, comparable=result['comparable'], panels=tuple(panels))
 
 
+def adjust(model, bounds, action):
+    """Shared integer-microsecond viewport, bounded to the verified fit window."""
+    start, end = model['lo'], model['hi']
+    lo, hi = bounds
+    if not (type(lo) is type(hi) is int and start <= lo < hi <= end):
+        raise ValueError('Invalid preview window')
+    span = hi-lo
+    minimum = min(end-start, max(p['row']['period_us'] for p in model['panels']))
+    if action == 'fit':
+        return start, end
+    if action in ('in', 'out'):
+        size = max(minimum, (span+1)//2) if action == 'in' else min(end-start, span*2)
+        if size == span:
+            return lo, hi
+        left = (lo+hi-size)//2
+    elif action in ('left', 'right'):
+        size = span
+        left = lo + (-1 if action == 'left' else 1)*max(1, span//2)
+    else:
+        raise ValueError('Unknown preview action')
+    left = max(start, min(end-size, left))
+    return left, left+size
+
+
+def window(model, bounds):
+    """Clip the verified RAM snapshot; never synthesize samples or bridge gaps."""
+    lo, hi = bounds
+    if not (type(lo) is type(hi) is int and model['lo'] <= lo < hi <= model['hi']):
+        raise ValueError('Invalid preview window')
+    panels = []
+    for panel in model['panels']:
+        runs = tuple((max(a,lo), min(b,hi), state) for a,b,state in panel['runs'] if a<hi and b>lo)
+        gaps = tuple((max(a,lo), min(b,hi)) for a,b in panel['gaps'] if a<hi and b>lo)
+        panels.append(dict(panel, runs=runs, gaps=gaps))
+    return dict(model, lo=lo, hi=hi, panels=tuple(panels))
+
+
 def draw(canvas, preview, t):
     """Draw only observed horizontal runs and contiguous real transitions."""
     canvas.delete('all')
@@ -65,10 +102,13 @@ def draw(canvas, preview, t):
         for a, b in panel['gaps']:
             canvas.create_rectangle(x(a), 73, x(b), 124, fill='#475569', outline='', stipple='gray50', tags=('gap',f'gap{i}'))
         for u in (lo, hi, 0):
+            if not lo <= u <= hi:
+                continue
             canvas.create_line(x(u), 73, x(u), 124, fill='#64748b', dash=(2,3), tags=(f'axis{i}',))
         for j, (channel, polarity, marker) in enumerate(((row['ca'],row['pa'],0),(row['cb'],row['pb'],row['us']))):
             y = 91+j*27; color = ('#5eead4','#fbbf24')[j]
-            text(offset+5, y-5, f"{'AB'[j]} CH{channel+1}{'↑' if polarity else '↓'}")
+            outside = ' ‹' if marker < lo else ' ›' if marker > hi else ''
+            text(offset+5, y-5, f"{'AB'[j]} CH{channel+1}{'↑' if polarity else '↓'}{outside}")
             previous = None
             for a,b,state in panel['runs']:
                 level = (state >> channel)&1
@@ -78,8 +118,9 @@ def draw(canvas, preview, t):
                 if previous is not None and previous[0] == a and previous[1] != level:
                     canvas.create_line(x(a),y-12*previous[1],x(a),py,fill=color,width=2,tags=tags)
                 previous = (b,level)
-            canvas.create_line(x(marker),y-17,x(marker),y+5,fill='#f8fafc',dash=(3,2),tags=(f'marker{i}{j}',))
-            canvas.create_oval(x(marker)-3,y-12*polarity-3,x(marker)+3,y-12*polarity+3,fill=color,outline='#0f172a',tags=('edge',))
+            if lo <= marker <= hi:
+                canvas.create_line(x(marker),y-17,x(marker),y+5,fill='#f8fafc',dash=(3,2),tags=(f'marker{i}{j}',))
+                canvas.create_oval(x(marker)-3,y-12*polarity-3,x(marker)+3,y-12*polarity+3,fill=color,outline='#0f172a',tags=('edge',))
         text(left, 134, str(lo))
         canvas.create_text(right,134,text=str(hi),fill='#e2e8f0',anchor='e')
         if panel['lost'] and lo <= panel['observed_end'] <= hi:

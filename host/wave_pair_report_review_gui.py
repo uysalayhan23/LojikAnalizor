@@ -11,6 +11,7 @@ class PairReportReviewPanel:
     def __init__(self, owner):
         self.owner = owner
         self.result = None
+        self.preview_bounds = None
         self.selection = None
         self.replacements = [None, None]
         t = owner.t
@@ -48,9 +49,20 @@ class PairReportReviewPanel:
             button = ttk.Button(frame, text=name, command=lambda i=i: self.open_pair(i))
             button.grid(row=11, column=0 if i == 0 else 1, columnspan=1 if i == 0 else 2, sticky='w', pady=2)
             self.navigation_buttons.append(button)
+        self.preview_tools = ttk.Frame(frame)
+        self.preview_tools.grid(row=12, column=0, columnspan=3, sticky='ew')
+        self.preview_buttons = {}
+        for action, label in (('in', t('Yakınlaştır +', 'Zoom +')), ('out', t('Uzaklaştır −', 'Zoom −')),
+                              ('left', '◀'), ('right', '▶'), ('fit', t('Sığdır', 'Fit'))):
+            button = ttk.Button(self.preview_tools, text=label, width=14 if action in ('in','out') else 6,
+                                command=lambda a=action: self.change_preview(a))
+            button.pack(side='left', padx=2)
+            self.preview_buttons[action] = button
         self.preview_canvas = Canvas(frame, height=166, width=580, background='#0f172a', highlightthickness=0)
-        self.preview_canvas.grid(row=12, column=0, columnspan=3, sticky='ew', pady=3)
+        self.preview_canvas.grid(row=13, column=0, columnspan=3, sticky='ew', pady=3)
         self.preview_canvas.bind('<Configure>', lambda event: self.draw_preview())
+        self.preview_range = ttk.Label(frame, wraplength=680, justify='left')
+        self.preview_range.grid(row=14, column=0, columnspan=3, sticky='w')
         frame.columnconfigure(1, weight=1)
         self.invalidate()
         self.refresh()
@@ -59,15 +71,40 @@ class PairReportReviewPanel:
         entry.configure(state='normal'); entry.delete(0, 'end'); entry.insert(0, value); entry.configure(state='readonly')
 
     def draw_preview(self):
-        if self.result is not None:
-            if not self.preview_canvas.winfo_manager():
-                self.preview_canvas.grid()
-        else:
-            self.preview_canvas.grid_remove()
-        preview.draw(self.preview_canvas, self.result['preview'] if self.result else None, self.owner.t)
+        widgets = (self.preview_tools, self.preview_canvas, self.preview_range)
+        if self.result is None:
+            for widget in widgets:
+                widget.grid_remove()
+            self.preview_range.configure(text='')
+            preview.draw(self.preview_canvas, None, self.owner.t)
+            return
+        for widget in widgets:
+            if not widget.winfo_manager():
+                widget.grid()
+        model = preview.window(self.result['preview'], self.preview_bounds)
+        preview.draw(self.preview_canvas, model, self.owner.t)
+        observed = [sum(b-a for a,b,_ in p['runs']) for p in model['panels']]
+        lo, hi = self.preview_bounds
+        self.preview_range.configure(text=f'{lo} … {hi} µs | Δt {hi-lo} µs | '+
+                                     self.owner.t('Gözlenen (ref/adayı): ', 'Observed (ref/candidate): ')+
+                                     f'{observed[0]}/{observed[1]} µs')
+
+    def change_preview(self, action):
+        if self.owner.worker or self.owner.closing or self.result is None:
+            return
+        try:
+            inspection.check_live(self.result)
+            self.preview_bounds = preview.adjust(self.result['preview'], self.preview_bounds, action)
+        except (ValueError, OSError) as exc:
+            self.invalidate(self.owner.t('Rapor doğrulanamadı: ', 'Report verification failed: ')+str(exc))
+            self.refresh()
+            return
+        self.draw_preview()
+        self.refresh()
 
     def invalidate(self, reason=None):
         self.result = None
+        self.preview_bounds = None
         self.draw_preview()
         for entry in self.entries:
             self.set_entry(entry, '')
@@ -87,6 +124,9 @@ class PairReportReviewPanel:
             button.configure(state='normal' if ready and selected else 'disabled')
         for button in self.navigation_buttons:
             button.configure(state='normal' if ready and self.result is not None else 'disabled')
+        for action, button in self.preview_buttons.items():
+            enabled = ready and self.result is not None and preview.adjust(self.result['preview'], self.preview_bounds, action) != self.preview_bounds
+            button.configure(state='normal' if enabled else 'disabled')
         report_value = self.selection[0]+' | SHA256 '+self.selection[1] if selected else ''
         if self.selected_report.get() != report_value:
             self.set_entry(self.selected_report, report_value)
@@ -156,6 +196,8 @@ class PairReportReviewPanel:
         inspection.check_live(result)
         if self.selection is None or (result['path'], result['sha256']) != self.selection[:2]:
             raise ValueError('Report selection changed')
+        if self.result is None or self.result['preview'] != result['preview']:
+            self.preview_bounds = (result['preview']['lo'], result['preview']['hi'])
         self.result = result
         t = self.owner.t
         data, fresh = result['data'], result['comparison']
