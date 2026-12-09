@@ -79,7 +79,41 @@ def window(model, bounds):
     return dict(model, lo=lo, hi=hi, panels=tuple(panels))
 
 
-def draw(canvas, preview, t):
+def plot_limits(width, role):
+    half = (max(580, width)-24)/2
+    offset = 8+role*(half+8)
+    return offset+64, offset+half-7
+
+
+def cursor_at(width, bounds, x, y):
+    """Map a click in either plot to the same half-open nominal window."""
+    if not 73 <= y <= 124:
+        return None
+    lo, hi = bounds
+    for role in (0, 1):
+        left, right = plot_limits(width, role)
+        if left <= x <= right:
+            return min(hi-1, lo+round((x-left)*(hi-lo)/(right-left)))
+    return None
+
+
+def read_cursor(model, position):
+    """Read recorded held states only; separate nominal query and sample tick."""
+    if type(position) is not int or not model['lo'] <= position < model['hi']:
+        raise ValueError('Cursor outside verified preview')
+    values = []
+    for panel in model['panels']:
+        row = panel['row']; period = row['period_us']
+        state = next((s for a,b,s in panel['runs'] if a <= position < b), None)
+        nominal = (position//period)*period if state is not None else None
+        values.append(dict(page=row['page']+1, channels=(row['ca']+1,row['cb']+1),
+                           tick=row['a']+nominal//period if nominal is not None else None,
+                           nominal_us=nominal, period_us=period,
+                           levels=tuple((state>>c)&1 if state is not None else None for c in (row['ca'],row['cb']))))
+    return tuple(values)
+
+
+def draw(canvas, preview, t, cursor=None):
     """Draw only observed horizontal runs and contiguous real transitions."""
     canvas.delete('all')
     if preview is None:
@@ -93,7 +127,7 @@ def draw(canvas, preview, t):
          t('Farklı fiziksel gruplar — kıyas yok', 'Different physical groups — no comparison'))
     for i, panel in enumerate(preview['panels']):
         row = panel['row']; offset = 8+i*(half+8)
-        left, right = offset+64, offset+half-7
+        left, right = plot_limits(width, i)
         x = lambda u: left + (u-lo)*(right-left)/(hi-lo)
         canvas.create_rectangle(offset, 39, offset+half, 143, outline='#334155', fill='#111c30')
         role = t('Referans', 'Reference') if i == 0 else t('Karşılaştırılan', 'Candidate')
@@ -127,4 +161,6 @@ def draw(canvas, preview, t):
             end=x(panel['observed_end'])
             canvas.create_line(end,73,end,124,fill='#f87171',width=2,tags=('lost',))
             canvas.create_text(end,73,text='LOST',fill='#fca5a5',anchor='se' if end>right-48 else 'sw')
+        if cursor is not None and lo <= cursor < hi:
+            canvas.create_line(x(cursor),73,x(cursor),124,fill='#f472b6',width=2,dash=(4,2),tags=('shared_cursor',f'cursor{i}'))
     text(8, 154, t('Taralı: gözlenmedi/sayfa dışı · LOST: son gözlenen sınır', 'Shaded: unobserved/outside page · LOST: last observed boundary'))

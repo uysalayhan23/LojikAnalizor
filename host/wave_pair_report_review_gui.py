@@ -12,6 +12,7 @@ class PairReportReviewPanel:
         self.owner = owner
         self.result = None
         self.preview_bounds = None
+        self.cursor_us = None
         self.selection = None
         self.replacements = [None, None]
         t = owner.t
@@ -63,6 +64,17 @@ class PairReportReviewPanel:
         self.preview_canvas.bind('<Configure>', lambda event: self.draw_preview())
         self.preview_range = ttk.Label(frame, wraplength=680, justify='left')
         self.preview_range.grid(row=14, column=0, columnspan=3, sticky='w')
+        self.cursor_tools = ttk.Frame(frame)
+        self.cursor_tools.grid(row=15, column=0, columnspan=3, sticky='ew')
+        self.cursor_buttons = {}
+        for action, label in ((-1, t('İmleç −', 'Cursor −')), (1, t('İmleç +', 'Cursor +')), (0, t('İmleci sil', 'Clear cursor'))):
+            button = ttk.Button(self.cursor_tools, text=label, command=lambda a=action: self.step_cursor(a))
+            button.pack(side='left', padx=2)
+            self.cursor_buttons[action] = button
+        self.cursor_detail = ttk.Label(frame, wraplength=680, justify='left')
+        self.cursor_detail.grid(row=16, column=0, columnspan=3, sticky='w')
+        self.preview_canvas.bind('<Button-1>', self.pick_cursor)
+        self.preview_canvas.bind('<B1-Motion>', self.pick_cursor)
         frame.columnconfigure(1, weight=1)
         self.invalidate()
         self.refresh()
@@ -71,23 +83,76 @@ class PairReportReviewPanel:
         entry.configure(state='normal'); entry.delete(0, 'end'); entry.insert(0, value); entry.configure(state='readonly')
 
     def draw_preview(self):
-        widgets = (self.preview_tools, self.preview_canvas, self.preview_range)
+        widgets = (self.preview_tools, self.preview_canvas, self.preview_range, self.cursor_tools, self.cursor_detail)
         if self.result is None:
             for widget in widgets:
                 widget.grid_remove()
             self.preview_range.configure(text='')
+            self.cursor_detail.configure(text='')
             preview.draw(self.preview_canvas, None, self.owner.t)
             return
         for widget in widgets:
             if not widget.winfo_manager():
                 widget.grid()
         model = preview.window(self.result['preview'], self.preview_bounds)
-        preview.draw(self.preview_canvas, model, self.owner.t)
+        preview.draw(self.preview_canvas, model, self.owner.t, self.cursor_us)
         observed = [sum(b-a for a,b,_ in p['runs']) for p in model['panels']]
         lo, hi = self.preview_bounds
         self.preview_range.configure(text=f'{lo} … {hi} µs | Δt {hi-lo} µs | '+
                                      self.owner.t('Gözlenen (ref/adayı): ', 'Observed (ref/candidate): ')+
                                      f'{observed[0]}/{observed[1]} µs')
+
+        self.draw_cursor_detail()
+
+    def draw_cursor_detail(self):
+        t = self.owner.t
+        if self.cursor_us is None:
+            self.cursor_detail.configure(text=t('Ortak imleç: iki grafikten birine tıklayın.', 'Shared cursor: click either plot.'))
+            return
+        lo, hi = self.preview_bounds
+        outside = '' if lo <= self.cursor_us < hi else t(' (pencere dışında)', ' (outside window)')
+        lines = [t('Nominal imleç: ', 'Nominal cursor: ')+f'{self.cursor_us:+d} µs'+outside]
+        for i, value in enumerate(preview.read_cursor(self.result['preview'], self.cursor_us)):
+            role = t('Ref', 'Ref') if i == 0 else t('Aday', 'Candidate')
+            levels = ' / '.join(f'{label} CH{ch}={level if level is not None else "UNKNOWN"}' for label,ch,level in zip('AB',value['channels'],value['levels']))
+            sample = ('UNKNOWN' if value['tick'] is None else
+                      f"tick {value['tick']} ({value['nominal_us']:+d} µs)")
+            lines.append(f"{role} P{value['page']} | {sample} | {levels} | T={value['period_us']} µs")
+        self.cursor_detail.configure(text='\n'.join(lines))
+
+    def set_cursor(self, value):
+        if self.owner.worker or self.owner.closing or self.result is None:
+            return
+        try:
+            inspection.check_live(self.result)
+            if value is not None:
+                preview.read_cursor(self.result['preview'], value)
+        except (ValueError, OSError) as exc:
+            self.invalidate(self.owner.t('Rapor doğrulanamadı: ', 'Report verification failed: ')+str(exc))
+            self.refresh()
+            return
+        self.cursor_us = value
+        self.draw_preview()
+        self.refresh()
+
+    def pick_cursor(self, event):
+        if self.result is None:
+            return
+        value = preview.cursor_at(self.preview_canvas.winfo_width(), self.preview_bounds, event.x, event.y)
+        if value is not None:
+            self.set_cursor(value)
+
+    def step_cursor(self, action):
+        if self.result is None:
+            return
+        if action == 0:
+            self.set_cursor(None)
+        else:
+            lo, hi = self.preview_bounds
+            step = max(p['row']['period_us'] for p in self.result['preview']['panels'])
+            current = self.cursor_us
+            value = current+action*step if current is not None and lo <= current < hi else min(hi-1,max(lo,0))
+            self.set_cursor(min(hi-1,max(lo,value)))
 
     def change_preview(self, action):
         if self.owner.worker or self.owner.closing or self.result is None:
@@ -105,6 +170,7 @@ class PairReportReviewPanel:
     def invalidate(self, reason=None):
         self.result = None
         self.preview_bounds = None
+        self.cursor_us = None
         self.draw_preview()
         for entry in self.entries:
             self.set_entry(entry, '')
@@ -126,6 +192,9 @@ class PairReportReviewPanel:
             button.configure(state='normal' if ready and self.result is not None else 'disabled')
         for action, button in self.preview_buttons.items():
             enabled = ready and self.result is not None and preview.adjust(self.result['preview'], self.preview_bounds, action) != self.preview_bounds
+            button.configure(state='normal' if enabled else 'disabled')
+        for action, button in self.cursor_buttons.items():
+            enabled = ready and self.result is not None and (action != 0 or self.cursor_us is not None)
             button.configure(state='normal' if enabled else 'disabled')
         report_value = self.selection[0]+' | SHA256 '+self.selection[1] if selected else ''
         if self.selected_report.get() != report_value:
@@ -198,6 +267,7 @@ class PairReportReviewPanel:
             raise ValueError('Report selection changed')
         if self.result is None or self.result['preview'] != result['preview']:
             self.preview_bounds = (result['preview']['lo'], result['preview']['hi'])
+            self.cursor_us = None
         self.result = result
         t = self.owner.t
         data, fresh = result['data'], result['comparison']
