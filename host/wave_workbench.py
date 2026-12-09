@@ -71,6 +71,13 @@ class WaveWorkbench(WaveDisplayControls):
         for i in range(3):
             b=ttk.Button(self.cycle_focus_bar,command=lambda i=i:self.focus_cycle_edge(i))
             b.pack(side='left',padx=2);self.cycle_focus_buttons.append(b)
+        self.cycle_fit_bar=ttk.Frame(self.cycle_focus_bar,padding=2)
+        self.cycle_fit_bar.bind('<Configure>',lambda e:self.section_resize(),add='+')
+        ttk.Label(self.cycle_fit_bar,text=self.t('Sığdır:','Fit:')).pack(side='left',padx=3)
+        self.cycle_fit_buttons={}
+        for key,tr,en in (('high','HIGH','HIGH'),('low','LOW','LOW'),('full','Tam çevrim','Full cycle')):
+            b=ttk.Button(self.cycle_fit_bar,text=self.t(tr,en),width=11 if key=='full' else 6,command=lambda k=key:self.fit_cycle_interval(k))
+            b.pack(side='left',padx=2);self.cycle_fit_buttons[key]=b
         self.draw()
 
     def visible_bits(self):
@@ -239,6 +246,39 @@ class WaveWorkbench(WaveDisplayControls):
             self.cycle_marker=None
             self.draw()
 
+    def refresh_cycle_fit(self, marker, view, ready):
+        bar=getattr(self,'cycle_fit_bar',None)
+        if bar is None:return
+        enabled=bool(ready and marker and marker['channel'] in self.visible_bits())
+        for button in self.cycle_fit_buttons.values():
+            button.configure(state='normal' if enabled else 'disabled')
+        if marker is not None and view is not None:
+            if not bar.winfo_manager():
+                bar.pack(side='left',padx=5)
+                self.section_resize()
+        elif bar.winfo_manager():
+            bar.pack_forget()
+            self.section_resize()
+
+    def fit_cycle_interval(self, key):
+        # Fit the exact observed half-open interval, not an inferred pulse or page gap.
+        if key not in ('high','low','full') or self.worker or self.closing:return
+        if self.window.grab_current() not in (None,self.window):return
+        view=self.current_view();marker=self.valid_cycle_marker()
+        if marker is None or view is None:
+            self.draw();return
+        if marker['channel'] not in self.visible_bits():return
+        try:
+            spans=self.observed_cycle_spans(marker['ticks'],marker['channel'])
+            if spans!=marker['spans']:raise ValueError('Cycle spans changed')
+            high,low=spans
+            start,end={'high':high[:2],'low':low[:2],'full':(high[0],low[1])}[key]
+            if not view.start<=start<end<=view.end:raise ValueError('Cycle interval outside page')
+            self.wave_action(lambda v:v.position(start,end-start))
+        except (ValueError,OSError):
+            self.cycle_marker=None
+            self.draw()
+
     def refresh_wave(self):
         if not hasattr(self,'wave_buttons'):return
         v=self.current_view();j=self.active_jump;ready=v is not None and not self.worker and not self.closing
@@ -250,6 +290,7 @@ class WaveWorkbench(WaveDisplayControls):
         m=self.valid_cycle_marker()
         self.refresh_cycle_summary(m,v)
         self.refresh_cycle_focus(m,v,ready)
+        self.refresh_cycle_fit(m,v,ready)
         if not v:self.wave_scroll.set(0,1);self.wave_label.configure(text='');return
         self.wave_scroll.set(*v.fractions())
         outside=j is not None and not v.lo<=j.tick<v.hi
