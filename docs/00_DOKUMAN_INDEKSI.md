@@ -413,3 +413,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [157 — R43-R29 ortak nominal mini dalga imleci](engineering/157_LA08_R43_R29_PAIR_PREVIEW_CURSOR.md)
 
 - [158 — R43-R30 çift nominal imleç ve gözlenen aralık](engineering/158_LA08_R43_R30_PAIR_PREVIEW_INTERVAL.md)
+
+- [159 — R43-R31 gözlenen nominal HIGH/LOW kanal süreleri](engineering/159_LA08_R43_R31_PAIR_PREVIEW_LEVELS.md)

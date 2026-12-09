@@ -82,6 +82,8 @@ class PairReportReviewPanel:
         self.cursor_detail.grid(row=16, column=0, columnspan=3, sticky='w')
         self.interval_detail = ttk.Label(frame, wraplength=680, justify='left')
         self.interval_detail.grid(row=17, column=0, columnspan=3, sticky='w')
+        self.level_detail = ttk.Label(frame, wraplength=680, justify='left')
+        self.level_detail.grid(row=18, column=0, columnspan=3, sticky='w')
         self.preview_canvas.bind('<Button-1>', self.pick_cursor)
         self.preview_canvas.bind('<B1-Motion>', self.pick_cursor)
         frame.columnconfigure(1, weight=1)
@@ -99,6 +101,8 @@ class PairReportReviewPanel:
             self.preview_range.configure(text='')
             self.cursor_detail.configure(text='')
             self.interval_detail.configure(text='')
+            self.level_detail.configure(text='')
+            self.level_detail.grid_remove()
             preview.draw(self.preview_canvas, None, self.owner.t)
             return
         for widget in widgets:
@@ -133,6 +137,8 @@ class PairReportReviewPanel:
 
     def draw_interval_detail(self):
         t = self.owner.t
+        self.level_detail.configure(text='')
+        self.level_detail.grid_remove()
         if self.cursor2_us is None:
             self.interval_detail.configure(text='')
             return
@@ -146,7 +152,7 @@ class PairReportReviewPanel:
             levels = ' / '.join(f'{label} CH{ch}={level if level is not None else "UNKNOWN"}' for label,ch,level in zip('AB',sample['channels'],sample['levels']))
             lines.append(f"{role} P{sample['page']} | {tick} | {levels} | T={sample['period_us']} µs")
         if self.cursor_us is not None:
-            interval = preview.inspect_interval(model,self.cursor_us,self.cursor2_us)
+            interval = preview.inspect_levels(model,self.cursor_us,self.cursor2_us)
             lines.append(t('Nominal II−I: ', 'Nominal II−I: ')+f"{interval['signed_us']:+d} µs")
             for i, value in enumerate(interval['panels']):
                 role = t('Ref', 'Ref') if i == 0 else t('Aday', 'Candidate')
@@ -155,7 +161,23 @@ class PairReportReviewPanel:
                           t('kesintisiz kapsama', 'continuous coverage') if value['continuous'] else
                           t('kesintili', 'interrupted'))
                 lines.append(f"{role}: {t('gözlenen', 'observed')} {value['observed_us']} µs | GAP {value['gap_us']} µs | LOST {value['lost_us']} µs | {status}")
+            self.draw_level_detail(interval)
         self.interval_detail.configure(text='\n'.join(lines))
+
+    def draw_level_detail(self, interval):
+        t = self.owner.t
+        lines = [t('Nominal kanal süreleri · HIGH oranı = HIGH / gözlenen', 'Nominal channel durations · HIGH ratio = HIGH / observed')]
+        for i, value in enumerate(interval['panels']):
+            role = t('Ref', 'Ref') if i == 0 else t('Aday', 'Candidate')
+            status = (t('tam kapsama', 'full coverage') if value['continuous'] else
+                      t('aynı konum', 'same position') if interval['span_us'] == 0 else
+                      t('eksik kapsama', 'incomplete coverage'))
+            for ch in value['channels']:
+                ratio = ch['high_ratio']
+                percent = 'UNKNOWN' if ratio is None else f'{100*ratio[0]/ratio[1]:.2f}%'
+                lines.append(f"{role} {ch['roles']} CH{ch['channel']} | HIGH {ch['high_us']} / LOW {ch['low_us']} / UNKNOWN {ch['unknown_us']} µs | {percent} | {status}")
+        self.level_detail.configure(text='\n'.join(lines))
+        self.level_detail.grid()
 
     def set_cursor(self, value, role=0):
         if type(role) is not int or role not in (0,1):

@@ -133,6 +133,32 @@ def inspect_interval(model, first, second):
                 comparable=model['comparable'])
 
 
+def inspect_levels(model, first, second):
+    """Nominal recorded HIGH/LOW exposure, never estimate an unobserved state."""
+    interval = inspect_interval(model, first, second)
+    lo, hi = sorted((first, second))
+    panels = []
+    for panel, coverage in zip(model['panels'], interval['panels']):
+        row = panel['row']
+        channels = dict.fromkeys((row['ca'], row['cb']))
+        high = dict.fromkeys(channels, 0)
+        for a, b, state in panel['runs']:
+            duration = max(0, min(b, hi)-max(a, lo))
+            for channel in channels:
+                if (state >> channel) & 1:
+                    high[channel] += duration
+        observed = coverage['observed_us']
+        values = []
+        for channel in channels:
+            h = high[channel]
+            roles = ''.join(role for role, ch in zip('AB', (row['ca'], row['cb'])) if ch == channel)
+            values.append(dict(channel=channel+1, roles=roles, high_us=h, low_us=observed-h,
+                               unknown_us=coverage['missing_us'], gap_us=coverage['gap_us'],
+                               lost_us=coverage['lost_us'], high_ratio=(h, observed) if observed else None))
+        panels.append(dict(coverage, channels=tuple(values)))
+    return dict(interval, panels=tuple(panels))
+
+
 def draw(canvas, preview, t, cursor=None, cursor2=None):
     """Draw only observed horizontal runs and contiguous real transitions."""
     canvas.delete('all')
