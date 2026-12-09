@@ -195,6 +195,44 @@ def inspect_edges(model, first, second):
     return dict(interval, panels=tuple(panels))
 
 
+def inspect_pulses(model, first, second):
+    """Complete recorded pulses only, with both edges in the half-open selection."""
+    interval = inspect_edges(model, first, second)
+    lo, hi = sorted((first, second))
+    panels = []
+    for panel, coverage in zip(model['panels'], interval['panels']):
+        blocks = []
+        for a, b, _ in panel['runs']:
+            if blocks and blocks[-1][1] == a:
+                blocks[-1] = (blocks[-1][0], b)
+            else:
+                blocks.append((a, b))
+        channels = []
+        for channel in coverage['channels']:
+            mask = 1 << (channel['channel']-1)
+            pulses = {0: [], 1: []}
+            previous = None
+            block = 0
+            for nominal, tick, changed, state in panel['transitions']:
+                if not (lo <= nominal < hi and changed & mask):
+                    continue
+                polarity = int(bool(state & mask))
+                if previous is not None:
+                    start, start_tick, level = previous
+                    while block < len(blocks) and blocks[block][1] <= start:
+                        block += 1
+                    if (level != polarity and start < nominal and block < len(blocks)
+                            and blocks[block][0] <= start and nominal < blocks[block][1]):
+                        pulses[level].append((start_tick, tick, nominal-start))
+                previous = (nominal, tick, polarity)
+            def summarize(items):
+                return dict(count=len(items), shortest=min(items, key=lambda p: p[2], default=None),
+                            longest=max(items, key=lambda p: p[2], default=None), pulses=tuple(items))
+            channels.append(dict(channel, high_pulses=summarize(pulses[1]), low_pulses=summarize(pulses[0])))
+        panels.append(dict(coverage, channels=tuple(channels)))
+    return dict(interval, panels=tuple(panels))
+
+
 def draw(canvas, preview, t, cursor=None, cursor2=None):
     """Draw only observed horizontal runs and contiguous real transitions."""
     canvas.delete('all')
