@@ -1,5 +1,5 @@
 """Inline report inspection, separate from saved-pair selection and memory."""
-from tkinter import ttk, filedialog, messagebox, Canvas, IntVar
+from tkinter import ttk, filedialog, messagebox, Canvas, IntVar, Toplevel, Text, TclError
 from pathlib import Path
 import hashlib
 from wave_pair_compare_gui import pair_text
@@ -500,6 +500,69 @@ class PairReportReviewPanel:
                 + t('Onaydan sonra rapor ve iki kayıt tam SHA256 doğrulanacak. A/B imleçleri ve görünüm değişecek.',
                     'After approval, full SHA256 of report and both recordings will be checked. A/B cursors and view will change.'))
 
+    def confirm_main_neighbor(self, message, row, current, target):
+        """Use the same consent action, with a bounded readable layout for long data."""
+        parent = self.owner.window
+        large = any(abs(item[k]) >= 100000 for item in (current,target)
+                    for k in ('high_us','low_us','total_us'))
+        large = large or any(abs(tick) >= 100000 for item in (current,target) for tick in item['ticks'])
+        if (len(row['path']) <= 80 and not large and parent.winfo_screenwidth() >= 800
+                and parent.winfo_screenheight() >= 600):
+            return messagebox.askyesno('LA05', message, parent=parent)
+        # Replace, rather than precede, the standard consent dialog. Never abbreviate
+        # paths, tick values or measurements; scroll only the read-only content.
+        t = self.owner.t
+        previous = parent.grab_current()
+        accepted = False
+        dialog = Toplevel(parent, name='cycle_neighbor_consent')
+        dialog.withdraw();dialog.title('LA05');dialog.transient(parent)
+        def finish(value=False):
+            nonlocal accepted
+            accepted = value
+            dialog.destroy()
+        try:
+            dialog.protocol('WM_DELETE_WINDOW',finish)
+            dialog.bind('<Escape>',lambda e:finish())
+            width = min(740, parent.winfo_screenwidth()-40)
+            height = min(520, parent.winfo_screenheight()-60)
+            x = max(0,min(parent.winfo_rootx()+(parent.winfo_width()-width)//2,parent.winfo_screenwidth()-width-20))
+            y = max(0,min(parent.winfo_rooty()+(parent.winfo_height()-height)//2,parent.winfo_screenheight()-height-40))
+            dialog.geometry(f'{width}x{height}+{x}+{y}')
+            dialog.resizable(False,False)
+            ttk.Label(dialog,text=t('Komşu çevrim onayı — tam metin (kaydırılabilir)',
+                                    'Adjacent cycle consent — full text (scrollable)'),padding=6).pack(fill='x')
+            actions = ttk.Frame(dialog,padding=8);actions.pack(side='bottom',fill='x')
+            yes = ttk.Button(actions,name='yes',text=t('Evet','Yes'),command=lambda:finish(True))
+            no = ttk.Button(actions,name='no',text=t('Hayır','No'),command=finish)
+            no.pack(side='right',padx=4);yes.pack(side='right',padx=4)
+            body = ttk.Frame(dialog,padding=(8,0,8,0));body.pack(fill='both',expand=True)
+            scroll = ttk.Scrollbar(body,orient='vertical');scroll.pack(side='right',fill='y')
+            content = Text(body,name='details',wrap='char',width=1,height=1,font='TkDefaultFont',
+                           padx=6,pady=4,yscrollcommand=scroll.set)
+            content.pack(side='left',fill='both',expand=True);scroll.configure(command=content.yview)
+            # Keep the comparison first, and the complete identity in the same text.
+            header, identity, rest = message.split('\n',2)
+            prefix = row['path']+'\n\n'
+            if rest.startswith(prefix):
+                message = (header+'\n'+identity+'\n\n'+rest[len(prefix):]+'\n\n'
+                           +t('Tam kaynak yolu:','Full source path:')+'\n'+row['path'])
+            content.insert('1.0',message+'\n\n'+t('Kaynak SHA256 (rapor): ','Source SHA256 (report): ')+row['sha256'])
+            content.configure(state='disabled')
+            def select_all(event):
+                content.tag_add('sel','1.0','end-1c')
+                return 'break'
+            content.bind('<Control-a>',select_all)
+            dialog.deiconify();dialog.wait_visibility();dialog.grab_set();no.focus_set()
+            parent.wait_window(dialog)
+        except TclError:
+            accepted = False
+        finally:
+            try:
+                if dialog.winfo_exists():dialog.destroy()
+                if previous is not None and previous.winfo_exists():previous.grab_set()
+            except TclError:pass
+        return accepted
+
     def open_main_neighbor(self, step):
         owner = self.owner
         if owner.worker or owner.closing or owner.window.grab_current() not in (None,owner.window):return
@@ -513,7 +576,7 @@ class PairReportReviewPanel:
         if target is None:return
         message = self.neighbor_confirmation_text(snapshot, selection, current, target, step)
         if message is None:return
-        if not messagebox.askyesno('LA05', message, parent=owner.window):return
+        if not self.confirm_main_neighbor(message, snapshot['comparison']['rows'][selection[0]], current, target):return
         if (owner.worker or owner.closing or owner.valid_cycle_marker() is not marker
                 or self.main_cycle_context(marker) is not context or marker['channel'] not in owner.visible_bits()):return
         owner.bookmark_start('pair_report_neighbor', lambda stop: (marker, context, step,

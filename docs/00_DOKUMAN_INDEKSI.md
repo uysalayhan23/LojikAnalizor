@@ -445,3 +445,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [173 — R43-R45 komşu çevrim karşılaştırmalı onayı](engineering/173_LA08_R43_R45_MAIN_CYCLE_NEIGHBOR_CONFIRMATION.md)
 
 - [174 — R43-R46 komşu çevrim nominal farkları](engineering/174_LA08_R43_R46_MAIN_CYCLE_NEIGHBOR_DELTA.md)
+
+- [175 — R43-R47 uzun veri için sınırlandırılmış komşu çevrim onayı](engineering/175_LA08_R43_R47_MAIN_CYCLE_NEIGHBOR_LAYOUT.md)
