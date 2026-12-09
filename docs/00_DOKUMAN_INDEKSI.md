@@ -405,3 +405,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [153 — R43-R25 açık geçici rapor kaynak eşlemesi](engineering/153_LA08_R43_R25_PAIR_REPORT_RELINK.md)
 
 - [154 — R43-R26 doğrulanmış rapordan gerçek dalga dönüşü](engineering/154_LA08_R43_R26_PAIR_REPORT_NAVIGATION.md)
+
+- [155 — R43-R27 ortak nominal gerçek mini dalga önizleme](engineering/155_LA08_R43_R27_PAIR_WAVE_PREVIEW.md)

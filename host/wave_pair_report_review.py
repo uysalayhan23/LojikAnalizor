@@ -8,6 +8,7 @@ from session_index import strict_json
 import wave_service as service
 import wave_pair_compare as comparison
 from wave_pair_report import SCHEMA
+import wave_pair_preview as preview
 
 MAX_BYTES = 256 * 1024
 FIELDS = {'schema', 'scope', 'reference', 'candidate', 'comparable', 'delta_us', 'delta_definition'}
@@ -120,10 +121,12 @@ def inspect_report(path, cancelled=lambda: False, *, replacements=(None, None), 
         raise ValueError('Recording version differs from report')
     if fresh['comparable'] != data['comparable'] or fresh['delta_us'] != data['delta_us']:
         raise ValueError('Recomputed comparison differs from report')
+    mini_wave = preview.build(fresh, cancelled)
     if read_bytes(path) != (raw, sig):
         raise ValueError('Report changed during verification')
     result = dict(path=path, sha256=digest, signature=sig, data=data, comparison=fresh,
-                  original_rows=original_rows, effective_paths=tuple(row['path'] for row in rows))
+                  original_rows=original_rows, effective_paths=tuple(row['path'] for row in rows),
+                  preview=mini_wave)
     check_live(result)
     if cancelled():
         raise ScanCancelled()

@@ -1,9 +1,10 @@
 """Inline report inspection, separate from saved-pair selection and memory."""
-from tkinter import ttk, filedialog
+from tkinter import ttk, filedialog, Canvas
 from pathlib import Path
 import hashlib
 from wave_pair_compare_gui import pair_text
 import wave_pair_report_review as inspection
+import wave_pair_preview as preview
 
 
 class PairReportReviewPanel:
@@ -47,6 +48,9 @@ class PairReportReviewPanel:
             button = ttk.Button(frame, text=name, command=lambda i=i: self.open_pair(i))
             button.grid(row=11, column=0 if i == 0 else 1, columnspan=1 if i == 0 else 2, sticky='w', pady=2)
             self.navigation_buttons.append(button)
+        self.preview_canvas = Canvas(frame, height=166, width=580, background='#0f172a', highlightthickness=0)
+        self.preview_canvas.grid(row=12, column=0, columnspan=3, sticky='ew', pady=3)
+        self.preview_canvas.bind('<Configure>', lambda event: self.draw_preview())
         frame.columnconfigure(1, weight=1)
         self.invalidate()
         self.refresh()
@@ -54,8 +58,17 @@ class PairReportReviewPanel:
     def set_entry(self, entry, value):
         entry.configure(state='normal'); entry.delete(0, 'end'); entry.insert(0, value); entry.configure(state='readonly')
 
+    def draw_preview(self):
+        if self.result is not None:
+            if not self.preview_canvas.winfo_manager():
+                self.preview_canvas.grid()
+        else:
+            self.preview_canvas.grid_remove()
+        preview.draw(self.preview_canvas, self.result['preview'] if self.result else None, self.owner.t)
+
     def invalidate(self, reason=None):
         self.result = None
+        self.draw_preview()
         for entry in self.entries:
             self.set_entry(entry, '')
         self.detail.configure(text=reason or self.owner.t('Henüz doğrulanmış rapor yok.', 'No verified report yet.'))
@@ -156,6 +169,7 @@ class PairReportReviewPanel:
         self.detail.configure(text=t('Doğrulanmış anlık rapor; imza doğrulaması değildir.', 'Verified report snapshot; not signature authentication.')+'\n'
                               + t('Referans: ', 'Reference: ')+pair_text(fresh['rows'][0])+' | '+data['reference']['record_version']+'\n'
                               + t('Karşılaştırılan: ', 'Candidate: ')+pair_text(fresh['rows'][1])+' | '+data['candidate']['record_version']+'\n'+delta)
+        self.draw_preview()
         self.refresh()
 
 
