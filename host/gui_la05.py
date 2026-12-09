@@ -55,7 +55,9 @@ class ProtocolWorkbench(WorkbenchSections,WaveWorkbench,BookmarkWorkbench,Workbe
         self.init_sections()
         quick=self.section_row('diagnostics')
         self.triage_button=ttk.Button(quick,text=self.t('Hızlı sinyal analizi — 8 kanal','Signal triage — 8 channels'),command=self.signal_triage)
-        self.triage_button.pack(fill='x');self.controls.append(self.triage_button)
+        self.triage_button.pack(side='left',fill='x',expand=True);self.controls.append(self.triage_button)
+        self.protocol_center_button=ttk.Button(quick,text=self.t('Protokol teşhis merkezi','Protocol diagnosis center'),command=self.protocol_center)
+        self.protocol_center_button.pack(side='left',fill='x',expand=True,padx=(4,0));self.controls.append(self.protocol_center_button)
         diagnostics=self.section_row('diagnostics')
         response=ttk.Button(diagnostics,text=self.t('Kanal tepki süresi','Channel response timing'),command=self.response_scan)
         response.pack(side='left',padx=4);self.controls.append(response)
@@ -105,6 +107,10 @@ class ProtocolWorkbench(WorkbenchSections,WaveWorkbench,BookmarkWorkbench,Workbe
     def signal_triage(self):
         from signal_triage_gui import open_triage
         return open_triage(self)
+
+    def protocol_center(self):
+        from protocol_center_gui import open_center
+        return open_center(self)
 
     def refresh_jump(self):
         j=self.pending_jump

@@ -453,3 +453,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [177 — R43-R49 kayıtlı A/B aktarımında kompakt tam kimlikli onay](engineering/177_LA08_R43_R49_RECORDED_PAIR_TRANSFER_LAYOUT.md)
 
 - [178 — ÜRÜN06 P1 hızlı sekiz kanal sinyal analizi](engineering/178_LA08_URUN06_P1_SIGNAL_TRIAGE.md)
+
+- [179 — ÜRÜN06 P2 bütünleşik protokol teşhis merkezi](engineering/179_LA08_URUN06_P2_PROTOCOL_CENTER.md)
