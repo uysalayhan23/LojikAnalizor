@@ -386,6 +386,20 @@ class BookmarkWorkbench:
             self.pair_channels[i].current(row['c'+key]);self.pair_polarities[i].current(1 if row['p'+key] else 2)
         self.draw();self.status.configure(text=self.t('Doğrulanmış ölçüm','Verified measurement')+f" | P{row['page']+1} | SHA256 {row['sha256']}")
 
+    def install_cycle(self, row, index, segments, selected):
+        # Reuse the existing observed-pair navigation without saving a bookmark.
+        self.install_pair(row, index, segments)
+        a, b, c = selected['ticks']
+        view = self.current_view()
+        pad = max(1, (c-a)//20)
+        view.position(a-pad, c-a+2*pad)
+        channel = selected['channel']
+        self.channel.set(channel)
+        self.draw()
+        hidden = self.hidden_note(((f'CH{channel}', channel-1),))
+        self.status.configure(text=self.t('Doğrulanmış nominal çevrim', 'Verified nominal cycle') +
+                              f" | P{row['page']+1} CH{channel} ↑{a} ↓{b} ↑{c} | HIGH {selected['high_us']} / LOW {selected['low_us']} µs | T {selected['total_us']} µs | SHA256 {row['sha256']}" + hidden)
+
     def poll(self):
         if getattr(self,'bookmark_worker',None) is not None and not self.bookmark_worker.is_alive():
             self.bookmark_worker.join();self.bookmark_worker=self.worker=None
@@ -400,6 +414,8 @@ class BookmarkWorkbench:
                                 self.bookmark_choice.current(self.bookmarks.index(value[0]));self.load_annotation()
                         elif kind=='pair_report_open':
                             self.pair_report_review.install_navigation(value)
+                        elif kind=='pair_report_cycle':
+                            self.pair_report_review.install_cycle_navigation(value)
                         elif kind=='pair_report_review':
                             self.pair_report_review.install(value);self.status.configure(text=self.t('Rapor ve iki kaynak doğrulandı','Report and both sources verified'))
                         elif kind=='pair_report':
@@ -412,16 +428,16 @@ class BookmarkWorkbench:
                         elif kind in ('import','relocate'):self.show_bookmarks(value);self.status.configure(text=self.t('Ölçümler doğrulandı','Bookmarks verified'))
                         else:self.status.configure(text=self.t('Dışa aktarıldı','Exported')+f' | {value}')
                     elif key=='cancel' or self.stop.is_set():
-                        if kind in ('pair_report_review','pair_report_open'):self.pair_report_review.invalidate(self.t('İnceleme iptal edildi','Inspection cancelled'))
+                        if kind in ('pair_report_review','pair_report_open','pair_report_cycle'):self.pair_report_review.invalidate(self.t('İnceleme iptal edildi','Inspection cancelled'))
                         if kind in ('pair_compare','pair_compare_open','pair_report'):self.pair_compare.invalidate()
                         self.status.configure(text=self.t('İptal edildi','Cancelled'))
                     else:
-                        if kind in ('pair_report_review','pair_report_open'):self.pair_report_review.invalidate(self.t('Rapor doğrulanamadı: ','Report verification failed: ')+str(value))
+                        if kind in ('pair_report_review','pair_report_open','pair_report_cycle'):self.pair_report_review.invalidate(self.t('Rapor doğrulanamadı: ','Report verification failed: ')+str(value))
                         if kind in ('pair_compare','pair_compare_open','pair_report'):self.pair_compare.invalidate()
                         if kind in ('worst','ranked','group_export','record_pair','record_export'):self.invalidate_review()
                         self.status.configure(text=value)
                 except (ValueError,OSError) as exc:
-                    if kind in ('pair_report_review','pair_report_open'):self.pair_report_review.invalidate(self.t('Rapor doğrulanamadı: ','Report verification failed: ')+str(exc))
+                    if kind in ('pair_report_review','pair_report_open','pair_report_cycle'):self.pair_report_review.invalidate(self.t('Rapor doğrulanamadı: ','Report verification failed: ')+str(exc))
                     if kind in ('pair_compare','pair_compare_open','pair_report'):self.pair_compare.invalidate()
                     if kind in ('worst','ranked','group_export','record_pair','record_export'):self.invalidate_review()
                     self.status.configure(text=str(exc))

@@ -423,3 +423,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [162 — R43-R34 tam gözlenen nominal çevrim ve periyot](engineering/162_LA08_R43_R34_PAIR_PREVIEW_CYCLES.md)
 
 - [163 — R43-R35 tek kaynak çevrim vurgusu ve gerçek LA05 kök kabulü](engineering/163_LA08_R43_R35_PAIR_CYCLE_FOCUS.md)
+
+- [164 — R43-R36 seçili çevrimin doğrulanmış ana dalgaya aktarımı](engineering/164_LA08_R43_R36_CYCLE_NAVIGATION.md)

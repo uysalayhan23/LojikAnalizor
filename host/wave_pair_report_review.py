@@ -150,3 +150,32 @@ def prepare_navigation(snapshot, role, cancelled=lambda: False):
     if cancelled():
         raise ScanCancelled()
     return fresh, role, index, segments
+
+
+def prepare_cycle_navigation(snapshot, selection, ordinal, cursors, selected, cancelled=lambda: False):
+    """R36: reverify report, both sources, exact R35 selection and actual page edges."""
+    import wave_pair_cycle_focus as focus
+    from wave_edges import EdgeIndex
+    if selection is None or selected is None or len(cursors) != 2 or any(type(t) is not int for t in cursors):
+        raise ValueError('Select one complete observed cycle')
+    role, channel = selection
+    fresh, _, index, segments = prepare_navigation(snapshot, role, cancelled)
+    interval = preview.inspect_cycles(fresh['preview'], *cursors)
+    verified = focus.focus(fresh['preview'], interval, selection, ordinal)
+    if verified is None or verified != selected:
+        raise ValueError('Selected cycle changed during verification')
+    a, b, c = verified['ticks']
+    bit = channel - 1
+    edges = EdgeIndex(segments)
+    edges.measurement_block(a, c)
+    actual = tuple(e for e in edges.choices(a, bit) if a <= e[0] <= c)
+    if actual != ((a, 1), (b, 0), (c, 1)):
+        raise ValueError('Selected cycle is not three consecutive observed edges')
+    row = fresh['comparison']['rows'][role]
+    pair = dict(row, a=a, b=c, ca=bit, cb=bit, pa=1, pb=1,
+                ticks=c-a, us=verified['total_us'], kind='after')
+    pair = service.check(pair)
+    check_live(fresh)
+    if cancelled():
+        raise ScanCancelled()
+    return fresh, selection, ordinal, cursors, verified, pair, index, segments

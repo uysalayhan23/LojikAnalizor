@@ -1,5 +1,5 @@
 """Inline report inspection, separate from saved-pair selection and memory."""
-from tkinter import ttk, filedialog, Canvas, IntVar
+from tkinter import ttk, filedialog, messagebox, Canvas, IntVar
 from pathlib import Path
 import hashlib
 from wave_pair_compare_gui import pair_text
@@ -114,6 +114,8 @@ class PairReportReviewPanel:
         self.cycle_focus_combo.bind('<<ComboboxSelected>>', self.select_cycle_focus)
         self.cycle_fit_button = ttk.Button(self.cycle_focus_tools, text=t('Çevrime sığdır', 'Fit cycle'), command=self.fit_cycle)
         self.cycle_fit_button.pack(side='left', padx=2)
+        self.cycle_open_button = ttk.Button(self.cycle_focus_tools, text=t('Ana dalgada aç', 'Open in main wave'), command=self.open_cycle)
+        self.cycle_open_button.pack(side='left', padx=2)
         self.cycle_focus_detail = ttk.Label(frame, wraplength=680, justify='left')
         self.cycle_focus_detail.grid(row=24, column=0, columnspan=3, sticky='w')
         # Keep the existing cycle controls and the explicit focus near the waveform,
@@ -333,6 +335,7 @@ class PairReportReviewPanel:
         self.cycle_focus_combo.configure(state='readonly' if ready and self.cycle_focus_options else 'disabled')
         bounds = cycle_focus.fit_bounds(self.result['preview'], self.cycle_focus_data) if ready else None
         self.cycle_fit_button.configure(state='normal' if bounds is not None and bounds != self.preview_bounds else 'disabled')
+        self.cycle_open_button.configure(state='normal' if ready and self.cycle_focus_data is not None and callable(getattr(self.owner, 'install_cycle', None)) else 'disabled')
 
     def draw_cycle_focus(self, interval):
         t = self.owner.t
@@ -389,6 +392,35 @@ class PairReportReviewPanel:
             return
         self.draw_preview()
         self.refresh()
+
+    def open_cycle(self):
+        owner = self.owner
+        if owner.worker or owner.closing or self.result is None or self.cycle_focus_data is None or not callable(getattr(owner, 'install_cycle', None)):
+            return
+        snapshot = self.result
+        selection, ordinal = self.cycle_focus_key, self.cycle_index
+        cursors = (self.cursor_us, self.cursor2_us)
+        selected = dict(self.cycle_focus_data)
+        row = snapshot['comparison']['rows'][selection[0]]
+        a, b, c = selected['ticks']
+        # Always ask, including when the main waveform already shows this recording.
+        if not messagebox.askyesno('LA05', owner.t('Seçili çevrimi ana dalgada aç?\nAna ölçüm kanalı, A/B imleçleri ve görünüm değişecek.', 'Open selected cycle in main wave?\nMain measurement channel, A/B cursors and view will change.') + f"\n{row['path']} | P{row['page']+1} | CH{selection[1]} | {a}→{b}→{c}", parent=owner.window):
+            return
+        if owner.worker or owner.closing or self.result is not snapshot or (self.cycle_focus_key, self.cycle_index, (self.cursor_us, self.cursor2_us), self.cycle_focus_data) != (selection, ordinal, cursors, selected):
+            return
+        owner.bookmark_start('pair_report_cycle', lambda stop: inspection.prepare_cycle_navigation(snapshot, selection, ordinal, cursors, selected, stop))
+
+    def install_cycle_navigation(self, value):
+        fresh, selection, ordinal, cursors, selected, pair, index, segments = value
+        snapshot = self.result
+        if snapshot is None or self.selection is None or (fresh['path'], fresh['sha256']) != self.selection[:2]:
+            raise ValueError('Report selection changed')
+        if any(fresh[key] != snapshot[key] for key in ('original_rows', 'effective_paths', 'data', 'preview')):
+            raise ValueError('Report cycle selection changed')
+        if (self.cycle_focus_key, self.cycle_index, (self.cursor_us, self.cursor2_us), self.cycle_focus_data) != (selection, ordinal, cursors, selected):
+            raise ValueError('Selected cycle changed before display')
+        inspection.check_live(fresh)
+        self.owner.install_cycle(pair, index, segments, selected)
 
     def step_cycle(self, step):
         if self.owner.worker or self.owner.closing or self.result is None or not 0 <= self.cycle_index+step < self.cycle_count:
