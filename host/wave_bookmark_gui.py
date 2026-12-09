@@ -12,6 +12,7 @@ import wave_group_review as group_review
 import wave_group_evidence as evidence
 import wave_record_review as records
 from wave_pair_compare_gui import PairComparisonPanel
+from wave_pair_report_review_gui import PairReportReviewPanel
 
 
 class BookmarkWorkbench:
@@ -64,6 +65,7 @@ class BookmarkWorkbench:
         self.record_bar.columnconfigure(0,weight=1);self.record_bar.columnconfigure(1,weight=1)
         self.review_info=ttk.Label(self.section_frames['review'],padding=3,wraplength=1000);self.review_info.pack(fill='x')
         self.bookmark_choice.bind('<<ComboboxSelected>>',lambda e:self.load_annotation());self.load_annotation()
+        self.pair_report_review=PairReportReviewPanel(self)
         self.pair_compare=PairComparisonPanel(self)
         self.section_resize()
 
@@ -323,6 +325,7 @@ class BookmarkWorkbench:
         self.group_detail.configure(text=detail)
         for k,b in self.bookmark_buttons.items():b.configure(state='normal' if enabled[k] else 'disabled')
         if hasattr(self,'pair_compare'):self.pair_compare.refresh()
+        if hasattr(self,'pair_report_review'):self.pair_report_review.refresh()
         self.section_resize()
 
     def show_bookmarks(self,rows,selected=None):
@@ -392,6 +395,8 @@ class BookmarkWorkbench:
                             self.install_pair(value[0],*value[1])
                             if kind in ('worst','ranked','record_pair','pair_compare_open'):
                                 self.bookmark_choice.current(self.bookmarks.index(value[0]));self.load_annotation()
+                        elif kind=='pair_report_review':
+                            self.pair_report_review.install(value);self.status.configure(text=self.t('Rapor ve iki kaynak doğrulandı','Report and both sources verified'))
                         elif kind=='pair_report':
                             path,digest=value;self.status.configure(text=self.t('Karşılaştırma raporu kaydedildi','Comparison report saved')+f' | {path} | SHA256 {digest}')
                         elif kind=='pair_compare':
@@ -402,13 +407,16 @@ class BookmarkWorkbench:
                         elif kind in ('import','relocate'):self.show_bookmarks(value);self.status.configure(text=self.t('Ölçümler doğrulandı','Bookmarks verified'))
                         else:self.status.configure(text=self.t('Dışa aktarıldı','Exported')+f' | {value}')
                     elif key=='cancel' or self.stop.is_set():
+                        if kind=='pair_report_review':self.pair_report_review.invalidate(self.t('İnceleme iptal edildi','Inspection cancelled'))
                         if kind in ('pair_compare','pair_compare_open','pair_report'):self.pair_compare.invalidate()
                         self.status.configure(text=self.t('İptal edildi','Cancelled'))
                     else:
+                        if kind=='pair_report_review':self.pair_report_review.invalidate(self.t('Rapor doğrulanamadı: ','Report verification failed: ')+str(value))
                         if kind in ('pair_compare','pair_compare_open','pair_report'):self.pair_compare.invalidate()
                         if kind in ('worst','ranked','group_export','record_pair','record_export'):self.invalidate_review()
                         self.status.configure(text=value)
                 except (ValueError,OSError) as exc:
+                    if kind=='pair_report_review':self.pair_report_review.invalidate(self.t('Rapor doğrulanamadı: ','Report verification failed: ')+str(exc))
                     if kind in ('pair_compare','pair_compare_open','pair_report'):self.pair_compare.invalidate()
                     if kind in ('worst','ranked','group_export','record_pair','record_export'):self.invalidate_review()
                     self.status.configure(text=str(exc))

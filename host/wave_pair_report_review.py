@@ -1,0 +1,110 @@
+"""Read-only R23 report inspection; trust actual recorded edges, not JSON claims."""
+import hashlib
+import os
+import stat
+from pathlib import Path
+from pulse_search import ScanCancelled
+from session_index import strict_json
+import wave_service as service
+import wave_pair_compare as comparison
+from wave_pair_report import SCHEMA
+
+MAX_BYTES = 256 * 1024
+FIELDS = {'schema', 'scope', 'reference', 'candidate', 'comparable', 'delta_us', 'delta_definition'}
+PAIR_FIELDS = {'source_path', 'source_sha256', 'record_version', 'page_1based',
+               'a_tick', 'a_channel_1based', 'a_edge', 'b_tick', 'b_channel_1based',
+               'b_edge', 'signed_ticks', 'nominal_us', 'period_us', 'relation', 'label', 'note'}
+SCOPE = 'observed nominal snapshot; not physical equivalence, safety, causality or tolerance acceptance'
+DEFINITION = 'candidate nominal_us minus reference nominal_us'
+
+
+def signature(info):
+    if not stat.S_ISREG(info.st_mode):
+        raise ValueError('Regular file required')
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+
+def read_bytes(path):
+    before = signature(os.stat(path))
+    if not 0 < before[2] <= MAX_BYTES:
+        raise ValueError('Invalid report size')
+    with open(path, 'rb') as stream:
+        if signature(os.fstat(stream.fileno())) != before:
+            raise ValueError('Report changed during read')
+        raw = stream.read(MAX_BYTES + 1)
+        if len(raw) != before[2] or signature(os.fstat(stream.fileno())) != before:
+            raise ValueError('Report changed during read')
+    if signature(os.stat(path)) != before:
+        raise ValueError('Report changed during read')
+    return raw, before
+
+
+def row_from_evidence(e):
+    if type(e) is not dict or set(e) != PAIR_FIELDS:
+        raise ValueError('Invalid report measurement fields')
+    for key in ('page_1based', 'a_tick', 'b_tick', 'a_channel_1based', 'b_channel_1based',
+                'signed_ticks', 'nominal_us', 'period_us'):
+        if type(e[key]) is not int:
+            raise ValueError('Invalid report integer: ' + key)
+    if e['record_version'] not in ('LA02', 'LA03', 'LA04') or any(e[k] not in ('rising', 'falling') for k in ('a_edge', 'b_edge')):
+        raise ValueError('Invalid recording version or edge direction')
+    if not isinstance(e['source_path'], str) or '\0' in e['source_path']:
+        raise ValueError('Invalid source path')
+    row = dict(path=e['source_path'], sha256=e['source_sha256'], page=e['page_1based']-1,
+               a=e['a_tick'], b=e['b_tick'], ca=e['a_channel_1based']-1, cb=e['b_channel_1based']-1,
+               pa=int(e['a_edge']=='rising'), pb=int(e['b_edge']=='rising'), ticks=e['signed_ticks'],
+               us=e['nominal_us'], period_us=e['period_us'], kind=e['relation'])
+    return service.annotate(row, e['label'], e['note'])
+
+
+def decode(raw):
+    if type(raw) is not bytes or not 0 < len(raw) <= MAX_BYTES:
+        raise ValueError('Invalid report size')
+    try:
+        data = strict_json(raw.decode('utf-8'))
+    except (UnicodeError, RecursionError) as exc:
+        raise ValueError('Invalid report JSON') from exc
+    if type(data) is not dict or set(data) != FIELDS or data['schema'] != SCHEMA or data['scope'] != SCOPE or data['delta_definition'] != DEFINITION:
+        raise ValueError('Invalid report schema or scope')
+    rows = tuple(row_from_evidence(data[key]) for key in ('reference', 'candidate'))
+    if service.measurement(rows[0]) == service.measurement(rows[1]):
+        raise ValueError('Report must contain distinct measurements')
+    comparable = comparison.physical_key(rows[0]) == comparison.physical_key(rows[1])
+    delta = rows[1]['us'] - rows[0]['us'] if comparable else None
+    if type(data['comparable']) is not bool or data['comparable'] != comparable or (type(data['delta_us']) is not int if comparable else data['delta_us'] is not None) or data['delta_us'] != delta:
+        raise ValueError('Inconsistent report comparison')
+    return data, rows
+
+
+def check_live(result):
+    if signature(os.stat(result['path'])) != result['signature']:
+        raise ValueError('Report changed during verification')
+    comparison.check_live(result['comparison'])
+
+
+def inspect_report(path, cancelled=lambda: False):
+    if cancelled():
+        raise ScanCancelled()
+    path = str(Path(path).absolute())
+    raw, sig = read_bytes(path)
+    data, rows = decode(raw)
+    for role, row in zip(('Reference', 'Candidate'), rows):
+        if cancelled():
+            raise ScanCancelled()
+        try:
+            signature(os.stat(row['path']))
+        except (OSError, ValueError) as exc:
+            raise ValueError(role + ' source unavailable: ' + str(exc)) from exc
+    fresh = comparison.compare(*rows, cancelled)
+    if any(index.version != data[key]['record_version'] for index, key in zip(fresh['indices'], ('reference', 'candidate'))):
+        raise ValueError('Recording version differs from report')
+    if fresh['comparable'] != data['comparable'] or fresh['delta_us'] != data['delta_us']:
+        raise ValueError('Recomputed comparison differs from report')
+    if read_bytes(path) != (raw, sig):
+        raise ValueError('Report changed during verification')
+    result = dict(path=path, sha256=hashlib.sha256(raw).hexdigest(), signature=sig,
+                  data=data, comparison=fresh)
+    check_live(result)
+    if cancelled():
+        raise ScanCancelled()
+    return result
