@@ -5,6 +5,7 @@ import hashlib
 from wave_pair_compare_gui import pair_text
 import wave_pair_report_review as inspection
 import wave_pair_preview as preview
+import wave_pair_cycle_focus as cycle_focus
 
 
 class PairReportReviewPanel:
@@ -17,6 +18,9 @@ class PairReportReviewPanel:
         self.cycle_index = 0
         self.cycle_count = 0
         self.cycle_key = None
+        self.cycle_focus_key = None
+        self.cycle_focus_data = None
+        self.cycle_focus_options = ()
         self.selection = None
         self.replacements = [None, None]
         t = owner.t
@@ -102,6 +106,25 @@ class PairReportReviewPanel:
         self.cycle_position.pack(side='left', padx=4)
         self.cycle_detail = ttk.Label(frame, wraplength=680, justify='left')
         self.cycle_detail.grid(row=22, column=0, columnspan=3, sticky='w')
+        self.cycle_focus_tools = ttk.Frame(frame)
+        self.cycle_focus_tools.grid(row=23, column=0, columnspan=3, sticky='ew')
+        ttk.Label(self.cycle_focus_tools, text=t('Kaynak / kanal', 'Source / channel')).pack(side='left')
+        self.cycle_focus_combo = ttk.Combobox(self.cycle_focus_tools, width=23, state='readonly')
+        self.cycle_focus_combo.pack(side='left', padx=3)
+        self.cycle_focus_combo.bind('<<ComboboxSelected>>', self.select_cycle_focus)
+        self.cycle_fit_button = ttk.Button(self.cycle_focus_tools, text=t('Çevrime sığdır', 'Fit cycle'), command=self.fit_cycle)
+        self.cycle_fit_button.pack(side='left', padx=2)
+        self.cycle_focus_detail = ttk.Label(frame, wraplength=680, justify='left')
+        self.cycle_focus_detail.grid(row=24, column=0, columnspan=3, sticky='w')
+        # Keep the existing cycle controls and the explicit focus near the waveform,
+        # above lengthy interval statistics; no duplicate controls or new window.
+        for widget, row in ((self.cycle_tools,14), (self.cycle_focus_tools,15),
+                            (self.cycle_focus_detail,16), (self.preview_range,17),
+                            (self.cursor_tools,18), (self.cursor_detail,19),
+                            (self.interval_detail,20), (self.level_detail,21),
+                            (self.edge_detail,22), (self.pulse_detail,23),
+                            (self.cycle_detail,24)):
+            widget.grid_configure(row=row)
         self.preview_canvas.bind('<Button-1>', self.pick_cursor)
         self.preview_canvas.bind('<B1-Motion>', self.pick_cursor)
         frame.columnconfigure(1, weight=1)
@@ -141,6 +164,7 @@ class PairReportReviewPanel:
 
         self.draw_cursor_detail()
         self.draw_interval_detail()
+        cycle_focus.paint(self.preview_canvas, self.preview_bounds, self.cycle_focus_data, preview.plot_limits)
 
     def draw_cursor_detail(self):
         t = self.owner.t
@@ -256,9 +280,17 @@ class PairReportReviewPanel:
         self.cycle_detail.configure(text='')
         self.cycle_position.configure(text='')
         self.cycle_count = 0
+        self.cycle_focus_data = None
+        self.cycle_focus_tools.grid_remove()
+        self.cycle_focus_detail.grid_remove()
+        self.cycle_focus_detail.configure(text='')
         if reset:
             self.cycle_key = None
             self.cycle_index = 0
+            self.cycle_focus_key = None
+            self.cycle_focus_options = ()
+            self.cycle_focus_combo.configure(values=())
+            self.cycle_focus_combo.set('')
 
     def draw_cycle_detail(self, interval):
         t = self.owner.t
@@ -266,6 +298,7 @@ class PairReportReviewPanel:
         if key != self.cycle_key:
             self.cycle_key = key
             self.cycle_index = 0
+            self.cycle_focus_key = None
         self.cycle_count = max(ch['cycles']['count'] for p in interval['panels'] for ch in p['channels'])
         self.cycle_index = min(self.cycle_index, max(0, self.cycle_count-1))
         self.cycle_position.configure(text=(f'{self.cycle_index+1}/{self.cycle_count}' if self.cycle_count else '0/0'))
@@ -289,6 +322,7 @@ class PairReportReviewPanel:
         self.cycle_detail.configure(text='\n'.join(lines))
         self.cycle_tools.grid()
         self.cycle_detail.grid()
+        self.draw_cycle_focus(interval)
         self.refresh_cycle_buttons()
 
     def refresh_cycle_buttons(self):
@@ -296,6 +330,65 @@ class PairReportReviewPanel:
         for step, button in self.cycle_buttons.items():
             enabled = ready and 0 <= self.cycle_index+step < self.cycle_count
             button.configure(state='normal' if enabled else 'disabled')
+        self.cycle_focus_combo.configure(state='readonly' if ready and self.cycle_focus_options else 'disabled')
+        bounds = cycle_focus.fit_bounds(self.result['preview'], self.cycle_focus_data) if ready else None
+        self.cycle_fit_button.configure(state='normal' if bounds is not None and bounds != self.preview_bounds else 'disabled')
+
+    def draw_cycle_focus(self, interval):
+        t = self.owner.t
+        options = cycle_focus.choices(interval)
+        self.cycle_focus_options = tuple((role, channel) for role, channel, _ in options)
+        self.cycle_focus_combo.configure(values=tuple(
+            f"{t('Ref', 'Ref') if role == 0 else t('Aday', 'Candidate')} {roles} CH{channel}"
+            for role, channel, roles in options))
+        if self.cycle_focus_key in self.cycle_focus_options:
+            self.cycle_focus_combo.current(self.cycle_focus_options.index(self.cycle_focus_key))
+        else:
+            self.cycle_focus_combo.set('')
+        selected = cycle_focus.focus(self.result['preview'], interval, self.cycle_focus_key, self.cycle_index)
+        self.cycle_focus_data = selected
+        if self.cycle_focus_key is None:
+            message = t('Vurgu için kaynak ve fiziksel kanal seçin.', 'Choose a source and physical channel to highlight.')
+        elif selected is None:
+            message = t('Seçilen kanalda bu sırada tam çevrim yok.', 'No complete cycle at this ordinal on selected channel.')
+        else:
+            a, b, c = selected['ticks']
+            u, v, w = selected['times']
+            message = (f"↑ tick {a} ({u:+d} µs) → ↓ tick {b} ({v:+d} µs) → ↑ tick {c} ({w:+d} µs) | "
+                       + t('Yeşil HIGH', 'Green HIGH') + f" {selected['high_us']} µs | "
+                       + t('Turuncu LOW', 'Orange LOW') + f" {selected['low_us']} µs | T {selected['total_us']} µs")
+        self.cycle_focus_detail.configure(text=message)
+        self.cycle_focus_tools.grid()
+        self.cycle_focus_detail.grid()
+
+    def select_cycle_focus(self, event=None):
+        if self.owner.worker or self.owner.closing or self.result is None:
+            return
+        index = self.cycle_focus_combo.current()
+        if not 0 <= index < len(self.cycle_focus_options):
+            return
+        try:
+            inspection.check_live(self.result)
+        except (ValueError, OSError) as exc:
+            self.invalidate(self.owner.t('Rapor doğrulanamadı: ', 'Report verification failed: ')+str(exc))
+            self.refresh()
+            return
+        self.cycle_focus_key = self.cycle_focus_options[index]
+        self.draw_preview()
+        self.refresh()
+
+    def fit_cycle(self):
+        if self.owner.worker or self.owner.closing or self.result is None or self.cycle_focus_data is None:
+            return
+        try:
+            inspection.check_live(self.result)
+            self.preview_bounds = cycle_focus.fit_bounds(self.result['preview'], self.cycle_focus_data)
+        except (ValueError, OSError) as exc:
+            self.invalidate(self.owner.t('Rapor doğrulanamadı: ', 'Report verification failed: ')+str(exc))
+            self.refresh()
+            return
+        self.draw_preview()
+        self.refresh()
 
     def step_cycle(self, step):
         if self.owner.worker or self.owner.closing or self.result is None or not 0 <= self.cycle_index+step < self.cycle_count:
@@ -474,6 +567,7 @@ class PairReportReviewPanel:
             self.cursor_role.set(0)
             self.cycle_key = None
             self.cycle_index = 0
+            self.cycle_focus_key = None
         self.result = result
         t = self.owner.t
         data, fresh = result['data'], result['comparison']

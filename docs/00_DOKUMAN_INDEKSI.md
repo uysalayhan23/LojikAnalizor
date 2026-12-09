@@ -421,3 +421,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [161 — R43-R33 tam gözlenen nominal darbe genişlikleri](engineering/161_LA08_R43_R33_PAIR_PREVIEW_PULSES.md)
 
 - [162 — R43-R34 tam gözlenen nominal çevrim ve periyot](engineering/162_LA08_R43_R34_PAIR_PREVIEW_CYCLES.md)
+
+- [163 — R43-R35 tek kaynak çevrim vurgusu ve gerçek LA05 kök kabulü](engineering/163_LA08_R43_R35_PAIR_CYCLE_FOCUS.md)
