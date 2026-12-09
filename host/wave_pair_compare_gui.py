@@ -1,7 +1,8 @@
 """Inline R22 controls for the existing measurement memory section."""
 from pathlib import Path
-from tkinter import ttk
+from tkinter import ttk, filedialog
 import wave_pair_compare as comparison
+import wave_pair_report as reporting
 
 
 def pair_text(row):
@@ -36,6 +37,9 @@ class PairComparisonPanel:
         self.run = ttk.Button(frame, text=t('Doğrula ve karşılaştır', 'Verify and compare'),
                               command=self.request, state='disabled')
         self.run.grid(row=4, column=0, columnspan=3, sticky='w', pady=2)
+        self.report_button = ttk.Button(frame, text=t('Servis raporu (JSON)', 'Service report (JSON)'),
+                                        command=self.export_report, state='disabled')
+        self.report_button.grid(row=4, column=1, columnspan=2, sticky='e', pady=2)
         self.detail = ttk.Label(frame, wraplength=680, justify='left')
         self.detail.grid(row=5, column=0, columnspan=3, sticky='w', padx=2)
         frame.columnconfigure(1, weight=1)
@@ -82,7 +86,7 @@ class PairComparisonPanel:
                 identity.delete(0, 'end'); identity.insert(0, text)
                 identity.configure(state='readonly')
         self.run.configure(state='normal' if ready and None not in selected and selected[0] != selected[1] else 'disabled')
-        for b in self.open_buttons:
+        for b in (*self.open_buttons, self.report_button):
             b.configure(state='normal' if ready and self.result is not None else 'disabled')
 
     def request(self):
@@ -130,3 +134,23 @@ class PairComparisonPanel:
             owner.status.configure(text=str(exc))
             return
         owner.open_group_pair(self.result['rows'][which], 'pair_compare_open')
+
+    def export_report(self):
+        owner = self.owner
+        if owner.worker or owner.closing or self.result is None:
+            return
+        snapshot = self.result
+        try:
+            self.validate_navigation()
+        except (ValueError, OSError) as exc:
+            self.invalidate(); self.refresh()
+            owner.status.configure(text=str(exc))
+            return
+        path = filedialog.asksaveasfilename(parent=owner.window, defaultextension='.json',
+                                          filetypes=[('LA43-R23 JSON', '*.json')])
+        if not path or owner.worker or owner.closing or self.result is not snapshot:
+            return
+        if self.selected() != snapshot['rows']:
+            self.invalidate(); self.refresh()
+            return
+        owner.bookmark_start('pair_report', lambda stop: reporting.report(snapshot, path, stop))

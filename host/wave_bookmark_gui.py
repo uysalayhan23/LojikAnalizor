@@ -386,12 +386,14 @@ class BookmarkWorkbench:
             kind,key,value=self.bookmark_results.get_nowait()
             if not self.closing:
                 try:
-                    if key=='ok' and (kind in ('export','group_export','record_export') or not self.stop.is_set()):
+                    if key=='ok' and (kind in ('export','group_export','record_export','pair_report') or not self.stop.is_set()):
                         if kind in ('restore','worst','ranked','record_pair','pair_compare_open'):
                             if kind=='pair_compare_open':self.pair_compare.validate_navigation()
                             self.install_pair(value[0],*value[1])
                             if kind in ('worst','ranked','record_pair','pair_compare_open'):
                                 self.bookmark_choice.current(self.bookmarks.index(value[0]));self.load_annotation()
+                        elif kind=='pair_report':
+                            path,digest=value;self.status.configure(text=self.t('Karşılaştırma raporu kaydedildi','Comparison report saved')+f' | {path} | SHA256 {digest}')
                         elif kind=='pair_compare':
                             self.pair_compare.install(value);self.status.configure(text=self.t('İki ölçüm doğrulandı','Two saved pairs verified'))
                         elif kind=='add':self.show_bookmarks(service.merge(self.bookmarks,[value]));self.status.configure(text=self.t('Ölçüm saklandı','Pair kept'))
@@ -400,14 +402,14 @@ class BookmarkWorkbench:
                         elif kind in ('import','relocate'):self.show_bookmarks(value);self.status.configure(text=self.t('Ölçümler doğrulandı','Bookmarks verified'))
                         else:self.status.configure(text=self.t('Dışa aktarıldı','Exported')+f' | {value}')
                     elif key=='cancel' or self.stop.is_set():
-                        if kind in ('pair_compare','pair_compare_open'):self.pair_compare.invalidate()
+                        if kind in ('pair_compare','pair_compare_open','pair_report'):self.pair_compare.invalidate()
                         self.status.configure(text=self.t('İptal edildi','Cancelled'))
                     else:
-                        if kind in ('pair_compare','pair_compare_open'):self.pair_compare.invalidate()
+                        if kind in ('pair_compare','pair_compare_open','pair_report'):self.pair_compare.invalidate()
                         if kind in ('worst','ranked','group_export','record_pair','record_export'):self.invalidate_review()
                         self.status.configure(text=value)
                 except (ValueError,OSError) as exc:
-                    if kind in ('pair_compare','pair_compare_open'):self.pair_compare.invalidate()
+                    if kind in ('pair_compare','pair_compare_open','pair_report'):self.pair_compare.invalidate()
                     if kind in ('worst','ranked','group_export','record_pair','record_export'):self.invalidate_review()
                     self.status.configure(text=str(exc))
                 for b in self.controls:b.configure(state='normal')

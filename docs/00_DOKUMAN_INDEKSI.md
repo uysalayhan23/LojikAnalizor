@@ -397,3 +397,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [149 — R43-R22-C01 iki saklı ölçüm karşılaştırma adayı (PARTIAL)](engineering/149_LA08_R43_R22_C01_PAIR_COMPARE.md)
 
 - [150 — R43-R22-C02 gerçek LA05 iki saklı ölçüm karşılaştırması](engineering/150_LA08_R43_R22_C02_NATIVE_PAIR_COMPARE.md)
+
+- [151 — R43-R23 kaynak doğrulamalı bağımsız karşılaştırma servis raporu](engineering/151_LA08_R43_R23_PAIR_SERVICE_REPORT.md)
