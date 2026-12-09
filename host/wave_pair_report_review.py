@@ -82,12 +82,32 @@ def check_live(result):
     comparison.check_live(result['comparison'])
 
 
-def inspect_report(path, cancelled=lambda: False):
+def inspect_report(path, cancelled=lambda: False, *, replacements=(None, None), expected_sha256=None):
+    """Apply only explicit per-role temporary paths, preserving original evidence."""
+    if type(replacements) not in (tuple, list) or len(replacements) != 2:
+        raise ValueError('Two explicit source roles required')
     if cancelled():
         raise ScanCancelled()
     path = str(Path(path).absolute())
     raw, sig = read_bytes(path)
-    data, rows = decode(raw)
+    digest = hashlib.sha256(raw).hexdigest()
+    if expected_sha256 is not None and digest != expected_sha256:
+        raise ValueError('Report changed since selection; reopen report')
+    data, original_rows = decode(raw)
+    mapped = []
+    for row, replacement in zip(original_rows, replacements):
+        if cancelled():
+            raise ScanCancelled()
+        if replacement is None:
+            mapped.append(row)
+        else:
+            if not isinstance(replacement, str) or not Path(replacement).is_absolute() or '\0' in replacement:
+                raise ValueError('Absolute replacement path required')
+            mapped.append(service.check(dict(row, path=str(Path(replacement).resolve()))))
+    rows = tuple(mapped)
+    if (any(p is not None for p in replacements) and original_rows[0]['path'] != original_rows[1]['path']
+            and os.path.normcase(os.path.realpath(rows[0]['path'])) == os.path.normcase(os.path.realpath(rows[1]['path']))):
+        raise ValueError('Distinct original paths require distinct replacement paths')
     for role, row in zip(('Reference', 'Candidate'), rows):
         if cancelled():
             raise ScanCancelled()
@@ -102,8 +122,8 @@ def inspect_report(path, cancelled=lambda: False):
         raise ValueError('Recomputed comparison differs from report')
     if read_bytes(path) != (raw, sig):
         raise ValueError('Report changed during verification')
-    result = dict(path=path, sha256=hashlib.sha256(raw).hexdigest(), signature=sig,
-                  data=data, comparison=fresh)
+    result = dict(path=path, sha256=digest, signature=sig, data=data, comparison=fresh,
+                  original_rows=original_rows, effective_paths=tuple(row['path'] for row in rows))
     check_live(result)
     if cancelled():
         raise ScanCancelled()

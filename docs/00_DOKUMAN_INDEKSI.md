@@ -401,3 +401,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [151 — R43-R23 kaynak doğrulamalı bağımsız karşılaştırma servis raporu](engineering/151_LA08_R43_R23_PAIR_SERVICE_REPORT.md)
 
 - [152 — R43-R24 salt okunur kaynak doğrulamalı servis raporu inceleme](engineering/152_LA08_R43_R24_PAIR_REPORT_REVIEW.md)
+
+- [153 — R43-R25 açık geçici rapor kaynak eşlemesi](engineering/153_LA08_R43_R25_PAIR_REPORT_RELINK.md)

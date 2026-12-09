@@ -1,5 +1,7 @@
 """Inline report inspection, separate from saved-pair selection and memory."""
 from tkinter import ttk, filedialog
+from pathlib import Path
+import hashlib
 from wave_pair_compare_gui import pair_text
 import wave_pair_report_review as inspection
 
@@ -8,6 +10,8 @@ class PairReportReviewPanel:
     def __init__(self, owner):
         self.owner = owner
         self.result = None
+        self.selection = None
+        self.replacements = [None, None]
         t = owner.t
         frame = ttk.LabelFrame(owner.section_frames['memory'], padding=3,
                                text=t('Servis raporu inceleme (salt okunur)', 'Inspect service report (read-only)'))
@@ -24,6 +28,20 @@ class PairReportReviewPanel:
             self.entries.append(entry)
         self.detail = ttk.Label(frame, wraplength=680, justify='left')
         self.detail.grid(row=6, column=0, columnspan=3, sticky='w')
+        self.selected_report = ttk.Entry(frame, width=43, state='readonly')
+        ttk.Label(frame, text=t('Seçilen rapor', 'Selected report')).grid(row=7, column=0, sticky='w')
+        self.selected_report.grid(row=7, column=1, columnspan=2, sticky='ew')
+        self.source_buttons, self.source_entries = [], []
+        for i, name in enumerate((t('Referans kaynağı seç', 'Choose reference source'), t('Karşılaştırılan kaynağı seç', 'Choose candidate source'))):
+            button = ttk.Button(frame, text=name, command=lambda i=i: self.choose_source(i))
+            button.grid(row=8+i, column=0, sticky='w')
+            entry = ttk.Entry(frame, width=43, state='readonly')
+            entry.grid(row=8+i, column=1, columnspan=2, sticky='ew')
+            self.source_buttons.append(button); self.source_entries.append(entry)
+        self.reset_button = ttk.Button(frame, text=t('Özgün yollar', 'Original paths'), command=self.reset_paths)
+        self.reset_button.grid(row=10, column=0, sticky='w')
+        self.verify_button = ttk.Button(frame, text=t('Yeniden doğrula', 'Reverify'), command=self.verify)
+        self.verify_button.grid(row=10, column=1, columnspan=2, sticky='e')
         frame.columnconfigure(1, weight=1)
         self.invalidate()
         self.refresh()
@@ -39,12 +57,33 @@ class PairReportReviewPanel:
 
     def clear(self):
         if not self.owner.worker and not self.owner.closing:
+            self.selection = None; self.replacements = [None, None]
             self.invalidate(); self.refresh()
 
     def refresh(self):
         ready = not self.owner.worker and not self.owner.closing
         self.open_button.configure(state='normal' if ready else 'disabled')
         self.clear_button.configure(state='normal' if ready else 'disabled')
+        selected = self.selection is not None
+        for button in (*self.source_buttons, self.reset_button, self.verify_button):
+            button.configure(state='normal' if ready and selected else 'disabled')
+        report_value = self.selection[0]+' | SHA256 '+self.selection[1] if selected else ''
+        if self.selected_report.get() != report_value:
+            self.set_entry(self.selected_report, report_value)
+        for i, entry in enumerate(self.source_entries):
+            if not selected:
+                value = ''
+            else:
+                original = self.selection[2][i]['path']
+                effective = self.replacements[i] or original
+                if self.result is not None:
+                    effective = self.result['effective_paths'][i]
+                status = self.owner.t('Doğrulandı: ', 'Verified: ') if self.result is not None else self.owner.t('Bekliyor: ', 'Pending: ')
+                value = status+effective
+                if effective != original:
+                    value += self.owner.t(' | Özgün: ', ' | Original: ')+original
+            if entry.get() != value:
+                self.set_entry(entry, value)
 
     def request(self):
         owner = self.owner
@@ -53,11 +92,50 @@ class PairReportReviewPanel:
         path = filedialog.askopenfilename(parent=owner.window, filetypes=[('LA43-R23 JSON', '*.json')])
         if not path or owner.worker or owner.closing:
             return
+        self.selection = None; self.replacements = [None, None]
+        try:
+            path = str(Path(path).absolute())
+            raw, _ = inspection.read_bytes(path)
+            _, rows = inspection.decode(raw)
+            self.selection = (path, hashlib.sha256(raw).hexdigest(), rows)
+        except (ValueError, OSError) as exc:
+            self.invalidate(owner.t('Rapor doğrulanamadı: ', 'Report verification failed: ')+str(exc))
+            self.refresh()
+            return
+        self.verify()
+
+    def choose_source(self, role):
+        owner = self.owner
+        if owner.worker or owner.closing or self.selection is None:
+            return
+        selected = self.selection
+        title = owner.t('Referans kaynağı seç', 'Choose reference source') if role == 0 else owner.t('Karşılaştırılan kaynağı seç', 'Choose candidate source')
+        path = filedialog.askopenfilename(parent=owner.window, title=title, filetypes=[('JSONL', '*.jsonl')])
+        if not path or owner.worker or owner.closing or self.selection is not selected:
+            return
+        self.replacements[role] = str(Path(path).absolute())
+        self.invalidate(owner.t('Geçici yol seçildi; yeniden doğrula.', 'Temporary path selected; reverify.'))
+        self.refresh()
+
+    def reset_paths(self):
+        if not self.owner.worker and not self.owner.closing and self.selection is not None:
+            self.replacements = [None, None]
+            self.invalidate(self.owner.t('Özgün yollar seçildi; yeniden doğrula.', 'Original paths selected; reverify.'))
+            self.refresh()
+
+    def verify(self):
+        owner = self.owner
+        if owner.worker or owner.closing or self.selection is None:
+            return
+        path, digest, _ = self.selection
+        replacements = tuple(self.replacements)
         self.invalidate(owner.t('Rapor ve iki kaynak doğrulanıyor…', 'Verifying report and both sources…'))
-        owner.bookmark_start('pair_report_review', lambda stop: inspection.inspect_report(path, stop))
+        owner.bookmark_start('pair_report_review', lambda stop: inspection.inspect_report(path, stop, replacements=replacements, expected_sha256=digest))
 
     def install(self, result):
         inspection.check_live(result)
+        if self.selection is None or (result['path'], result['sha256']) != self.selection[:2]:
+            raise ValueError('Report selection changed')
         self.result = result
         t = self.owner.t
         data, fresh = result['data'], result['comparison']
