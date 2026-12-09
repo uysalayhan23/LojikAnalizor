@@ -66,7 +66,7 @@ class WaveWorkbench(WaveDisplayControls):
         self.cycle_info.bind('<Configure>',lambda e:self.section_resize(),add='+')
         self.cycle_focus_bar=ttk.Frame(self.window,padding=2)
         self.cycle_focus_bar.bind('<Configure>',lambda e:self.section_resize(),add='+')
-        ttk.Label(self.cycle_focus_bar,text=self.t('Görünüme odaklan:','Focus view:')).pack(side='left',padx=3)
+        ttk.Label(self.cycle_focus_bar,text=self.t('Odak:','Focus:')).pack(side='left',padx=2)
         self.cycle_focus_buttons=[]
         for i in range(3):
             b=ttk.Button(self.cycle_focus_bar,command=lambda i=i:self.focus_cycle_edge(i))
@@ -78,6 +78,8 @@ class WaveWorkbench(WaveDisplayControls):
         for key,tr,en in (('high','HIGH','HIGH'),('low','LOW','LOW'),('full','Tam çevrim','Full cycle')):
             b=ttk.Button(self.cycle_fit_bar,text=self.t(tr,en),width=11 if key=='full' else 6,command=lambda k=key:self.fit_cycle_interval(k))
             b.pack(side='left',padx=2);self.cycle_fit_buttons[key]=b
+        self.cycle_previous=None
+        self.cycle_return_button=ttk.Button(self.cycle_focus_bar,text=self.t('↶ Geri','↶ Back'),command=self.restore_cycle_view)
         self.draw()
 
     def visible_bits(self):
@@ -156,6 +158,7 @@ class WaveWorkbench(WaveDisplayControls):
         spans = self.observed_cycle_spans(selected['ticks'], selected['channel']-1)
         if (spans[0][3], spans[1][3], sum(span[3] for span in spans)) != (selected['high_us'], selected['low_us'], selected['total_us']):
             raise ValueError('Cycle nominal duration changed')
+        self.cycle_previous=None
         self.cycle_marker = dict(index=self.index, segments=self.segments, spans=spans,
                                  path=row['path'], sha256=row['sha256'], page=row['page'],
                                  channel=selected['channel']-1, ticks=selected['ticks'], role=selected['role'],
@@ -163,7 +166,9 @@ class WaveWorkbench(WaveDisplayControls):
 
     def valid_cycle_marker(self):
         m=getattr(self,'cycle_marker',None)
-        if m is None:return None
+        if m is None:
+            self.cycle_previous=None
+            return None
         try:
             if (self.index is not m['index'] or self.segments is not m['segments']
                     or self.page_no!=m['page'] or str(self.index.path)!=m['path']
@@ -241,7 +246,7 @@ class WaveWorkbench(WaveDisplayControls):
                 raise ValueError('Cycle spans changed')
             tick=marker['ticks'][ordinal]
             # Viewport.focus validates the observed tick and clamps to page bounds.
-            self.wave_action(lambda v:v.focus(tick))
+            self.cycle_view_action(marker,view,lambda v:v.focus(tick))
         except (ValueError,OSError):
             self.cycle_marker=None
             self.draw()
@@ -274,9 +279,59 @@ class WaveWorkbench(WaveDisplayControls):
             high,low=spans
             start,end={'high':high[:2],'low':low[:2],'full':(high[0],low[1])}[key]
             if not view.start<=start<end<=view.end:raise ValueError('Cycle interval outside page')
-            self.wave_action(lambda v:v.position(start,end-start))
+            self.cycle_view_action(marker,view,lambda v:v.position(start,end-start))
         except (ValueError,OSError):
             self.cycle_marker=None
+            self.draw()
+
+    def cycle_view_action(self, marker, view, action):
+        # Save only a successful, changed R40/R41 viewport, never a general undo.
+        def apply(v):
+            if v is not view:return
+            before=(v.lo,v.hi)
+            action(v)
+            if (v.lo,v.hi)!=before:
+                self.cycle_previous=(marker,v,before)
+        self.wave_action(apply)
+
+    def previous_cycle_bounds(self, marker, view):
+        slot=getattr(self,'cycle_previous',None)
+        if slot is None:return None
+        saved_marker,saved_view,(lo,hi)=slot
+        if marker is None or marker is not saved_marker or view is not saved_view or not view.start<=lo<hi<=view.end:
+            self.cycle_previous=None
+            return None
+        return lo,hi
+
+    def refresh_cycle_return(self, marker, view, ready):
+        button=getattr(self,'cycle_return_button',None)
+        if button is None:return
+        bounds=self.previous_cycle_bounds(marker,view)
+        enabled=bool(ready and bounds and bounds!=(view.lo,view.hi) and marker['channel'] in self.visible_bits())
+        button.configure(state='normal' if enabled else 'disabled')
+        if marker is not None and view is not None:
+            if not button.winfo_manager():button.pack(side='left',padx=2)
+        elif button.winfo_manager():button.pack_forget()
+
+    def restore_cycle_view(self):
+        if self.worker or self.closing or self.window.grab_current() not in (None,self.window):return
+        view=self.current_view();marker=self.valid_cycle_marker()
+        bounds=self.previous_cycle_bounds(marker,view)
+        if marker is None or view is None:
+            self.draw();return
+        if bounds is None or bounds==(view.lo,view.hi) or marker['channel'] not in self.visible_bits():return
+        try:
+            if self.observed_cycle_spans(marker['ticks'],marker['channel'])!=marker['spans']:
+                raise ValueError('Cycle spans changed')
+            lo,hi=bounds
+            def restore(v):
+                if v is not view:return
+                v.position(lo,hi-lo)
+                self.cycle_previous=None
+            self.wave_action(restore)
+        except (ValueError,OSError):
+            self.cycle_marker=None
+            self.cycle_previous=None
             self.draw()
 
     def refresh_wave(self):
@@ -291,6 +346,7 @@ class WaveWorkbench(WaveDisplayControls):
         self.refresh_cycle_summary(m,v)
         self.refresh_cycle_focus(m,v,ready)
         self.refresh_cycle_fit(m,v,ready)
+        self.refresh_cycle_return(m,v,ready)
         if not v:self.wave_scroll.set(0,1);self.wave_label.configure(text='');return
         self.wave_scroll.set(*v.fractions())
         outside=j is not None and not v.lo<=j.tick<v.hi
