@@ -431,3 +431,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [166 — R43-R38 ana dalgada doğrulanmış HIGH/LOW vurgusu](engineering/166_LA08_R43_R38_MAIN_CYCLE_SPANS.md)
 
 - [167 — R43-R39 ana dalgada tam/görünür nominal çevrim özeti](engineering/167_LA08_R43_R39_MAIN_CYCLE_SUMMARY.md)
+
+- [168 — R43-R40 ana dalgada üç gerçek çevrim kenarına odaklanma](engineering/168_LA08_R43_R40_MAIN_CYCLE_EDGE_FOCUS.md)

@@ -64,6 +64,13 @@ class WaveWorkbench(WaveDisplayControls):
         self.pair_info=ttk.Label(self.window,wraplength=1050,padding=4);self.pair_info.pack(fill='x',before=self.status)
         self.cycle_info=ttk.Label(self.window,justify='left',padding=3)
         self.cycle_info.bind('<Configure>',lambda e:self.section_resize(),add='+')
+        self.cycle_focus_bar=ttk.Frame(self.window,padding=2)
+        self.cycle_focus_bar.bind('<Configure>',lambda e:self.section_resize(),add='+')
+        ttk.Label(self.cycle_focus_bar,text=self.t('Görünüme odaklan:','Focus view:')).pack(side='left',padx=3)
+        self.cycle_focus_buttons=[]
+        for i in range(3):
+            b=ttk.Button(self.cycle_focus_bar,command=lambda i=i:self.focus_cycle_edge(i))
+            b.pack(side='left',padx=2);self.cycle_focus_buttons.append(b)
         self.draw()
 
     def visible_bits(self):
@@ -197,6 +204,41 @@ class WaveWorkbench(WaveDisplayControls):
             label.pack(side='bottom',fill='x',before=self.canvas)
             self.section_resize()
 
+    def refresh_cycle_focus(self, marker, view, ready):
+        bar=getattr(self,'cycle_focus_bar',None)
+        if bar is None:return
+        enabled=bool(ready and marker and marker['channel'] in self.visible_bits())
+        for i,(button,tr,en,arrow) in enumerate(zip(self.cycle_focus_buttons,
+                ('Başlangıç','Düşen','Bitiş'),('Start','Fall','End'),('↑','↓','↑'))):
+            tick=f" {marker['ticks'][i]}" if marker else ''
+            button.configure(text=f'{arrow} {self.t(tr,en)}{tick}',state='normal' if enabled else 'disabled')
+        if marker is not None and view is not None:
+            if not bar.winfo_manager():
+                bar.pack(side='bottom',fill='x',before=self.canvas)
+                self.section_resize()
+        elif bar.winfo_manager():
+            bar.pack_forget()
+            self.section_resize()
+
+    def focus_cycle_edge(self, ordinal):
+        # Explicit viewport-only navigation; never revive a stale cycle or move a cursor.
+        if type(ordinal) is not int or not 0<=ordinal<3 or self.worker or self.closing:
+            return
+        if self.window.grab_current() not in (None,self.window):return
+        view=self.current_view();marker=self.valid_cycle_marker()
+        if marker is None or view is None:
+            self.draw();return
+        if marker['channel'] not in self.visible_bits():return
+        try:
+            if self.observed_cycle_spans(marker['ticks'],marker['channel'])!=marker['spans']:
+                raise ValueError('Cycle spans changed')
+            tick=marker['ticks'][ordinal]
+            # Viewport.focus validates the observed tick and clamps to page bounds.
+            self.wave_action(lambda v:v.focus(tick))
+        except (ValueError,OSError):
+            self.cycle_marker=None
+            self.draw()
+
     def refresh_wave(self):
         if not hasattr(self,'wave_buttons'):return
         v=self.current_view();j=self.active_jump;ready=v is not None and not self.worker and not self.closing
@@ -207,6 +249,7 @@ class WaveWorkbench(WaveDisplayControls):
         self.refresh_edges(ready)
         m=self.valid_cycle_marker()
         self.refresh_cycle_summary(m,v)
+        self.refresh_cycle_focus(m,v,ready)
         if not v:self.wave_scroll.set(0,1);self.wave_label.configure(text='');return
         self.wave_scroll.set(*v.fractions())
         outside=j is not None and not v.lo<=j.tick<v.hi
