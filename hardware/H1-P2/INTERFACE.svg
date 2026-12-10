@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 820" width="1280" height="820">
+<title>LA08 H1-P2 ayrı UART ve izole besleme taslağı</title>
+<rect width="1280" height="820" fill="#f8fafc"/>
+<g font-family="DejaVu Sans, Arial, sans-serif" fill="#142638" font-size="17">
+<text x="36" y="42" font-size="28" font-weight="bold">LA08 H1-P2 | Besleme ve UART arayüzü</text>
+<text x="36" y="71" fill="#a33a20">AYRI MÜHENDİSLİK ADAYI · Üretim onayı yok · Tam R19A netlist kabulü açık</text>
+<rect x="35" y="99" width="574" height="414" rx="12" fill="#edf5ff" stroke="#8db3e1"/>
+<rect x="671" y="99" width="574" height="414" rx="12" fill="#fff4e3" stroke="#e9b866"/>
+<text x="55" y="132" font-size="20" font-weight="bold">A · PC / adaptör bölgesi (GND_A)</text>
+<text x="691" y="132" font-size="20" font-weight="bold">L · Arduino bölgesi (GND_L)</text>
+<path d="M640 102 V510" stroke="#6b7280" stroke-width="3" stroke-dasharray="8 7"/>
+<text x="640" y="254" text-anchor="middle" font-size="12" fill="#6b7280" transform="rotate(-90 640 254)">Optik sınır</text>
+<rect x="55" y="155" width="169" height="242" rx="7" fill="#fff" stroke="#7295bb"/>
+<text x="68" y="180" font-weight="bold" font-size="17">FTDI 5V-WE</text>
+<text x="68" y="203" font-size="13" fill="#ad2e24">Henüz onaysız</text>
+<g font-size="14"><text x="68" y="232">Kırmızı VCC</text><text x="68" y="263">Siyah GND</text><text x="68" y="294">Turuncu TXD</text><text x="68" y="325">Sarı RXD</text><text x="68" y="355">CTS / RTS: NC</text><text x="68" y="377">Yalnız A bölgesi</text></g>
+<rect x="270" y="212" width="87" height="133" rx="5" fill="#fff" stroke="#7295bb"/>
+<text x="313" y="200" text-anchor="middle" font-weight="bold">J9</text>
+<g font-size="14" text-anchor="middle"><text x="313" y="232">1 · +5V_A</text><text x="313" y="263">2 · GND_A</text><text x="313" y="294">3 · TX</text><text x="313" y="325">4 · RX</text></g>
+<g fill="none" stroke-width="3"><path d="M224 227 H270" stroke="#b91c1c"/><path d="M224 258 H270" stroke="#334155"/><path d="M224 289 H270" stroke="#d97706"/><path d="M224 320 H270" stroke="#a16207"/></g>
+<text x="313" y="363" text-anchor="middle" font-size="13">JST XH 2,5 mm</text>
+<rect x="389" y="258" width="155" height="65" rx="5" fill="#fff" stroke="#7295bb"/>
+<text x="466" y="279" font-size="15" text-anchor="middle" font-weight="bold">U901 AHCT1G125</text><text x="466" y="302" font-size="13" text-anchor="middle">2 A → 4 Y</text>
+<path d="M357 289 H389 M544 289 H572" fill="none" stroke="#d97706" stroke-width="3"/>
+<text x="467" y="241" text-anchor="middle" font-size="13">1 OE, 3 GND → GND_A</text><text x="467" y="225" text-anchor="middle" font-size="13">5 VCC → ADAPTER_5V</text>
+<rect x="559" y="337" width="118" height="67" rx="5" fill="#fff" stroke="#64748b"/>
+<text x="618" y="360" text-anchor="middle" font-size="15" font-weight="bold">Mevcut UART</text><text x="618" y="382" text-anchor="middle" font-size="13">optik geçiş</text>
+<path d="M572 289 V337 M559 380 H375 V320 H357" stroke="#475569" fill="none" stroke-width="2.5"/>
+<text x="570" y="277" text-anchor="start" font-size="11">UB101.2</text>
+<rect x="733" y="213" width="450" height="238" rx="8" fill="#fff" stroke="#d2a352"/>
+<text x="753" y="241" font-size="20" font-weight="bold">U9 · Pro Mini 5 V / 16 MHz</text>
+<text x="753" y="275" font-size="16">16 VCC → +5V_L  /  4 GND → GND_L</text>
+<text x="753" y="303" font-size="16">13 RAW → NC  /  14 GND → taşıyıcı NC</text>
+<text x="753" y="331" font-size="16">1 TXO / 2 RXI → mevcut MCU UART</text>
+<text x="753" y="359" font-size="16">5–12 → D2–D9 / SIG1–SIG8</text>
+<rect x="751" y="382" width="410" height="49" rx="5" fill="#fff0ef" stroke="#d77b71"/>
+<text x="766" y="402" font-size="14" fill="#a33a20">Üst 6 pin programlama başlığı:</text><text x="766" y="421" font-size="14" fill="#a33a20">normal kullanımda doğrudan kablo yolu YOK.</text>
+<path d="M677 367 H733" stroke="#475569" stroke-width="3" fill="none"/>
+<text x="56" y="476" fill="#a33a20" font-size="14">FTDI besleme ve suspend sınırı + kısmi rail davranışı açık.</text>
+<rect x="35" y="535" width="1210" height="224" rx="12" fill="#fff" stroke="#b5c1cf"/>
+<text x="55" y="568" font-size="20" font-weight="bold">PS901 · Ayrı fonksiyonel izole güç adayı (TMR 3-0511)</text>
+<rect x="56" y="596" width="211" height="101" rx="7" fill="#edf5ff" stroke="#7295bb"/>
+<text x="161" y="621" font-size="16" font-weight="bold" text-anchor="middle">4,5–9 V DC</text><text x="161" y="644" font-size="14" text-anchor="middle">J901 · kaynak OPEN</text><text x="161" y="666" font-size="14" text-anchor="middle">F901 · 2 A T (aday)</text>
+<rect x="328" y="589" width="286" height="115" rx="7" fill="#f4f6f9" stroke="#64748b"/>
+<path d="M471 594 V699" stroke="#64748b" stroke-dasharray="6 5" stroke-width="2"/>
+<text x="342" y="615" font-size="14">2 +VIN</text><text x="342" y="650" font-size="14">1 −VIN</text><text x="342" y="682" font-size="12">3 Remote açık</text>
+<text x="598" y="615" font-size="14" text-anchor="end">6 +VOUT</text><text x="598" y="650" font-size="14" text-anchor="end">7 −VOUT</text><text x="598" y="682" font-size="12" text-anchor="end">5 / 8 NC</text>
+<path d="M267 610 H328 M267 645 H328" stroke="#475569" fill="none" stroke-width="2.5"/>
+<rect x="705" y="590" width="240" height="114" rx="7" fill="#fff4e3" stroke="#d2a352"/>
+<text x="825" y="615" text-anchor="middle" font-weight="bold">J11 · mevcut giriş</text><text x="825" y="641" text-anchor="middle" font-size="14">1 USB_5V / 2 GND_L</text><text x="825" y="669" text-anchor="middle" font-size="14">SW9 ve J10 değişmedi</text>
+<path d="M614 610 H705 M614 645 H705" stroke="#475569" fill="none" stroke-width="2.5"/>
+<rect x="968" y="591" width="253" height="112" rx="6" fill="#fff0ef" stroke="#d77b71"/>
+<text x="982" y="616" font-size="14" font-weight="bold" fill="#a33a20">Ters akım koruması açık</text><text x="982" y="639" font-size="13">LM66100 seçeneği uygulanmadı.</text><text x="982" y="661" font-size="13">J10 ortak PC dönüşü de</text><text x="982" y="681" font-size="13">izolasyonu aşabilir.</text>
+<text x="56" y="738" font-size="13" fill="#a33a20">Düşük enerjili tasarım adayı. Şebeke izolasyonu veya tek arıza güvenliği iddiası yok; gerçek ölçüm ve fit bekliyor.</text>
+<text x="36" y="796" font-size="13" fill="#64748b">Model: ayrı taşıyıcı delta + ayrı PS901 güç yolu · H1-P1 ve P5 korunur · G1 BLOCKED / G2 OPEN</text>
+</g></svg>

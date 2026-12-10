@@ -466,3 +466,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [182 — ÜRÜN06 P5 kayıt inceleme ve gerçek LA05 kapanışı](engineering/182_LA08_URUN06_P5_RECORD_REVIEW.md) — M1.118, H0 hedefli yazılım PASS; H1 donanım koruması sırada.
 
 - [183 — H1-P1 SW9 harici besleme seçici taslağı](engineering/183_LA08_H1_P1_SW9_HARNESS.md)
+
+- [184 — H1-P2 U9, UART ve ayrı izole besleme adayı](engineering/184_LA08_H1_P2_POWER_UART.md)

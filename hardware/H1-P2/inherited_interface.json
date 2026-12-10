@@ -1,0 +1,88 @@
+[
+  [
+    {
+      "ref": "U9",
+      "pins": {
+        "1": "MCU_TX",
+        "2": "MCU_RX",
+        "3": null,
+        "4": "GND_L",
+        "5": "SIG1",
+        "6": "SIG2",
+        "7": "SIG3",
+        "8": "SIG4",
+        "9": "SIG5",
+        "10": "SIG6",
+        "11": "SIG7",
+        "12": "SIG8",
+        "13": null,
+        "14": null,
+        "15": null,
+        "16": "+5V_L",
+        "17": null,
+        "18": null,
+        "19": null,
+        "20": null,
+        "21": null,
+        "22": null,
+        "23": null,
+        "24": null
+      },
+      "value": "Pro Mini 5V 16MHz",
+      "foot": "LA08:ProMini_DEV11113_SideSockets"
+    },
+    {
+      "ref": "J9",
+      "pins": {
+        "1": "ADAPTER_5V",
+        "2": "GND_A",
+        "3": "ADAPTER_TX",
+        "4": "ADAPTER_RX"
+      },
+      "value": "UART adapter regulated 5V / 5V-tolerant RX",
+      "foot": "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical"
+    },
+    {
+      "ref": "J11",
+      "pins": {
+        "1": "USB_5V",
+        "2": "GND_L"
+      }
+    },
+    {
+      "ref": "J10",
+      "pins": {
+        "1": "EXT_5V",
+        "2": "GND_L"
+      }
+    },
+    {
+      "ref": "SW9",
+      "pins": {
+        "1": "USB_5V",
+        "2": "+5V_L",
+        "3": "EXT_5V"
+      }
+    },
+    {
+      "ref": "UB101",
+      "value": "SN74LV125AN",
+      "pins": {
+        "1": "OE_N_A",
+        "2": "ADAPTER_TX",
+        "3": "TX_LOCAL_A",
+        "4": "OE_N_A",
+        "5": "RX_LINK_A",
+        "6": "RX_BUF_A",
+        "7": "GND_A",
+        "8": "IDLE_SRC_A",
+        "9": "ADAPTER_5V",
+        "10": "OR_INV_A",
+        "11": null,
+        "12": "GND_A",
+        "13": "ADAPTER_5V",
+        "14": "ADAPTER_5V"
+      }
+    }
+  ]
+]
