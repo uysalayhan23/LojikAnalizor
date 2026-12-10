@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="640" viewBox="0 0 1200 640">
+<title>LA08 H1-P4 fixed-range field input — review only</title>
+<rect width="1200" height="640" fill="#f8fafc"/>
+<g font-family="DejaVu Sans,Arial,sans-serif" fill="#162a3b">
+<text x="32" y="42" font-size="28" font-weight="bold">LA08 H1-P4 | Sabit aralıklı dijital optik giriş</text>
+<text x="32" y="72" font-size="16" fill="#a23927">Ayrı 12 V veya 24 V mühendislik adayı — üretim onayı yok</text>
+<rect x="28" y="94" width="770" height="416" rx="10" fill="#edf5ff" stroke="#a0bed7"/>
+<rect x="814" y="94" width="358" height="416" rx="10" fill="#fff5e5" stroke="#d6b379"/>
+<text x="48" y="122" font-size="19" font-weight="bold">Fch · bağımsız saha bölgesi</text>
+<text x="834" y="122" font-size="19" font-weight="bold">L · yerel 5 V lojik</text>
+<g stroke="#17364a" stroke-width="2.5" fill="none" stroke-linejoin="round">
+<circle cx="58" cy="182" r="5" fill="white"/><path d="M63 182 H118 M150 182 H204 M236 182 H290"/>
+<path d="M118 170 L142 182 L118 194 Z M142 168 V196 M142 182 H150 M204 170 L228 182 L204 194 Z M228 168 V196 M228 182 H236" fill="white"/>
+<path d="M290 182 H322 M382 182 H402 M462 182 H482 M542 182 H562 M622 182 H701 V275 H726"/>
+<rect x="322" y="174" width="60" height="16" fill="white"/><rect x="402" y="174" width="60" height="16" fill="white"/><rect x="482" y="174" width="60" height="16" fill="white"/><rect x="562" y="174" width="60" height="16" fill="white"/>
+<path d="M290 182 V278 M290 338 V442 M58 442 H701 V367 H726"/>
+<rect x="282" y="278" width="16" height="60" fill="white"/>
+<path d="M701 275 H655 V307 M655 335 V367 H701"/>
+<path d="M643 335 L655 311 L667 335 Z M641 311 H669 M655 307 V311" fill="white"/>
+<circle cx="58" cy="442" r="5" fill="white"/>
+<rect x="726" y="235" width="170" height="170" rx="4" fill="white"/>
+<path d="M746 275 V305 M746 329 V367 M734 305 L746 329 L758 305 Z M732 329 H760"/>
+<path d="M726 275 H746 M726 367 H746 M758 310 L781 297 M758 325 L781 312"/>
+<path d="M896 260 H952 V173 H1080 M896 320 H1100 M896 380 H952 V442 H1080"/>
+<path d="M952 173 H1010 V268 M1010 288 V442 M997 268 H1023 M997 288 H1023"/>
+<circle cx="1080" cy="173" r="5" fill="white"/><circle cx="1100" cy="320" r="5" fill="white"/><circle cx="1080" cy="442" r="5" fill="white"/>
+<circle cx="290" cy="182" r="4" fill="#17364a"/><circle cx="290" cy="442" r="4" fill="#17364a"/><circle cx="701" cy="275" r="4" fill="#17364a"/><circle cx="701" cy="367" r="4" fill="#17364a"/><circle cx="1010" cy="173" r="4" fill="#17364a"/><circle cx="1010" cy="442" r="4" fill="#17364a"/>
+</g>
+<path d="M806 138 V498" stroke="#6b7280" stroke-width="2" stroke-dasharray="7 6"/>
+<g font-size="13"><text x="58" y="160">JIN.1 / IN</text><text x="58" y="467">JIN.2 / RET</text><text x="134" y="156" text-anchor="middle">DR</text><text x="220" y="156" text-anchor="middle">DRX</text><text x="176" y="209" text-anchor="middle">2 × BAV21</text><text x="290" y="164" text-anchor="middle">RECT</text><text x="352" y="161" text-anchor="middle">RL1</text><text x="432" y="161" text-anchor="middle">RL2</text><text x="512" y="161" text-anchor="middle">RL3</text><text x="592" y="161" text-anchor="middle">RL4</text><text x="472" y="208" text-anchor="middle">12 V: 4 × 820 Ω  |  24 V: 4 × 1,8 kΩ</text><text x="306" y="301">RREV</text><text x="306" y="320">10 kΩ</text><text x="641" y="295" text-anchor="end">DL</text><text x="641" y="314" text-anchor="end">1N4148</text><text x="718" y="267" text-anchor="end">1 A</text><text x="718" y="360" text-anchor="end">3 K</text><text x="811" y="224" text-anchor="middle" font-weight="bold">UO · TLP2361</text><text x="850" y="306" text-anchor="middle">Foto-IC</text><text x="850" y="328" text-anchor="middle">LED ON → LOW</text><text x="899" y="252">6 VCC</text><text x="899" y="311">5 VO</text><text x="899" y="372">4 GND</text><text x="1034" y="266">CUO</text><text x="1034" y="285">100 nF</text><text x="1080" y="157" text-anchor="end">+5V_L</text><text x="1100" y="306" text-anchor="end">SIGch → U9</text><text x="1080" y="467" text-anchor="end">GND_L</text></g>
+<text x="48" y="492" font-size="13" fill="#355873">Saha RET ile GND_L ayrı. Noktasız kesişmeler bağlantı değildir.</text>
+<rect x="28" y="528" width="1144" height="86" rx="8" fill="#fff0ee" stroke="#db9389"/>
+<text x="45" y="553" font-size="16" font-weight="bold" fill="#943b2d">Sınırlar: 3,3/5 V açık; 12 V ve 24 V direnç dizileri farklıdır.</text>
+<text x="45" y="579" font-size="14">Varsayımsal DC düşüm hesabı; ters kaçak, darbe, OFF seviyesi, sıcaklık ve tek arıza fiziksel kabulü açık.</text>
+<text x="45" y="600" font-size="14">G1 BLOCKED / G2 OPEN · Pin bağlantı taslağıdır; native KiCad/PCB/fabrikasyon değildir.</text>
+</g></svg>
