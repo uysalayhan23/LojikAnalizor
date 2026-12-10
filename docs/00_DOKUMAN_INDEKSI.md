@@ -474,3 +474,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [186 — H1-P4 eşik ve düşük IF saha giriş alternatifleri](engineering/186_LA08_H1_P4_REFINEMENT.md)
 
 - [187 — H1-P5 ortak giriş, RX inhibit ve besleme adayları](engineering/187_LA08_H1_P5_COMMON_INPUT_RX_POWER.md)
+
+- [188 — H1-P5-RX2 alıcı beslemeli açık-drenaj RX](engineering/188_LA08_H1_P5_RX2_SINK.md)

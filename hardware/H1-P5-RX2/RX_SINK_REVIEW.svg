@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700" viewBox="0 0 1200 700">
+<title>LA08 H1-P5-RX2 target-powered open-drain receiver review</title>
+<rect width="1200" height="700" fill="#f8fafc"/>
+<g font-family="DejaVu Sans,Arial,sans-serif" fill="#152b40">
+<text x="32" y="42" font-size="28" font-weight="bold">LA08 H1-P5-RX2 | Alıcı beslemeli açık-drenaj RX</text>
+<text x="32" y="70" font-size="16" fill="#a23927">AYRI MÜHENDİSLİK ADAYI · Tam R19A, fiziksel kabul ve üretim açık</text>
+<rect x="28" y="94" width="1144" height="246" rx="10" fill="#edf5ff" stroke="#9fbddb"/>
+<text x="46" y="121" font-size="19" font-weight="bold">A — PC adaptör bölgesi / GND_A</text>
+<rect x="48" y="165" width="180" height="68" rx="5" fill="white" stroke="#7295bb"/><text x="138" y="188" text-anchor="middle" font-size="15">U99101 · P5 inhibit</text><text x="138" y="212" text-anchor="middle" font-size="13">Hazır değil → HIGH</text>
+<rect x="342" y="151" width="210" height="101" rx="5" fill="white" stroke="#7295bb"/>
+<text x="447" y="179" text-anchor="middle" font-size="16" font-weight="bold">U97101 · 1G07</text><text x="447" y="199" text-anchor="middle" font-size="13">2 A → 4 Y (OD)</text><text x="447" y="219" text-anchor="middle" font-size="13">1 NC · 3 GND_A</text><text x="447" y="238" text-anchor="middle" font-size="13">5 RX_VIO_A</text>
+<g stroke="#17364a" stroke-width="2.5" fill="none"><path d="M228 199 H342 M552 199 H645 M715 199 H910"/><rect x="645" y="191" width="70" height="16" fill="white"/><path d="M834 199 V172 M834 132 V128 H447 V151"/><rect x="826" y="132" width="16" height="40" fill="white"/><path d="M910 199 H1070"/><path d="M447 128 H280 V142 M280 162 V285 H447 V252 M268 142 H292 M268 162 H292"/></g>
+<g font-size="12"><text x="285" y="190" text-anchor="middle">RX_INHIBIT5_A</text><text x="597" y="184" text-anchor="middle">RX_SINK5_A</text><text x="680" y="171" text-anchor="middle">RISO101 220 Ω</text><text x="847" y="153">RP97101</text><text x="847" y="169">4,7 kΩ</text><text x="290" y="138">CP97101</text><text x="291" y="177">100 nF</text><text x="490" y="119">RX_VIO_A (J906.1)</text><text x="330" y="301">GND_A (J906.2)</text><text x="1035" y="188" text-anchor="end" font-weight="bold">ADAPTER_RX</text></g>
+<circle cx="834" cy="199" r="4" fill="#17364a"/><circle cx="447" cy="128" r="4" fill="#17364a"/><circle cx="1070" cy="199" r="4" fill="white" stroke="#17364a"/>
+<text x="48" y="324" font-size="13" fill="#a23927">J906 yalnız gerçek alıcı VIO ve GND; ADAPTER_5V ile kart üzerinde köprü yok. VIO erişimi ve adaptör güç kabulü açık.</text>
+<rect x="28" y="355" width="1144" height="246" rx="10" fill="#fff5e5" stroke="#d6b379"/>
+<text x="46" y="382" font-size="19" font-weight="bold">B — Arduino bölgesi / GND_L</text>
+<rect x="48" y="426" width="180" height="68" rx="5" fill="white" stroke="#d6b379"/><text x="138" y="449" text-anchor="middle" font-size="15">U99102 · P5 inhibit</text><text x="138" y="473" text-anchor="middle" font-size="13">Hazır değil → HIGH</text>
+<rect x="342" y="412" width="210" height="101" rx="5" fill="white" stroke="#d6b379"/>
+<text x="447" y="440" text-anchor="middle" font-size="16" font-weight="bold">U97102 · 1G07</text><text x="447" y="460" text-anchor="middle" font-size="13">2 A → 4 Y (OD)</text><text x="447" y="480" text-anchor="middle" font-size="13">1 NC · 3 GND_L</text><text x="447" y="499" text-anchor="middle" font-size="13">5 +5V_L</text>
+<g stroke="#17364a" stroke-width="2.5" fill="none"><path d="M228 460 H342 M552 460 H645 M715 460 H1070"/><rect x="645" y="452" width="70" height="16" fill="white"/><path d="M834 460 V433 M834 393 V389 H447 V412 M965 460 V433 M965 393 V389 H834"/><rect x="826" y="393" width="16" height="40" fill="white"/><rect x="957" y="393" width="16" height="40" fill="white"/><path d="M447 389 H280 V403 M280 423 V546 H447 V513 M268 403 H292 M268 423 H292"/></g>
+<g font-size="12"><text x="285" y="451" text-anchor="middle">RX_INHIBIT5_B</text><text x="597" y="445" text-anchor="middle">RX_SINK5_B</text><text x="680" y="432" text-anchor="middle">RISO102 220 Ω</text><text x="847" y="414">RP97102</text><text x="847" y="430">2,2 kΩ</text><text x="978" y="414">RIMCU</text><text x="978" y="430">10 kΩ (eski)</text><text x="290" y="399">CP97102</text><text x="291" y="438">100 nF</text><text x="490" y="380">+5V_L</text><text x="330" y="562">GND_L</text><text x="1054" y="449" text-anchor="end" font-weight="bold">MCU_RX</text></g>
+<circle cx="834" cy="460" r="4" fill="#17364a"/><circle cx="965" cy="460" r="4" fill="#17364a"/><circle cx="834" cy="389" r="4" fill="#17364a"/><circle cx="447" cy="389" r="4" fill="#17364a"/><circle cx="1070" cy="460" r="4" fill="white" stroke="#17364a"/>
+<text x="48" y="585" font-size="13">Mevcut RIMCU paralel yükü korunur. İki yerel bölge arasında yeni elektriksel bağlantı yoktur.</text>
+<rect x="28" y="616" width="1144" height="61" rx="7" fill="#fff0ee" stroke="#db9389"/>
+<text x="45" y="640" font-size="15" font-weight="bold" fill="#943b2d">İnhibit aktif: 1G07 çıkışı Z; hat alıcının kendi beslemesiyle yukarı çekilir.</text>
+<text x="45" y="661" font-size="13">Noktasız kesişmeler bağlantı değildir. Kısmi besleme, kısa devre, fiziksel zamanlama ve izolasyon kabulü açık.</text>
+</g></svg>
