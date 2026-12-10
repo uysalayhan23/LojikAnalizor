@@ -482,3 +482,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [190 — H1-P5-OV3 ayrı OV, sıcak kaynak ve saha adayları](engineering/190_LA08_H1_P5_OV3_PROTECTION.md)
 
 - [191 — H1-P5-OV3 RC düzeltmesi ve sıcak kaynak/yanlış aralık](engineering/191_LA08_H1_P5_OV3_RC_HOT_RANGE.md)
+
+- [192 — H1-P5-OV4 hassas OV, kilitli rearm ve beslemeli saha](engineering/192_LA08_H1_P5_OV4_PRECISION_LATCH.md)
