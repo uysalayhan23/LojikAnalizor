@@ -37,13 +37,14 @@ class TriagePanel:
         for label,var,width in ((t('Maske HEX','Mask HEX'),self.mask,4),(t('Değer HEX','Value HEX'),self.value,4),(t('Desen ≥ tick','Pattern ≥ tick'),self.dwell,5)):
             ttk.Label(pattern,text=label).pack(side='left',padx=(8,2));ttk.Entry(pattern,textvariable=var,width=width).pack(side='left')
         self.note=ttk.Label(w,wraplength=700);self.note.pack(fill='x',padx=8,pady=4)
-        tabs=ttk.Notebook(w);tabs.pack(fill='both',expand=True,padx=8)
+        self.tabs=tabs=ttk.Notebook(w);tabs.pack(fill='both',expand=True,padx=8)
         self.table=self.tree(tabs,t('8 kanal','8 channels'),('CH',t('Durum','State'),t('Kenar','Edges'),'H/L min–max µs',t('Çevrim','Cycles'),'T min–max µs','Hz','HIGH/T %'),(42,70,48,116,54,105,85,85))
         self.hits=self.tree(tabs,t('Kısa darbeler / desen','Short pulses / pattern'),(t('Tür','Type'),'CH',t('Başlangıç tick','Start tick'),t('Gözlenen bitiş*','Observed end*')),(175,50,150,150))
         self.hits.bind('<<TreeviewSelect>>',lambda e:self.refresh_focus())
         footer=ttk.Frame(w);footer.pack(fill='x',padx=8,pady=5)
         self.focus_button=ttk.Button(footer,text=t('Seçili bulguya odaklan','Focus selected finding'),command=self.focus,state='disabled');self.focus_button.pack(side='left')
         self.fit_button=ttk.Button(footer,text=t('Bulgu aralığına sığdır','Fit finding interval'),command=lambda:self.focus(True),state='disabled');self.fit_button.pack(side='left',padx=4)
+        self.report_button=ttk.Button(footer,text=t('Rapora ekle','Add to report'),command=self.add_report);self.report_button.pack(side='left',padx=4)
         ttk.Button(footer,text=t('Kapat','Close'),command=self.close).pack(side='right')
         w.grab_set();self.run()
 
@@ -69,21 +70,36 @@ class TriagePanel:
     def run(self):
         t=self.owner.t
         for tree in (self.table,self.hits):tree.delete(*tree.get_children())
-        self.locations={};self.refresh_focus()
+        self.locations={};self.evidence={};self.args=None;self.refresh_focus()
         try:
             if not self.valid():raise ValueError(t('Kaynak/bağlam değişti','Source/context changed'))
             left,right=(self.view.start,self.view.end) if self.scope.current()==0 else (self.view.lo,self.view.hi)
-            result=inspect(self.segments,left,right,int(self.short.get()),int(self.mask.get(),16),int(self.value.get(),16),int(self.dwell.get()))
+            args=(left,right,int(self.short.get()),int(self.mask.get(),16),int(self.value.get(),16),int(self.dwell.get()))
+            result=inspect(self.segments,*args);self.args=args
         except (ValueError,OSError) as exc:self.note.configure(text=str(exc));return
         self.note.configure(text=f'{Path(self.index.path).name} | P{self.page+1} | [{left}, {right}) | '+t('Gözlenen','Observed')+f' {result["observed"]} tick | '+t('Gözlenmeyen','Unobserved')+f' {result["unobserved"]} tick | '+t('* Bitiş hariç; sınırda kesilebilir.','* End exclusive; may be clipped.'))
         def limits(seq):return '—' if seq is None else f'{seq[0]*PERIOD_US}–{seq[1]*PERIOD_US}'
         def fmt(n):return '—' if n is None else f'{n:.3f}'
         states={'low':t('Sabit 0','Static 0'),'high':t('Sabit 1','Static 1'),'mixed':t('Değişken','Mixed'),'unknown':'UNKNOWN'}
         for row in result['rows']:
-            self.table.insert('', 'end',values=(row['channel'],states[row['state']],row['edges'],limits(row['high_limits'])+' / '+limits(row['low_limits']),row['cycles'],limits(row['period_limits']),fmt(row['frequency']),fmt(row['duty'])))
+            item=self.table.insert('', 'end',values=(row['channel'],states[row['state']],row['edges'],limits(row['high_limits'])+' / '+limits(row['low_limits']),row['cycles'],limits(row['period_limits']),fmt(row['frequency']),fmt(row['duty'])))
+            self.evidence[item]=('channel',row)
         labels={'short_high':t('Kısa HIGH','Short HIGH'),'short_low':t('Kısa LOW','Short LOW'),'pattern':t('Desene giriş','Pattern entry')}
         for a,b,ch,kind in sorted(result['findings']+result['patterns']):
-            item=self.hits.insert('', 'end',values=(labels[kind],ch or '—',a,b));self.locations[item]=(a,b)
+            item=self.hits.insert('', 'end',values=(labels[kind],ch or '—',a,b));self.locations[item]=(a,b);self.evidence[('hit',item)]=('finding',(a,b,ch,kind))
+
+    def add_report(self):
+        from service_report import triage_item
+        from service_report_gui import collect,result_text
+        tree=self.table if self.tabs.index(self.tabs.select())==0 else self.hits
+        selected=tree.selection()
+        if not selected or self.args is None:return
+        try:
+            if not self.valid():raise ValueError('Source/context changed')
+            key=selected[0] if tree is self.table else ('hit',selected[0])
+            kind,item=self.evidence[key]
+            self.note.configure(text=result_text(self.owner,collect(self.owner,triage_item(self.index,self.page,self.args,kind,item))))
+        except (ValueError,OSError,KeyError) as exc:self.note.configure(text=str(exc))
 
     def focus(self,fit=False):
         selected=self.hits.selection()

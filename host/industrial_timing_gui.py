@@ -66,6 +66,7 @@ class IndustrialPanel(ProtocolCenter):
         footer=ttk.Frame(w);footer.pack(fill='x',padx=8,pady=3);self.jumps={}
         for endpoint,tr,en in (('entry','Girişi hazırla','Stage entry'),('trigger','Tetiği / olayı hazırla','Stage trigger / event'),('response','Tepkiyi hazırla','Stage response')):
             b=ttk.Button(footer,text=t(tr,en),command=lambda k=endpoint:self.navigate(k),state='disabled');b.pack(side='left',padx=(0,4));self.jumps[endpoint]=b
+        self.report_button=ttk.Button(footer,text=t('Rapora ekle','Add to report'),command=self.add_report,state='disabled');self.report_button.pack(side='left',padx=4)
         ttk.Button(footer,text=t('Kapat','Close'),command=self.close).pack(side='right')
         self.change_group();w.grab_set();self.timer=w.after(40,self.poll)
 
@@ -140,12 +141,23 @@ class IndustrialPanel(ProtocolCenter):
 
     def detail(self):
         e=self.selected();r=self.snapshot;t=self.owner.t;ready=bool(e and r and not self.job);text=''
+        self.report_button.configure(state='normal' if ready else 'disabled')
         for k,b in self.jumps.items():b.configure(state='normal' if ready and (e.get(k) is not None or k=='trigger' and 'point' in e) else 'disabled')
         if ready:
             text=self.label(e.get('status',e.get('kind')))+f' | mask {r["mask"]:02X}/{r["value"]:02X}, N={r["dwell"]}, CH{r["response"]} '+('↑' if r['rising'] else '↓')+f', [{r["minimum"]}, {r["maximum"]}] tick\n'
             text+=(' | '.join(f'{t(*LABELS[k]) if k in LABELS else k}: {self.pos(e[k])} / 0x{e[k][2]:02X}' for k in ('entry','trigger','response','point') if e.get(k) is not None))
             text+='\n'+t('UNKNOWN: pencere tamamen gözlenmedi. Konumu aç tam SHA doğrular; A/B değişir.','UNKNOWN: window not fully observed. Open location verifies full SHA; A/B changes.')+f'\n{r["path"]}\nSHA256 {r["sha256"]}'
         self.details.configure(state='normal');self.details.delete('1.0','end');self.details.insert('1.0',text);self.details.configure(state='disabled')
+
+    def add_report(self):
+        from service_report import industrial_item
+        from service_report_gui import collect,result_text
+        e=self.selected()
+        if self.job or not e or not self.snapshot:return
+        try:
+            if not self.valid():raise ValueError('Source/context changed')
+            self.count.configure(text=result_text(self.owner,collect(self.owner,industrial_item(self.index,self.snapshot,e))))
+        except (ValueError,OSError,IndexError) as exc:self.count.configure(text=str(exc))
 
     def navigate(self,endpoint):
         e=self.selected();t=self.owner.t

@@ -457,3 +457,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [179 — ÜRÜN06 P2 bütünleşik protokol teşhis merkezi](engineering/179_LA08_URUN06_P2_PROTOCOL_CENTER.md)
 
 - [180 — ÜRÜN06 P3 endüstriyel zamanlama ve olay teşhisi](engineering/180_LA08_URUN06_P3_INDUSTRIAL_TIMING.md)
+
+- [181 — ÜRÜN06 P4 bütünleşik servis raporu](engineering/181_LA08_URUN06_P4_SERVICE_REPORT.md)

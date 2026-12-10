@@ -72,6 +72,7 @@ class ProtocolCenter:
         footer=ttk.Frame(w);footer.pack(fill='x',padx=8,pady=3)
         self.start_jump=ttk.Button(footer,text=t('Başlangıç / uyarıyı hazırla','Stage start / warning'),command=self.navigate,state='disabled');self.start_jump.pack(side='left')
         self.end_jump=ttk.Button(footer,text=t('Bitiş / stop örneği','Stage end / stop sample'),command=lambda:self.navigate(True),state='disabled');self.end_jump.pack(side='left',padx=4)
+        self.report_button=ttk.Button(footer,text=t('Rapora ekle','Add to report'),command=self.add_report,state='disabled');self.report_button.pack(side='left',padx=4)
         ttk.Button(footer,text=t('Kapat','Close'),command=self.close).pack(side='right')
         w.grab_set();self.timer=w.after(40,self.poll)
 
@@ -164,6 +165,7 @@ class ProtocolCenter:
 
     def detail(self):
         e=self.selected();t=self.owner.t;ready=bool(e and self.snapshot and not self.job)
+        self.report_button.configure(state='normal' if ready else 'disabled')
         self.start_jump.configure(state='normal' if ready else 'disabled');self.end_jump.configure(state='normal' if ready and e['end'] else 'disabled')
         text=''
         if ready:
@@ -177,6 +179,16 @@ class ProtocolCenter:
             text+='\n'+t('Ana dalgada Konumu aç ile doğrulanır; A/B değişir.','Open location in main wave verifies source; A/B changes.')
             text+='\n'+json.dumps(e['raw'],ensure_ascii=False)+f'\n{self.snapshot["path"]}\nSHA256 {self.snapshot["sha256"]}'
         self.details.configure(state='normal');self.details.delete('1.0','end');self.details.insert('1.0',text);self.details.configure(state='disabled')
+
+    def add_report(self):
+        from service_report import protocol_item
+        from service_report_gui import collect,result_text
+        e=self.selected()
+        if self.job or not e or not self.snapshot:return
+        try:
+            if not self.valid():raise ValueError('Source/context changed')
+            self.count.configure(text=result_text(self.owner,collect(self.owner,protocol_item(self.index,self.snapshot,e))))
+        except (ValueError,OSError,IndexError) as exc:self.count.configure(text=str(exc))
 
     def navigate(self,end=False):
         e=self.selected();t=self.owner.t

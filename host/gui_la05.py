@@ -60,7 +60,9 @@ class ProtocolWorkbench(WorkbenchSections,WaveWorkbench,BookmarkWorkbench,Workbe
         self.protocol_center_button.pack(side='left',fill='x',expand=True,padx=(4,0));self.controls.append(self.protocol_center_button)
         industrial=self.section_row('diagnostics')
         self.industrial_button=ttk.Button(industrial,text=self.t('Endüstriyel zamanlama ve olaylar','Industrial timing and events'),command=self.industrial_timing)
-        self.industrial_button.pack(fill='x');self.controls.append(self.industrial_button)
+        self.industrial_button.pack(side='left',fill='x',expand=True);self.controls.append(self.industrial_button)
+        self.service_report_button=ttk.Button(industrial,text=self.t('Servis raporu','Service report'),command=self.service_report)
+        self.service_report_button.pack(side='left',fill='x',expand=True,padx=(4,0));self.controls.append(self.service_report_button)
         diagnostics=self.section_row('diagnostics')
         response=ttk.Button(diagnostics,text=self.t('Kanal tepki süresi','Channel response timing'),command=self.response_scan)
         response.pack(side='left',padx=4);self.controls.append(response)
@@ -118,6 +120,10 @@ class ProtocolWorkbench(WorkbenchSections,WaveWorkbench,BookmarkWorkbench,Workbe
     def industrial_timing(self):
         from industrial_timing_gui import open_industrial
         return open_industrial(self)
+
+    def service_report(self):
+        from service_report_gui import open_report
+        return open_report(self)
 
     def refresh_jump(self):
         j=self.pending_jump
