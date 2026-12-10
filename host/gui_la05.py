@@ -58,6 +58,9 @@ class ProtocolWorkbench(WorkbenchSections,WaveWorkbench,BookmarkWorkbench,Workbe
         self.triage_button.pack(side='left',fill='x',expand=True);self.controls.append(self.triage_button)
         self.protocol_center_button=ttk.Button(quick,text=self.t('Protokol teşhis merkezi','Protocol diagnosis center'),command=self.protocol_center)
         self.protocol_center_button.pack(side='left',fill='x',expand=True,padx=(4,0));self.controls.append(self.protocol_center_button)
+        industrial=self.section_row('diagnostics')
+        self.industrial_button=ttk.Button(industrial,text=self.t('Endüstriyel zamanlama ve olaylar','Industrial timing and events'),command=self.industrial_timing)
+        self.industrial_button.pack(fill='x');self.controls.append(self.industrial_button)
         diagnostics=self.section_row('diagnostics')
         response=ttk.Button(diagnostics,text=self.t('Kanal tepki süresi','Channel response timing'),command=self.response_scan)
         response.pack(side='left',padx=4);self.controls.append(response)
@@ -111,6 +114,10 @@ class ProtocolWorkbench(WorkbenchSections,WaveWorkbench,BookmarkWorkbench,Workbe
     def protocol_center(self):
         from protocol_center_gui import open_center
         return open_center(self)
+
+    def industrial_timing(self):
+        from industrial_timing_gui import open_industrial
+        return open_industrial(self)
 
     def refresh_jump(self):
         j=self.pending_jump
