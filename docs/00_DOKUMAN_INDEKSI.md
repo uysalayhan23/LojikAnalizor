@@ -478,3 +478,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [188 — H1-P5-RX2 alıcı beslemeli açık-drenaj RX](engineering/188_LA08_H1_P5_RX2_SINK.md)
 
 - [189 — H1-P5-PWR2 ayrı buck besleme adayı](engineering/189_LA08_H1_P5_PWR2_BUCK.md)
+
+- [190 — H1-P5-OV3 ayrı OV, sıcak kaynak ve saha adayları](engineering/190_LA08_H1_P5_OV3_PROTECTION.md)
