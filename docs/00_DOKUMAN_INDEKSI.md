@@ -462,3 +462,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 
 - [182A — Bağlayıcı donanım öncelik kararı; P5 ürün yayını değildir](engineering/182A_LA08_DONANIM_ONCELIK_KARARI.md)
 - [Donanım öncelikli nihai ürün yol haritası V1.0](product/06_DONANIM_ONCELIKLI_YOL_HARITASI.md)
+
+- [182 — ÜRÜN06 P5 kayıt inceleme ve gerçek LA05 kapanışı](engineering/182_LA08_URUN06_P5_RECORD_REVIEW.md) — M1.118, H0 hedefli yazılım PASS; H1 donanım koruması sırada.
