@@ -21,12 +21,16 @@ def design(p,m):
     parts += [m.part('UE906','TPS259470LRPWR',{1:'OV3_EN',2:'OV3_SENSE',3:None,4:None,5:pre,6:raw,7:'OV3_DVDT',8:g,9:'OV3_ILM',10:None}),m.pair('RE906','360k 1%',pre,'OV3_EN'),m.pair('RE907','150k 1%','OV3_EN',g),m.pair('RV906','34k 0.1%',pre,'OV3_SENSE'),m.pair('RV907','10k 0.1%','OV3_SENSE',g),m.pair('RI906','6.49k 0.1% candidate','OV3_ILM',g),m.pair('CD906','3300pF 50V candidate','OV3_DVDT',g)]
     # Alternative source, NOT a drop-in or a second supply wired in parallel.
     hot=copy.deepcopy(parts);hb={x['ref']:x for x in hot}
-    hb['PS905']=m.part('PS905','TDK CC10-0512SF-E',{1:'VIN_FUSED5',2:None,3:'VIN_RET',4:None,5:g,6:None,7:'ISO12'})
+    hb['PS905']=m.part('PS905','TDK CC10-0512SF-E',{1:'VIN_FUSED5',2:'VIN_RET',3:'VIN_RET',4:None,5:g,6:None,7:'ISO12'})
     hot=[hb[x['ref']] for x in hot if x['ref']!='RP905']
     for x in hot:
         for k,v in x['pins'].items():
             if v=='ISO9':x['pins'][k]='ISO12'
-    return {'series_ov':parts,'hot_source_alternative':hot,'boundary':raw,'p3_unchanged':True,'physical':False}
+    # Third mutually exclusive branch: direct 5V converter with the same OV stage.
+    direct=[copy.deepcopy(x) for x in parts if x['ref'] in ('J905','F905')]
+    direct += [m.part('PS915','REC3A-0505SW/H2',{2:'VIN_RET',3:'VIN_RET',9:None,11:None,14:pre,16:g,22:'VIN_FUSED5',23:'VIN_FUSED5'}),m.pair('CI925','22uF 50V candidate','VIN_FUSED5','VIN_RET'),m.pair('CO925','0.47uF ceramic',pre,g),m.pair('RP925','390R 1% 0.25W candidate',pre,g)]
+    direct += copy.deepcopy(parts[-7:])
+    return {'series_ov':parts,'hot_source_alternative':hot,'direct_source_alternative':direct,'boundary':raw,'p3_unchanged':True,'exclusive':True,'physical':False}
 
 def screen():
     ov=[]
@@ -80,13 +84,34 @@ def verify_field_boundary(root,blocks):
     if checks!=list(range(1,9)):raise ValueError('eight channels required')
     return checks
 
+def extra_screen():
+    direct=[]
+    for t,i,r in product((25,70,85),(.05,.1,.2),(.05,.1,.2)):
+        # REC3A accuracy typical; additive full ripple and temperature allocation.
+        delta=5*(.02+.003+.006+abs(t-25)*.0005)+.05
+        lo=5-delta-.030-i*(r+.04485)-.020-i*.045;hi=5+delta
+        total=i+hi/(390*.99)+.002
+        direct.append(dict(ambient_C=t,load_A=i,path_ohm=r,rail_lower_V=lo,rail_upper_V=hi,source_load_A=total,capacity_conditional=total<=.6,voltage_conditional=lo>=4.75 and hi<=5.25,regulation_load_min_A=i+(5-delta)/(390*1.01)))
+    wrong=[]
+    for selected,r in ((3.3,66.5),(5,150),(12,360),(24,750)):
+        for applied,endpoint,short in product((3.3,5,12,24),(0,1),(False,True)):
+            v={3.3:(2.97,3.63),5:(4.5,5.5),12:(10.8,13.2),24:(19.2,28.8)}[applied][endpoint]
+            i=v/(r*.984*(7 if short else 8))
+            wrong.append(dict(selected_V=selected,applied_V=applied,input_V=v,one_R_short=short,zero_VF_mA=i*1000,resistor_upper_W=i*i*r*1.016,exceeds_LED_absolute_10mA_screen=i>.010))
+    thermal=[]
+    for v,t,err,r in product((2.97,4.5,10.8,19.2,28.8),(-40,25,85),(.95,1.05),(22*.984,22*1.016)):
+        # Worst single remaining current source takes entire input; PTAT fixed point, conditional.
+        k=.0677*err/(r*298.15);i=k*(t+273.15)/(1-k*v*440);tj=t+440*v*i
+        thermal.append(dict(input_V=v,ambient_C=t,current_model_mA=i*1000,junction_model_C=tj,headroom_V=v-2*1.1-1.85-1.0,within_125C_model=tj<=125))
+    return dict(direct=direct,wrong_range=wrong,single_source_electrothermal=thermal,physical=False)
+
 def generate(root,out):
     p,m=load(root);d=design(p,m);f=field(m,[12,24]*4);s=screen();fs=field_screen();out=Path(out);out.mkdir()
-    data={'power':d,'power_screen':s,'field':f,'field_screen':fs,'original_field_boundary':verify_field_boundary(root,f),'full_R19A':'NOT_RUN','physical':False}
+    data={'power':d,'power_screen':s,'field':f,'field_screen':fs,'extra_screen':extra_screen(),'original_field_boundary':verify_field_boundary(root,f),'full_R19A':'NOT_RUN','physical':False}
     (out/'REVIEW.json').write_text(json.dumps(data,indent=2)+'\n')
     with (out/'PIN_MAP.csv').open('w',newline='') as h:
         w=csv.writer(h);w.writerow(['variant','ref','value','pin_or_named_lead','net'])
-        for name,ps in [('series',d['series_ov']),('hot',d['hot_source_alternative']),('field',[x for b in f for x in b])]:
+        for name,ps in [('series',d['series_ov']),('hot',d['hot_source_alternative']),('direct',d['direct_source_alternative']),('field',[x for b in f for x in b])]:
             w.writerows((name,x['ref'],x['value'],k,v) for x in ps for k,v in x['pins'].items())
     return data
 if __name__=='__main__':generate(*sys.argv[1:])

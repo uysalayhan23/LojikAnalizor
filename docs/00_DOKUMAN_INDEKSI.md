@@ -480,3 +480,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [189 — H1-P5-PWR2 ayrı buck besleme adayı](engineering/189_LA08_H1_P5_PWR2_BUCK.md)
 
 - [190 — H1-P5-OV3 ayrı OV, sıcak kaynak ve saha adayları](engineering/190_LA08_H1_P5_OV3_PROTECTION.md)
+
+- [191 — H1-P5-OV3 RC düzeltmesi ve sıcak kaynak/yanlış aralık](engineering/191_LA08_H1_P5_OV3_RC_HOT_RANGE.md)
