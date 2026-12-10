@@ -1,0 +1,161 @@
+{
+  "source_chain": "SOURCE_EXECUTED_INTERFACE_CHECKED",
+  "source_files": {
+    "hardware/R3TR/local_design.py": {
+      "git_blob": "0532f759916dd3e3727e08b9bcb8e6142222b5ae",
+      "bytes": 5812,
+      "sha256": "d64a00b9f97af5f85d5800d5e1737f27b8f71c02ac04bc4261fbe738cd6d11cc"
+    },
+    "hardware/R2DTR/dual_limit.py": {
+      "git_blob": "f6234147e742882be0b57e2094f25223f1b57b52",
+      "bytes": 3456,
+      "sha256": "727a0a5045acf3885d3585652ef350eb65551949e00ec62e57c9641d3d9c112d"
+    },
+    "hardware/R2DTR10/design_r10.py": {
+      "git_blob": "a76df5b89847db1565f013bae50ac81afbef2dc3",
+      "bytes": 3961,
+      "sha256": "c5dfaab38de51aaaa5e797dc23bdc9bea20b37487c85c36588d185bb1c81e275"
+    },
+    "hardware/R2DTR14/service_isolation.py": {
+      "git_blob": "8394e4a455eeb45f60360dd76bbb90de69fa1322",
+      "bytes": 4292,
+      "sha256": "1bde76c106cbf2c64a5ab789453c0e66db7138a008d09fb56ca0909033790911"
+    },
+    "hardware/R2DTR15/guard.mjs": {
+      "git_blob": "6b230e0403cbf80f1e14db53b4b8e3d2c0dc0341",
+      "bytes": 8196,
+      "sha256": "ce200c49025c9270d6de92e489d587400cfdd73686328467444b13a1c39ca140"
+    },
+    "hardware/R2DTR16/window_guard.py": {
+      "git_blob": "119c4c71d90a6b685844981a4c9d3cefd874838e",
+      "bytes": 11728,
+      "sha256": "f5455840a25fcb37e6d4853a6d9aaf0704754bbe7c0f7c61d36b4c936d8becb9"
+    },
+    "hardware/R2DTR17/buffer_guard.py": {
+      "git_blob": "6ab2c8eedec09b084db398b5b882633ff8f575f6",
+      "bytes": 9503,
+      "sha256": "9fc1e0c168e3d4a57f57e1f63042544737fc1c2fbe6ea2fd87b97e7dbf284c7e"
+    },
+    "hardware/R2DTR18/idle_guard.py": {
+      "git_blob": "f84aa8be8ad979171ffc34b44d4d622a0a923fdc",
+      "bytes": 7966,
+      "sha256": "cc09b2fcbf47e639fc3139f350b816493cf9d89f0f11149f7593f1414f5b257c"
+    },
+    "hardware/R2DTR19/field_qualification.py": {
+      "git_blob": "4afbbae6ff7f412f67ff2765857ba72e1b158ed7",
+      "bytes": 8235,
+      "sha256": "8b8456e6cf49715ee900c1c635a2509f67757e3318f1c49be138ed55e4c0f598"
+    },
+    "hardware/R2DTR19/generate_product.py": {
+      "git_blob": "c7dfa21779b2285eaf5e37f6b9a2cb80e4061069",
+      "bytes": 11559,
+      "sha256": "36a493c78139da01a424eef51dfd21df1f192a7bdfd9b735f948c9a204e8125e"
+    },
+    "hardware/R2DTR19A/product03.py": {
+      "git_blob": "63424868fca85c78f435a3d56365724841ce6ea0",
+      "bytes": 11984,
+      "sha256": "d5b3666ed79360df6b4d9777ceed9e0fa04444c41262c33575d058166fc6cf8e"
+    }
+  },
+  "source_bytes": 86692,
+  "source_bridge_blob": "6271d9bfa9cf55521290908edce79e513151742e",
+  "model_sha256": "651dced5a5772ad9da0f874d8cef6e4a8c375f277fa09f498d80298f0a0b828d",
+  "counts": {
+    "refs": 224,
+    "pins": 605,
+    "nets": 156,
+    "wired": 581,
+    "nc": 24,
+    "field_refs": 120,
+    "logic_refs": 104
+  },
+  "field_blocks_matched": 8,
+  "field_pins_matched": 288,
+  "extract_comparisons": {
+    "p2_interface.json": {
+      "refs": 6,
+      "pins": 49,
+      "matched": 47,
+      "differences": [
+        {
+          "ref": "J9",
+          "pin": "3",
+          "extract": "ADAPTER_TX",
+          "source": "EXT_ADAPTER_TX"
+        },
+        {
+          "ref": "J9",
+          "pin": "4",
+          "extract": "ADAPTER_RX",
+          "source": "EXT_ADAPTER_RX"
+        }
+      ],
+      "scope": "pin/net only"
+    },
+    "inherited_interface.json": {
+      "refs": 31,
+      "pins": 67,
+      "matched": 67,
+      "differences": [],
+      "scope": "pin/net only"
+    }
+  },
+  "service_ports": {
+    "J9": {
+      "1": "ADAPTER_5V",
+      "2": "GND_A",
+      "3": "EXT_ADAPTER_TX",
+      "4": "EXT_ADAPTER_RX"
+    },
+    "JTX101": {
+      "1": "EXT_ADAPTER_TX",
+      "2": "ADAPTER_TX"
+    },
+    "JRX101": {
+      "1": "EXT_ADAPTER_RX",
+      "2": "ADAPTER_RX"
+    },
+    "J10": {
+      "1": "EXT_5V",
+      "2": "GND_L"
+    },
+    "J11": {
+      "1": "USB_5V",
+      "2": "GND_L"
+    },
+    "SW9": {
+      "1": "USB_5V",
+      "2": "+5V_L",
+      "3": "EXT_5V"
+    },
+    "U9": {
+      "1": "MCU_TX",
+      "2": "MCU_RX",
+      "3": null,
+      "4": "GND_L",
+      "5": "SIG1",
+      "6": "SIG2",
+      "7": "SIG3",
+      "8": "SIG4",
+      "9": "SIG5",
+      "10": "SIG6",
+      "11": "SIG7",
+      "12": "SIG8",
+      "13": null,
+      "14": null,
+      "15": null,
+      "16": "+5V_L",
+      "17": null,
+      "18": null,
+      "19": null,
+      "20": null,
+      "21": null,
+      "22": null,
+      "23": null,
+      "24": null
+    }
+  },
+  "adapter_harness_status": "RECONCILIATION_REQUIRED: preserve JTX101/JRX101 and external/internal nets",
+  "physical": false,
+  "production": "BLOCKED"
+}

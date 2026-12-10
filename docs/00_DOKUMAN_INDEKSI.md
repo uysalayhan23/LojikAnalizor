@@ -488,3 +488,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [193 — H1-P5-OV5 ikinci kesici ve saha sadeleştirmesi](engineering/193_LA08_H1_P5_OV5_SECOND_DISCONNECT.md)
 
 - [194 — H1-P5-OV5 kontrol ayrımı, enerji ve saha/A besleme](engineering/194_LA08_H1_P5_OV5_CONTROL_SUPPLY.md)
+
+- [195 — R19A özgün kaynak zinciri ve gerçek model denetimi](engineering/195_LA08_R19A_ORIGINAL_SOURCE_RECOVERY.md)
