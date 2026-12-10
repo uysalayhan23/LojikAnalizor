@@ -472,3 +472,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [185 — H1-P3 ayrı TX inhibit, ters akım, DR-short/CTR/SOA adayları](engineering/185_LA08_H1_P3_PROTECTION.md)
 
 - [186 — H1-P4 eşik ve düşük IF saha giriş alternatifleri](engineering/186_LA08_H1_P4_REFINEMENT.md)
+
+- [187 — H1-P5 ortak giriş, RX inhibit ve besleme adayları](engineering/187_LA08_H1_P5_COMMON_INPUT_RX_POWER.md)
