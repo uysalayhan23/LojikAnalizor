@@ -468,3 +468,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [183 — H1-P1 SW9 harici besleme seçici taslağı](engineering/183_LA08_H1_P1_SW9_HARNESS.md)
 
 - [184 — H1-P2 U9, UART ve ayrı izole besleme adayı](engineering/184_LA08_H1_P2_POWER_UART.md)
+
+- [185 — H1-P3 ayrı TX inhibit, ters akım, DR-short/CTR/SOA adayları](engineering/185_LA08_H1_P3_PROTECTION.md)
