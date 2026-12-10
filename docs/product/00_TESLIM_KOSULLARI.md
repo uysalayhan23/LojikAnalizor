@@ -27,3 +27,6 @@ Her tur gerçek ürün kusurunu gider, özelliği geliştir veya eksik kullanıl
 %100 doğruluk ve eksiksizlik hedeftir; doğrulanmamış iddia, dosya, ölçüm veya garanti uydurulmaz. Bir kalem UNKNOWN/BLOCKED/NOT_RUN ise final release verilmez. Ara ürün taslağı açıkça etiketlenir; açık engeller ve gereken kanıt yazılır. Kullanıcı cihazına kurulum, yeni Actions, diğer repo/otomasyon, Library yazma/silme veya ücretli hizmet yok. Mevcut fiziksel kabul ve üretim sınırları sürer.
 
 ÜRÜN06 hızlandırılmış yöntem: bir turda bağlantılı önemli işlevleri bütünleştir; mikro onay işleri, gereksiz regresyon ve rapor döngüsü yok. Zorunlu kabul ve fiziksel üretim kapıları aynen.
+
+## 2026-12-10 kullanıcı onaylı öncelik eki (bağlayıcı)
+[Donanım öncelikli nihai ürün yol haritası V1.0](06_DONANIM_ONCELIKLI_YOL_HARITASI.md) eski paralel yazılım geliştirme önceliğinin yerine geçer. P5 mevcut kapanıştan sonra yeni gereksiz yazılım özelliği yok. H1 güvenlik ve H2 nihai devre/şema/BOM, G1–G3 gerçek kapılarından sonra H3 PCB/H4 mekanik, H5 eş revizyon belge ve kabul, H6 yalnız tüm kapı ve açık üretim onayıyla. 4A/4B ve bütün güvenlik sınırları korunur.

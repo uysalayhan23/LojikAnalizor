@@ -459,3 +459,6 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [180 — ÜRÜN06 P3 endüstriyel zamanlama ve olay teşhisi](engineering/180_LA08_URUN06_P3_INDUSTRIAL_TIMING.md)
 
 - [181 — ÜRÜN06 P4 bütünleşik servis raporu](engineering/181_LA08_URUN06_P4_SERVICE_REPORT.md)
+
+- [182A — Bağlayıcı donanım öncelik kararı; P5 ürün yayını değildir](engineering/182A_LA08_DONANIM_ONCELIK_KARARI.md)
+- [Donanım öncelikli nihai ürün yol haritası V1.0](product/06_DONANIM_ONCELIKLI_YOL_HARITASI.md)

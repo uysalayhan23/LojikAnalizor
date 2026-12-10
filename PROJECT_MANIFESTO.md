@@ -8,6 +8,8 @@ Türkiye'de kolay temin edilebilir THT ağırlıklı, ekonomik, güvenilir, bak�
 
 ## 2. Yetki ve hesap güvenliği (bağlayıcı)
 
+**Bağlayıcı kullanıcı kararı (2026-12-10): [Donanım öncelikli nihai ürün yol haritası V1.0](docs/product/06_DONANIM_ONCELIKLI_YOL_HARITASI.md).** ÜRÜN06 P5 mevcut ROOT PARTIAL2 gerçek LA05App/ProtocolWorkbench uçtan uca kabulü ve güvenli M1.118/182 teslimi tamamlanır; P6 veya gereksiz yeni yazılım özelliği açılmaz. Sonra H1 G1/G2 güvenlik devreleri, H2 nihai devre/tam KiCad şema/BOM, H3 kapı sonrası PCB, H4 mekanik kutu, H5 eksiksiz aynı revizyon doküman ve zorunlu cihaz kabulü, H6 yalnız tam kapı/onayla üretim. Bu sıra eski yazılım ağırlıklı önceliğin yerine geçer; tarihsel kayıtları ve tüm güvenlik kapılarını korur. Yazılım yalnız zorunlu kusur, uyum ve paketleme için. Work/Work yönlendirme/Codex/Actions koşusu/Library/diğer proje/otomasyon yasak; kullanıcıdan teknik işlem isteme.
+
 **Bağlayıcı çalışma konsepti (2026-12-09, kullanıcı talimatı): TESPİT ET → ÜRET → GELİŞTİR → DOĞRULA → TESLİM ET.** Her tur gerçek ürün eksiği/kusuru tespit edilir; kullanılabilir kaynak/çözüm üretilir; işlev, teknik doğruluk ve kullanıcı deneyimi geliştirilir; yalnız değişiklikten etkilenen gerekli hedefli kabul gerçekleştirilir ve hatalar onarılır; tamamlanan benzersiz kaynak ve kanıt kontrollü GitHub teslimiyle kalıcılaştırılır. %85 gerçek ürün, %10 teknik dokümantasyon ve kalıcı teslim, %5 gerekli hedefli doğrulama planlama hedefidir; güvenlik/nihai kabul atlanmaz. Sonuçsuz tekrar eden kaynak kurtarma, aynı test ve durum raporu döngüsü yok. ÜRÜN06 hızlandırılmış turda birden fazla bağlantılı önemli işlev bütünleştirilir; küçük onay penceresi işleri bağımsız tur yapılmaz. Tam kabul edilemeyen aday çalışan üründen ayrı PARTIAL/BLOCKED olarak saklanır. Bu konsept ve Work yasağı sonraki bütün devir promptlarında açıkça korunur. Kullanıcıdan teknik işlem istenmez.
 
 - Yalnız uysalayhan23/LojikAnalizor mevcut main, yetkili hesap uysalayhan23. Kullanıcının proje kapsamındaki kaynak okuma, yerel geliştirme, test, belge ve güvenli teslim yetkileri sürer; yeni yetki varsayılmaz. Diğer depolar, projeler, otomasyonlar, kullanıcı cihazları ve izin ayarlarına dokunma. Bilgisayara kurulum, izinsiz dosya silme, force-push, yeni dal/PR ile dolanma yok.
@@ -242,6 +244,8 @@ R31-C01 tarihsel PARTIAL: [gözlenmiş SPI/I2C uyarı konumu](host/decoder_scan.
 R32-C01 tarihsel PARTIAL: [kanallar arası tepki çekirdeği](host/response_core.py), [6/6 hedefli test](host/test_response_core.py), [ara devir](docs/engineering/86_LA08_R32_C01_RESPONSE.md). GUI o checkpoint'te bekliyordu; R32 finalinde tamamlandı, R24–R31 kaynakları korunur.
 
 ## 5. Ana yol haritası (kapı temelli; takvim veya garanti değil)
+
+**Bağlayıcı kullanıcı kararı (2026-12-10): [Donanım öncelikli nihai ürün yol haritası V1.0](docs/product/06_DONANIM_ONCELIKLI_YOL_HARITASI.md).** ÜRÜN06 P5 mevcut ROOT PARTIAL2 gerçek LA05App/ProtocolWorkbench uçtan uca kabulü ve güvenli M1.118/182 teslimi tamamlanır; P6 veya gereksiz yeni yazılım özelliği açılmaz. Sonra H1 G1/G2 güvenlik devreleri, H2 nihai devre/tam KiCad şema/BOM, H3 kapı sonrası PCB, H4 mekanik kutu, H5 eksiksiz aynı revizyon doküman ve zorunlu cihaz kabulü, H6 yalnız tam kapı/onayla üretim. Bu sıra eski yazılım ağırlıklı önceliğin yerine geçer; tarihsel kayıtları ve tüm güvenlik kapılarını korur. Yazılım yalnız zorunlu kusur, uyum ve paketleme için. Work/Work yönlendirme/Codex/Actions koşusu/Library/diğer proje/otomasyon yasak; kullanıcıdan teknik işlem isteme.
 | Kapı | Hedef ve çıkış ölçütü | Durum |
 |---|---|---|
 | G0 | Kaynak, kanıt zinciri, geçmiş devir, canlı bütçe, eksik artefaktların gerçek erişimi | Kısmi; teknik tree doğrulandı, ikili kalıcılık açık |
@@ -264,6 +268,8 @@ Kapanış: yeni numaralı engineering devir belgesi, doküman indeksi, bu manife
 Bu komut, tarihsel uzun promptların yerine giriş noktasıdır; canlı kayıt okunmadan kendi başına bütün geçmişi temsil etmez.
 
 ## 8. Değişiklik kaydı
+
+- M1.117-HWPLAN (2026-12-10, yalnız bağlayıcı politika checkpoint; teknik sürüm M1.117, M1.118 rezerv): [182A](docs/engineering/182A_LA08_DONANIM_ONCELIK_KARARI.md), [donanım öncelikli sıra](docs/product/06_DONANIM_ONCELIKLI_YOL_HARITASI.md). P5 ROOT PARTIAL2 tam kök BLOCKED, yeni yazılım özelliği yok; H0 sonra H1–H6. Aktif kaynak değişikliği yok.
 
 - M1.117 (2026-12-10): ÜRÜN06 P4 [servis raporu](host/service_report.py), [TR/EN sepet](host/service_report_gui.py), [hedefli kabul](host/test_service_report.py);2/2 PASS, P1/P2/P3 açık seçili bulgular, çoklu kaynak, önizleme/çıkarma, JSON ve HTML, tam SHA ve gerçek konum yeniden doğrulaması, R23 atomik no-replace. [181 devir](docs/engineering/181_LA08_URUN06_P4_SERVICE_REPORT.md). %85/%10/%5 hızlandırılmış yöntem korunur; toplu Tk timeout OPEN, tam suite/Windows/COM/fiziksel NOT_RUN. Work/Work yönlendirme/Codex/Actions/Library/PCB/üretim/diğer proje/otomasyon yasak.
 
