@@ -492,3 +492,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [195 — R19A özgün kaynak zinciri ve gerçek model denetimi](engineering/195_LA08_R19A_ORIGINAL_SOURCE_RECOVERY.md)
 
 - [196 — R19A/OV5-CONTROL gerçek kaynak bütünleşmesi](engineering/196_LA08_R19A_OV5_CONTROL_INTEGRATION.md)
+
+- [197 — LA08 Windows portable dağıtım adayı](engineering/197_LA08_WINDOWS_PORTABLE.md)
