@@ -1,0 +1,46 @@
+name: LA08 H1 damping and source collapse
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/la08-h1-damping.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: la08-h1-damping
+  cancel-in-progress: false
+jobs:
+  damping:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: la08-h1-energy-48818786532-1
+          run-id: 48818786532
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/la08-h1-202-source
+      - name: Generate exact 203 graph
+        run: python3 -B tools/la08_h1_damping.py "$RUNNER_TEMP/la08-h1-202-source/INTEGRATED_REVIEW_202.json" --graph-only
+      - name: Install native ngspice using signed Ubuntu sources only
+        run: |
+          test -f /etc/apt/sources.list.d/ubuntu.sources
+          sudo apt-get -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- update -qq
+          sudo apt-get -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- install -y --no-install-recommends ngspice
+      - name: Native delayed-cut and source-collapse on changed circuit
+        run: python3 -B tools/la08_h1_damping.py "$RUNNER_TEMP/la08-h1-202-source/INTEGRATED_REVIEW_202.json"
+      - name: Upload graph and new transient evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: la08-h1-damping-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/la08-h1-damping/INTEGRATED_REVIEW_203.json
+            ${{ runner.temp }}/la08-h1-damping/DAMPING_ACCEPTANCE.json
+            ${{ runner.temp }}/la08-h1-damping/native/*.cir
+            ${{ runner.temp }}/la08-h1-damping/native/*.log
+          if-no-files-found: error
+          retention-days: 14
