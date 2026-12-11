@@ -510,3 +510,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [204 — H1 LM73100 ters akım koruması ve üretici model engeli](engineering/204_LA08_H1_LM73100_RCB_REVIEW.md)
 
 - [205 — H1 referans transient koruma devresi](engineering/205_LA08_H1_REFERENCE_TRANSIENT_PROTECTION.md)
+
+- [206 — H1 çıkış izleme ve çift kilitli son anahtar](engineering/206_LA08_H1_DOWNSTREAM_INTERLOCK.md)

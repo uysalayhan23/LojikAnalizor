@@ -1,0 +1,38 @@
+{
+  "status": "STRUCTURAL_REVIEW_PASS_ELECTRICAL_NOT_RUN",
+  "graph_sha256": "75226b2a48398848e4275d06c5b9a6eb0ef7b2b81333dee9b9e64a4f7acfff11",
+  "prior_refs_preserved": 581,
+  "prior_refs_unchanged": 577,
+  "changed_refs": [
+    "R9611",
+    "R9621",
+    "A_MODULE/A_MODULE_R9611",
+    "A_MODULE/A_MODULE_R9621"
+  ],
+  "changed_pin_connections": [
+    [
+      "R9611",
+      "1",
+      "USB_5V_RAW",
+      "FINAL206_PERMIT"
+    ],
+    [
+      "A_MODULE/A_MODULE_R9611",
+      "1",
+      "A_MODULE_USB_5V_RAW",
+      "A_MODULE_FINAL206_PERMIT"
+    ]
+  ],
+  "prior_pin_connections_unchanged": 1643,
+  "refs": 617,
+  "pins": 1747,
+  "nets": 323,
+  "domains": 13,
+  "no_dangling": true,
+  "monitor_paths_verified": 8,
+  "boolean_truth_rows": 8,
+  "physical": false,
+  "production": "BLOCKED",
+  "actions_used_this_turn": 0,
+  "actions_remaining": 1
+}
