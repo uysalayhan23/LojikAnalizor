@@ -619,3 +619,7 @@ Original firmware source 4420B, SHA256 112c8ac42e4abc097c6508738fb19f5537dce065d
 
 ## LA08 V1.0 — H1 TVS rating correction candidate (2026-12-11)
 [210](docs/engineering/210_LA08_H1_TVS_RATING_CANDIDATE.md): exact207 graph pin topology retained643/1817/333/13; two DT205 MPN-only deltas SMBJ13CA -> SMBJ7.0CA, old negative rated endpoint margin -6.5V, candidate +3V at different catalog pulse currents and25C. No actual transient comparison or acceptance; sustained12.5V conduction/thermal/SOA risk OPEN. Graph SHA256 81379d2247ad250e5581bb10f6f2d8721533025c51fd87c407cd7cb7aae72848; ZIP29953B SHA256 079b4ae51eb987be764c8600957f221f7623d3116e11faa2d332067f42afc531,6CRC/5manifest. 209 reader not rebound; prior evidence retained. 9/10 Actions used,1 left,19/19 historical. G1 BLOCKED/G2 OPEN; no fabrication.
+
+
+## LA08 V1.0 — H1 211 passive TVS stress (2026-12-11)
+[211](docs/engineering/211_LA08_H1_PASSIVE_TVS_STRESS.md): 210 graph unchanged643/1817/333/13. Executed six conditional nominal passive ODE cases, exact topology, two illustrative TVS chords, prescribed 1.2us/20us cut and no cut, no active vendor model. No-cut stops at linear L2.6A after56.95/64.00us, not physical timing; continuous thermal screen open. ZIP1602047B SHA256 2c4dca282a8e7a33ff1bb7137b733e983b42de38336c37f583a1599dce090561,10CRC/9manifest. G1 BLOCKED/G2 OPEN,full native/physical NOT_RUN;19/19 Actions unchanged,1 remains. No more conditional sweeps; real full-chain compatible environment or calibrated evidence only.
