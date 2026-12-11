@@ -508,3 +508,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [203 — H1 RC sönümleme ve ters akım native kanıtı](engineering/203_LA08_H1_DAMPING_AND_REVERSE.md)
 
 - [204 — H1 LM73100 ters akım koruması ve üretici model engeli](engineering/204_LA08_H1_LM73100_RCB_REVIEW.md)
+
+- [205 — H1 referans transient koruma devresi](engineering/205_LA08_H1_REFERENCE_TRANSIENT_PROTECTION.md)
