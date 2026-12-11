@@ -1,0 +1,85 @@
+{
+  "status": "CATALOG_RATING_CORRECTION_ONLY",
+  "graph_sha256": "05f184ecc4944569d1dfad5a8cf65668c3b9e85b6264f29251972027dd0d2144",
+  "refs": 643,
+  "pins": 1817,
+  "nets": 333,
+  "nc": 152,
+  "domains": [
+    {
+      "root": "GND_L",
+      "nets": 100
+    },
+    {
+      "root": "GND_A",
+      "nets": 89
+    },
+    {
+      "root": "F1_RET",
+      "nets": 16
+    },
+    {
+      "root": "F2_RET",
+      "nets": 16
+    },
+    {
+      "root": "F3_RET",
+      "nets": 16
+    },
+    {
+      "root": "F4_RET",
+      "nets": 16
+    },
+    {
+      "root": "F5_RET",
+      "nets": 16
+    },
+    {
+      "root": "F6_RET",
+      "nets": 16
+    },
+    {
+      "root": "F7_RET",
+      "nets": 16
+    },
+    {
+      "root": "F8_RET",
+      "nets": 16
+    },
+    {
+      "root": "VIN_RET",
+      "nets": 3
+    },
+    {
+      "root": "A_MODULE_VIN_RET",
+      "nets": 3
+    },
+    {
+      "root": "FIELD_BUS_RET",
+      "nets": 10
+    }
+  ],
+  "prior_refs_preserved": 643,
+  "prior_refs_unchanged": 640,
+  "prior_pin_connections_unchanged": 1817,
+  "rating": {
+    "normal_5_145_V": 10.145,
+    "conditional_fault_12_5_V": 17.5,
+    "full_recommended_input_23_V": 28,
+    "old_V": 16,
+    "new_V": 50
+  },
+  "ideal_ovlo_divider": {
+    "no_trip_requires_multiplier_above": 4.349112426035503,
+    "trip_requires_multiplier_at_most": 4.292722812755519,
+    "feasible": false,
+    "scope": "single monitored node, ideal divider only"
+  },
+  "physical": false,
+  "electrical_transient": "NOT_RUN",
+  "replay_byte_exact": true,
+  "prior_evidence_preserved": true,
+  "full_native_electrical_runs": 0,
+  "production": "BLOCKED",
+  "actions_remaining": 1
+}

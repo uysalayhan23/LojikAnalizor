@@ -522,3 +522,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [210 — H1 TVS katalog sınırı düzeltme adayı](engineering/210_LA08_H1_TVS_RATING_CANDIDATE.md)
 
 - [211 — H1 pasif TVS enerji ve akım incelemesi](engineering/211_LA08_H1_PASSIVE_TVS_STRESS.md)
+
+- [212 — H1 dV/dt kondansatörü gerilim dayanımı düzeltmesi](engineering/212_LA08_H1_DVDT_RATING_CORRECTION.md)

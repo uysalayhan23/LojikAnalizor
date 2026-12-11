@@ -623,3 +623,7 @@ Original firmware source 4420B, SHA256 112c8ac42e4abc097c6508738fb19f5537dce065d
 
 ## LA08 V1.0 — H1 211 passive TVS stress (2026-12-11)
 [211](docs/engineering/211_LA08_H1_PASSIVE_TVS_STRESS.md): 210 graph unchanged643/1817/333/13. Executed six conditional nominal passive ODE cases, exact topology, two illustrative TVS chords, prescribed 1.2us/20us cut and no cut, no active vendor model. No-cut stops at linear L2.6A after56.95/64.00us, not physical timing; continuous thermal screen open. ZIP1602047B SHA256 2c4dca282a8e7a33ff1bb7137b733e983b42de38336c37f583a1599dce090561,10CRC/9manifest. G1 BLOCKED/G2 OPEN,full native/physical NOT_RUN;19/19 Actions unchanged,1 remains. No more conditional sweeps; real full-chain compatible environment or calibrated evidence only.
+
+
+## LA08 V1.0 — H1 212 timing capacitor rating correction (2026-12-12)
+[212](docs/engineering/212_LA08_H1_DVDT_RATING_CORRECTION.md): three existing C9511/C9512/A_C9511 3.3nF16V ->3.3nF50V C0G KEMET C0603C332J5GACTU candidates, VIN+5 catalog rating;643refs/1817pins/333nets/13domains,all prior pins preserved,640 exact records. Ideal single-node OVLO divider infeasible for 5.145V no-trip/5.25V trip at threshold extremes. Graph SHA256 05f184ecc4944569d1dfad5a8cf65668c3b9e85b6264f29251972027dd0d2144,ZIP30896B SHA256 aef5b40b4c95efdc00970f4b78fed8e3bf64d07743c28347424e0520ebcc7e73,6CRC/5manifest,replay exact. No native/physical acceptance, G1 BLOCKED/G2 OPEN,19 historical Actions/attempts,1 remaining. No new protection layer, preserve all prior evidence and restrictions.
