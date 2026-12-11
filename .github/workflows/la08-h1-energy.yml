@@ -1,0 +1,43 @@
+name: LA08 H1 energy filter native engineering
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/la08-h1-energy.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: la08-h1-energy
+  cancel-in-progress: false
+jobs:
+  energy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: la08-h1-199-48805795770-1
+          run-id: 48805795770
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/la08-h1-199-source
+      - name: Install native ngspice on runner only
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ngspice
+      - name: Apply energy filter to exact 199 graph and run changed circuit
+        run: python3 -B tools/la08_h1_energy_filter.py "$RUNNER_TEMP/la08-h1-199-source/INTEGRATED_REVIEW_199.json"
+      - name: Upload graph and native transient evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: la08-h1-energy-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/la08-h1-energy/INTEGRATED_REVIEW_202.json
+            ${{ runner.temp }}/la08-h1-energy/ENERGY_ACCEPTANCE.json
+            ${{ runner.temp }}/la08-h1-energy/native/*.cir
+            ${{ runner.temp }}/la08-h1-energy/native/*.log
+          if-no-files-found: error
+          retention-days: 14
