@@ -1,0 +1,54 @@
+{
+  "status": "REVIEW_ONLY_G1_BLOCKED_G2_OPEN",
+  "baseline": "5249b2f76f5cf85c0e4a0dbb824495790b704bec",
+  "source_model": "M1.132 source composition; reconstructed 594-ref model is not equivalent",
+  "efuse": {
+    "mpn": "TPS259470LRPWR",
+    "source": "https://www.ti.com/lit/ds/symlink/tps25947.pdf",
+    "revision": "SLVSFC9C May 2026",
+    "pages": [
+      4,
+      11,
+      26,
+      27
+    ],
+    "ovlo_recovery_automatic_when_below_falling_threshold": true,
+    "ovlo_recovery_bypasses_dvdt": true,
+    "flt_assertion_on_ovlo": false,
+    "ovlo_response_us": {
+      "typ": 1.2,
+      "max": null
+    },
+    "ovlo_recovery_us": {
+      "typ": 90,
+      "max": null
+    },
+    "current_limit_settling_us": {
+      "typ": 400,
+      "max": null,
+      "condition": "IOUT > 1.2 ILIM and ITIMER expired"
+    },
+    "minimum_programmable_ilim_A": 0.5,
+    "external_independent_latch_required": true
+  },
+  "adapter": {
+    "mpn": "SparkFun DEV-09716 v24",
+    "source": "https://cdn.sparkfun.com/assets/f/0/c/d/7/FTDI_Basic-v24-5V.pdf",
+    "page": 1,
+    "power_pin": "JP1.3",
+    "default_5v_direct_usb_vbus": true,
+    "power_is_not_independent_supply_input": true,
+    "review_harness": {
+      "JP1.3": "J906.1 RX_VIO_A only; load and suspend qualification open",
+      "JP1.1": "GND_A only",
+      "JP1.4": "J9.3 via service boundary",
+      "JP1.5": "J9.4 via service boundary",
+      "J9.1": "separate protected A-domain supply; never connect JP1.3",
+      "JP1.2": "NC in proposed harness",
+      "JP1.6": "NC in proposed harness"
+    },
+    "forbid_parallel_supply": true,
+    "physical": false
+  },
+  "release": false
+}

@@ -496,3 +496,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [197 — LA08 Windows portable dağıtım adayı](engineering/197_LA08_WINDOWS_PORTABLE.md)
 
 - [198 — LA08 gerçek AVR firmware derlemesi](engineering/198_LA08_AVR_BUILD.md)
+
+- [199 — H1 üretici kaynaklı koruma kısıtları](engineering/199_LA08_H1_MANUFACTURER_CONSTRAINTS.md)
