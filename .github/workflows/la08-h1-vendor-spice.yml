@@ -1,0 +1,36 @@
+name: LA08 H1 native vendor switch transient
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/la08-h1-vendor-spice.yml']
+permissions:
+  contents: read
+concurrency:
+  group: la08-h1-vendor-spice
+  cancel-in-progress: false
+jobs:
+  transient:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install native ngspice on remote runner only
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ngspice
+          ngspice --version
+      - name: Execute exact pinned TI switch model and capture real transient
+        run: python3 -B tools/la08_h1_vendor_spice.py
+      - name: Upload native model evidence (no vendor library redistribution)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: la08-h1-vendor-spice-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/la08-h1-vendor-spice/MODEL_ACCEPTANCE.json
+            ${{ runner.temp }}/la08-h1-vendor-spice/*/*.cir
+            ${{ runner.temp }}/la08-h1-vendor-spice/*/*.log
+          if-no-files-found: error
+          retention-days: 14
