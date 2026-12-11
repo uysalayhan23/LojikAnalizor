@@ -607,3 +607,7 @@ Original firmware source 4420B, SHA256 112c8ac42e4abc097c6508738fb19f5537dce065d
 
 ## LA08 V1.0 — H1 staged PG startup (2026-12-11)
 [207](docs/engineering/207_LA08_H1_PG_STARTUP_SEQUENCE.md): 643refs/1817pins/333nets/152NC/13domains;617 retained/613 exact/4 modified/26 added;1741 prior pins unchanged,6 changed. First switch PG+PGTH and local input/raw UV guards qualify final dual-latch enable. 4 guard paths,2 sequence paths verified,64 ideal truth rows; not analog acceptance. Graph SHA256 87cf17f11b7733cc8f357a497d6f14ae6446539d896de3eff40a3ea139113f99,ZIP28090B SHA256 da6b12d0c8a76a8b3216a863c9a1ddbba279f045c29cfc141e74d7a576fa6d7c,7CRC/6manifest. 9/10 Actions used,1 left,19/19 historical. No dynamic/physical acceptance,G1 BLOCKED/G2 OPEN. Preserve all previous candidates and negatives. Prioritize real compatible electrical validation; no speculative repeated additions.
+
+
+## LA08 V1.0 — H1 graph-bound capture review (2026-12-11)
+[208](docs/engineering/208_LA08_H1_CAPTURE_REVIEW.md): unchanged 207 graph643/1817/333/13; actual stdlib waveform reader,2 domains x11 channels,4 scenarios,guardbanded sample screens and strict identity/trace checks.22/22 software selftests ONLY; no electrical measurements. ZIP10359B SHA256 9902edcac3237f840033cfda86e7647137a9d1cb0822d30b97dfb8a18dc777c8,10CRC/9manifest. G1 BLOCKED/G2 OPEN,9/10 Actions used,1 left,19 historical. No new candidate layers; actual compatible simulation or calibrated evidence required. Preserve prior negatives and all restrictions.

@@ -1,0 +1,20 @@
+{
+  "status": "SOFTWARE_SELFTEST_ONLY",
+  "passed": 22,
+  "total": 22,
+  "graph_sha256": "87cf17f11b7733cc8f357a497d6f14ae6446539d896de3eff40a3ea139113f99",
+  "graph_unchanged": true,
+  "domains_mapped": 2,
+  "channels_per_domain": 11,
+  "scenarios": [
+    "startup",
+    "overvoltage",
+    "collapse",
+    "stuck_enable"
+  ],
+  "physical_measurements": 0,
+  "native_electrical_runs": 0,
+  "production": "BLOCKED",
+  "actions_remaining": 1,
+  "report_sha256": "a5f86523b90f2710a5aeaf1dfb531cf527bc75c9d7a4ca9abc08a17b91ce8d19"
+}
