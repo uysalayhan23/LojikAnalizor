@@ -1,0 +1,46 @@
+name: LA08 H1 actual 199 protection graph
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/la08-h1-199.yml']
+permissions:
+  contents: read
+concurrency:
+  group: la08-h1-199
+  cancel-in-progress: false
+jobs:
+  protection:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Apply 199 to exact M1.132 source graph and verify changed pins
+        run: python3 -B tools/la08_h1_199.py
+      - name: Fetch official vendor models on runner and preserve access evidence
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/la08-h1-199/vendor"
+          cd "$RUNNER_TEMP/la08-h1-199/vendor"
+          for code in SLVMDJ6 SLVMBV7 SLVMCP0; do
+            if curl --fail --location --max-time 35 --silent --show-error "https://www.ti.com/lit/zip/$code" -o "$code.zip" && unzip -t "$code.zip" > "$code.crc.txt"; then
+              sha256sum "$code.zip" >> archive-sha256.txt
+              unzip -l "$code.zip" > "$code.files.txt"
+            else
+              echo "$code download or ZIP validation failed; no model simulation claim" >> access-errors.txt
+              rm -f "$code.zip"
+            fi
+          done
+          echo "Official model acquisition only; circuit simulation NOT_RUN unless separately proven" > SIMULATION_STATUS.txt
+      - name: Upload new graph and vendor model access evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: la08-h1-199-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/la08-h1-199/INTEGRATED_REVIEW_199.json
+            ${{ runner.temp }}/la08-h1-199/GRAPH_ACCEPTANCE.json
+            ${{ runner.temp }}/la08-h1-199/vendor/*.txt
+          if-no-files-found: error
+          retention-days: 14
