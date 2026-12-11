@@ -502,3 +502,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [200 — H1 199 gerçek kaynak graph onarımı](engineering/200_LA08_H1_199_GRAPH_REPAIR.md)
 
 - [201 — H1 native TI üretici modeli transient](engineering/201_LA08_H1_NATIVE_VENDOR_SPICE.md)
+
+- [202 — H1 enerji sınırlayıcı devre ve native transient](engineering/202_LA08_H1_ENERGY_FILTER.md)
