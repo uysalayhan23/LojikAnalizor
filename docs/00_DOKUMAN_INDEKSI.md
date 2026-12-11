@@ -512,3 +512,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [205 — H1 referans transient koruma devresi](engineering/205_LA08_H1_REFERENCE_TRANSIENT_PROTECTION.md)
 
 - [206 — H1 çıkış izleme ve çift kilitli son anahtar](engineering/206_LA08_H1_DOWNSTREAM_INTERLOCK.md)
+
+- [207 — H1 Power Good başlangıç sıralaması](engineering/207_LA08_H1_PG_STARTUP_SEQUENCE.md)

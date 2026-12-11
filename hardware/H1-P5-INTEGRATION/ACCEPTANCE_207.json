@@ -1,0 +1,21 @@
+{
+  "status": "STRUCTURAL_REVIEW_PASS_ELECTRICAL_NOT_RUN",
+  "graph_sha256": "87cf17f11b7733cc8f357a497d6f14ae6446539d896de3eff40a3ea139113f99",
+  "source_sha256": "a63f49485f3bafaf86344613cce4ecc52974443289e6e0a53744040023c11de1",
+  "refs": 643,
+  "pins": 1817,
+  "nets": 333,
+  "nc": 152,
+  "domains": 13,
+  "previous_refs_preserved": 617,
+  "previous_refs_unchanged": 613,
+  "previous_pin_connections_unchanged": 1741,
+  "changed_pin_connections": 6,
+  "added": 26,
+  "guard_paths_verified": 4,
+  "sequence_paths_verified": 2,
+  "ideal_truth_rows": 64,
+  "physical": false,
+  "production": "BLOCKED",
+  "actions_remaining": 1
+}
