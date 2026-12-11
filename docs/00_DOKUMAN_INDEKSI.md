@@ -498,3 +498,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [198 — LA08 gerçek AVR firmware derlemesi](engineering/198_LA08_AVR_BUILD.md)
 
 - [199 — H1 üretici kaynaklı koruma kısıtları](engineering/199_LA08_H1_MANUFACTURER_CONSTRAINTS.md)
+
+- [200 — H1 199 gerçek kaynak graph onarımı](engineering/200_LA08_H1_199_GRAPH_REPAIR.md)

@@ -575,3 +575,7 @@ Original firmware source 4420B, SHA256 112c8ac42e4abc097c6508738fb19f5537dce065d
 
 ## LA08 V1.0 — H1 üretici kısıtları (2026-12-11)
 [199](docs/engineering/199_LA08_H1_MANUFACTURER_CONSTRAINTS.md) ve [makine okunabilir kısıt](hardware/H1-P5-INTEGRATION/MANUFACTURER_CONSTRAINTS.json): TI SLVSFC9C OVLO otomatik recovery, dVdt bypass, FLT OVLO boyunca değişmez; tipik timing üst garanti değildir. SparkFun DEV-09716 v24 POWER default USB VBUS, J9.1 ile paralel besleme yasak. Gerçek ürün devresi değiştirilmedi; G1 BLOCKED/G2 OPEN, fiziksel NOT_RUN. Windows/AVR kazanımları ve 8 kalan Actions korunur. Yeni koşu yok.
+
+
+## LA08 V1.0 — H1 199 gerçek kaynak graph onarımı (2026-12-11)
+[200](docs/engineering/200_LA08_H1_199_GRAPH_REPAIR.md): 48805795770/150055658386 SUCCESS, artifact16532562926 22866B SHA256 6cea5ac6357e268357cecc2f14782af420d9fba1dee49a65778300cea091fc26, 10/10 CRC. M1.132 özgün SHA256 eşleşti, 553/553 ref,1575/1579 pin,305 net,152 NC,13 alan. J9/J10/J11.1 NC,U952.1 GND_L; dış besleme geçici devre dışı, iç A/L ve UART korunur. TI üç ZIP indirildi/CRC PASS, SPICE NOT_RUN, model baytları kalıcı değil. Yeni yetki 3/10 kullanıldı,7 kaldı,13 run/13 attempt. G1 BLOCKED/G2 OPEN; önceki tüm negatifler ve Windows/AVR korunur.
