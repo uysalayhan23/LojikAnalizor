@@ -83,7 +83,7 @@ def run_case(work,name,vin,rs,load,L,dcr,rd,cap,esr,ct,delay_us, fault=True):
     # Coilcraft L/DCR and Panasonic C/ESR are lumped engineering equivalents, not vendor full models.
     tf=0.030
     source=f"PWL(0 {vin} 30m {vin} 30.00005m 12.5 34m 12.5)" if fault else str(vin)
-    off=tf+delay_us*1e-6
+    off=tf+(delay_us or 0)*1e-6
     en=f"PWL(0 0 1m 0 1.0001m 5 {off:.9f} 5 {off+50e-9:.9f} 0 34m 0)" if fault and delay_us is not None else "PWL(0 0 1m 0 1.0001m 5 34m 5)"
     deck=f"""* LA08 H1 energy filter review: exact vendor switch, upstream eFuse replaced by explicit fault stimulus
 .include vendor.lib
@@ -126,8 +126,10 @@ RLOAD vout 0 {load}
     if not 0<m["v_pre"]<=6:raise ValueError("invalid pre-fault operating point "+name)
     return dict(case=name,parameters=dict(vin=vin,source_R=rs,load_R=load,L_uH=L,DCR=dcr,damping_R=rd,C_uF=cap,ESR=esr,CT_nF=ct,delay_us=delay_us,fault=fault),measurements=m,rail_ok=4.75<=m["v_pre"]<=5.25 and m["startup_min"]>=4.75,startup_ov_ok=m["startup_peak"]<=5.25,peak_ok=m["v_peak"]<=5.25,switch_input_ok=m["vin_peak"]<=18 and m["vin_min"]>=-0.3,startup_current_le_0_5A=-m["i_start"]<=0.5,inductor_current_le_2_6A=max(abs(m["i_l_peak"]),abs(m["i_l_min"]))<=2.6)
 def main():
-    source=Path(sys.argv[1]);out=Path(os.environ["RUNNER_TEMP"])/"la08-h1-energy";out.mkdir()
+    source=Path(sys.argv[1]);out=Path(os.environ["RUNNER_TEMP"])/"la08-h1-energy";out.mkdir(exist_ok=True)
     candidate=patch(source.read_bytes());dump(out/"INTEGRATED_REVIEW_202.json",candidate)
+    if "--graph-only" in sys.argv:
+        print(json.dumps(candidate["checks202"],indent=2));return
     work=out/"native";work.mkdir();(work/"vendor.lib").write_bytes(acquire());(work/".spiceinit").write_text("set ngbehavior=ps\n")
     # One topology; baseline fault only applied to changed circuit, no old deck rerun.
     # 90uH/0.10ohm, 264uF, ESR 16mohm are declared lumped stress settings;
