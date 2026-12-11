@@ -21,7 +21,9 @@ def fixture(domain,scenario):
         for j in (3,4):
             if float(fields[j])==0:fields[j]='0.002'
         adjusted.append(','.join(fields))
-    tr=('\n'.join(adjusted)+'\n').encode();m['trace_sha256']=sha(tr);return m,tr
+    tr=('\n'.join(adjusted)+'\n').encode();m['trace_sha256']=sha(tr)
+    if scenario=='stuck_enable':m['fault_injection']='B_ARM_Q_HELD_HIGH'
+    return m,tr
 results=[]
 def check(name,fn):
     try:ok=bool(fn());results.append(dict(name=name,pass_selftest=ok))
@@ -46,6 +48,17 @@ mm=copy.deepcopy(m);mm['bandwidth_hz']=1e6;check('low_bandwidth',lambda:rejects(
 lines=t.decode().splitlines();q=('\n'.join(lines[:30]+lines[34:])+'\n').encode();mm=copy.deepcopy(m);mm['trace_sha256']=sha(q);check('sample_gap',lambda:rejects(mm,q))
 check('wrong_graph',lambda:rejects(m,t,raw+b' '))
 check('no_physical_pass',lambda:evaluate(raw,m,t)['physical_acceptance']=='NOT_ESTABLISHED')
+# 209 regressions: safe-looking traces without the named excitation or arm state must fail.
+def edit_fixture(domain,case,col,value,window):
+    mm,q=fixture(domain,case);lines=q.decode().splitlines()
+    for k in range(101):
+        if window(k):
+            f=lines[k+1].split(',');f[col]=str(value);lines[k+1]=','.join(f)
+    q=('\n'.join(lines)+'\n').encode();mm['trace_sha256']=sha(q);return mm,q
+for domain in ('L','A'):
+    for case,col,value,window,target in [('overvoltage',1,5,lambda k:k>=30,'overvoltage_source_after'),('collapse',1,5,lambda k:k>=30,'collapse_source_after'),('startup',1,5,lambda k:k<30,'cold_source_before'),('startup',8,0,lambda k:k>=70,'settled_enable_high'),('stuck_enable',6,0,lambda k:k>=30,'stuck_b_arm_observed'),('overvoltage',8,0,lambda k:k<30,'pre_enable_high')]:
+        mm,q=edit_fixture(domain,case,col,value,window);check(domain+'_'+case+'_'+target,lambda:not evaluate(raw,mm,q)['checks'][target]['pass_screen'] and not evaluate(raw,mm,q)['all_sample_screens'])
+    mm,q=fixture(domain,'stuck_enable');del mm['fault_injection'];check(domain+'_stuck_injection_label',lambda:rejects(mm,q))
 mm,q=fixture('L','startup');(out/'SYNTHETIC_META.json').write_text(json.dumps(mm,indent=2)+'\n');(out/'SYNTHETIC_TRACE.csv').write_bytes(q);(out/'SYNTHETIC_RESULT.json').write_text(json.dumps(evaluate(raw,mm,q),indent=2)+'\n')
-report=dict(status='SOFTWARE_SELFTEST_ONLY',passed=sum(r['pass_selftest'] for r in results),total=len(results),results=results,physical_measurements=0,native_electrical_runs=0,production='BLOCKED')
+report=dict(status='SOFTWARE_SELFTEST_ONLY',review_revision=209,passed=sum(r['pass_selftest'] for r in results),total=len(results),results=results,physical_measurements=0,native_electrical_runs=0,production='BLOCKED')
 (out/'SELFTEST208.json').write_text(json.dumps(report,indent=2)+'\n');print(json.dumps(report,indent=2));sys.exit(0 if report['passed']==report['total'] else 1)

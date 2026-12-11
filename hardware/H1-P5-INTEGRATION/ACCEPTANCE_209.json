@@ -1,0 +1,27 @@
+{
+  "status": "SOFTWARE_CRITICAL_FALSE_POSITIVE_REPAIR_ONLY",
+  "review_revision": 209,
+  "graph_sha256": "87cf17f11b7733cc8f357a497d6f14ae6446539d896de3eff40a3ea139113f99",
+  "graph_unchanged": true,
+  "prior_selftests": 22,
+  "new_regression_tests": 14,
+  "passed": 36,
+  "total": 36,
+  "false_positive_before": true,
+  "false_positive_after": false,
+  "actual_replay_sampled_source_bounds_V": [
+    4.999,
+    5.001
+  ],
+  "required_ov_plateau_screen_V": [
+    12.4,
+    12.6
+  ],
+  "selftest_sha256": "8aef8c8e284ed82da20b05e2d301afc7d7a309f6c22a24b289f6c16e2a501cd1",
+  "before_sha256": "d0dc3a67551bc1178135009ab4cd1234575cddc6ada63562bd1e4b2b49e30af7",
+  "after_sha256": "37f520f9741dba4abe326cd5b80329d8687f280f5cf1386f8e59f03fe1763ce4",
+  "physical_measurements": 0,
+  "native_electrical_runs": 0,
+  "production": "BLOCKED",
+  "actions_remaining": 1
+}

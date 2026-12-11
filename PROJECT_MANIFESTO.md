@@ -611,3 +611,7 @@ Original firmware source 4420B, SHA256 112c8ac42e4abc097c6508738fb19f5537dce065d
 
 ## LA08 V1.0 — H1 graph-bound capture review (2026-12-11)
 [208](docs/engineering/208_LA08_H1_CAPTURE_REVIEW.md): unchanged 207 graph643/1817/333/13; actual stdlib waveform reader,2 domains x11 channels,4 scenarios,guardbanded sample screens and strict identity/trace checks.22/22 software selftests ONLY; no electrical measurements. ZIP10359B SHA256 9902edcac3237f840033cfda86e7647137a9d1cb0822d30b97dfb8a18dc777c8,10CRC/9manifest. G1 BLOCKED/G2 OPEN,9/10 Actions used,1 left,19 historical. No new candidate layers; actual compatible simulation or calibrated evidence required. Preserve prior negatives and all restrictions.
+
+
+## LA08 V1.0 — H1 capture false-positive correction (2026-12-11)
+[209](docs/engineering/209_LA08_H1_CAPTURE_FALSE_POSITIVE_REPAIR.md): proven old208 false-positive for overvoltage label with constant5V input, same trace now fails named source plateau screen. Existing reader patched, cold startup/source plateau/enable and explicit B_ARM_Q held-high sampled checks; 36/36 software tests (22 prior+14 new). Graph unchanged643/1817/333/13; ZIP13856B SHA256 6c55b65183ca410f8d6f30f2703919fb472fdf4cbe6e1ea5c03ac0c250232ef6,12CRC/11manifest. No analog/physical acceptance; G1 BLOCKED/G2 OPEN. No Actions,9/10 used,1 left,19/19 historical. 208 old evidence preserved but superseded reader for scenario coverage. No further tooling loops; actual compatible environment or calibrated evidence required.

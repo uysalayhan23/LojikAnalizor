@@ -54,17 +54,30 @@ def evaluate(raw,meta,trace):
         v=bounds(k,ps);checks[name or k]=dict(bounds=v,lower=lo,upper=hi,pass_screen=(lo is None or v[0]>=lo) and (hi is None or v[1]<=hi))
     screen('raw',0,5.25);screen('final',0,5.25);screen('filtered',-15,23);screen('inductor_a',-2.6,2.6)
     # 2.6A is the 25C candidate saturation screen, NOT a qualified current limit.
+    # 209: qualify the named sampled stimulus; a safe-looking trace with no fault is not evidence of fault response.
+    # These windows describe the existing cold-start / nominal-to-12.5V / nominal-to-zero review fixtures only.
+    # They do not authenticate fault injection or bound transient peaks between samples.
     if meta['scenario']=='startup':
+        screen('buck',-.1,.1,pre,'cold_source_before');screen('raw',0,.1,pre,'cold_raw_before');screen('final',0,.1,pre,'cold_final_before')
+        screen('enable',hi=.4,ps=pre,name='cold_enable_before')
+        screen('buck',4.85,5.145,steady,'nominal_source_after');screen('enable',3.5,5.5,steady,'settled_enable_high')
         screen('source_a',hi=.5,name='startup_source_allocation');screen('final',4.75,5.25,steady,'settled_final');screen('raw',4.75,5.25,steady,'settled_raw')
     else:
         screen('raw',4.75,5.25,pre,'pre_raw');screen('final',4.75,5.25,pre,'pre_final')
+        screen('buck',4.85,5.145,pre,'nominal_source_before');screen('enable',3.5,5.5,pre,'pre_enable_high')
+        if meta['scenario']=='collapse':screen('buck',-.1,.1,steady,'collapse_source_after')
+        else:screen('buck',12.4,12.6,steady,'overvoltage_source_after')
+        if meta['scenario']=='stuck_enable':
+            # Name retained for compatibility: the specific injection is B_ARM_Q held high, NOT U951.EN forced high.
+            if meta.get('fault_injection')!='B_ARM_Q_HELD_HIGH':raise ValueError('stuck_enable requires explicit B_ARM_Q_HELD_HIGH injection label')
+            screen('arm_b',3.5,5.5,post,'stuck_b_arm_observed');screen('arm_a',hi=.4,ps=steady,name='independent_a_arm_reset')
     if meta['scenario']=='collapse':screen('source_a',lo=-.005,ps=post,name='reverse_source_review_5mA')
     # Any potentially high enable needs all three inputs definitely high. Ambiguous levels are NOT passes.
     violating=[p['t_s'] for p in used if p['enable']+err['enable']>=1.2 and any(p[k]-err[k]<3.5 for k in ('arm_a','arm_b','pg'))]
     checks['sequence_observed']=dict(violations=len(violating),first_s=violating[0] if violating else None,pass_screen=not violating)
     if meta['scenario'] in ('overvoltage','collapse','stuck_enable'):
         checks['settled_disable']=dict(bounds=bounds('enable',steady),pass_screen=bounds('enable',steady)[1]<=.4)
-    return dict(status='SAMPLE_SCREENS_ONLY',kind=meta['kind'],scenario=meta['scenario'],graph_sha256=GRAPH,trace_sha256=sha(trace),domain=meta['domain'],mapping=pins,points=len(used),max_gap_s=gap,guardbanded_extrema=stats,checks=checks,all_sample_screens=all(c['pass_screen'] for c in checks.values()),physical_acceptance='NOT_ESTABLISHED',production='BLOCKED',limitations=['Samples cannot bound inter-sample peaks. Bandwidth, uncertainty, polarity and calibration are declared, not authenticated.','0.5A, 2.6A, 5mA, 20MHz and 0.1us are review screens, not universal hardware safety guarantees.','No verification of source excitation, temperature, load, SOA, isolation, calibration, fixture or full scenario coverage.'])
+    return dict(status='SAMPLE_SCREENS_ONLY',review_revision=209,kind=meta['kind'],scenario=meta['scenario'],graph_sha256=GRAPH,trace_sha256=sha(trace),domain=meta['domain'],mapping=pins,points=len(used),max_gap_s=gap,guardbanded_extrema=stats,checks=checks,all_sample_screens=all(c['pass_screen'] for c in checks.values()),physical_acceptance='NOT_ESTABLISHED',production='BLOCKED',limitations=['Samples cannot bound inter-sample peaks. Bandwidth, uncertainty, polarity and calibration are declared, not authenticated.','0.5A, 2.6A, 5mA, 20MHz and 0.1us are review screens, not universal hardware safety guarantees.','Named source plateau and enable state are sampled screens only; fault timing, injection provenance, temperature, load, SOA, isolation, calibration, fixture and full scenario coverage are not verified.'])
 
 def graph_file(path):
     p=Path(path)

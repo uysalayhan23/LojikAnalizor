@@ -516,3 +516,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [207 — H1 Power Good başlangıç sıralaması](engineering/207_LA08_H1_PG_STARTUP_SEQUENCE.md)
 
 - [208 — H1 ölçüm verisi kabul aracı](engineering/208_LA08_H1_CAPTURE_REVIEW.md)
+
+- [209 — H1 yanlış olumlu ölçüm kabulünün onarımı](engineering/209_LA08_H1_CAPTURE_FALSE_POSITIVE_REPAIR.md)
