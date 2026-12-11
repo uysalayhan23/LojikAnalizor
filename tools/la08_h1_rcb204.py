@@ -59,6 +59,7 @@ def patch(raw):
 def acquire():
     req=urllib.request.Request("https://www.ti.com/lit/zip/SNOM703",headers={"User-Agent":"Mozilla/5.0"})
     with urllib.request.urlopen(req,timeout=40) as r:b=r.read(3000000)
+    if sha(b)!="641ffd60254583f6ad3f2e2935be5e1420cff066d73f23494819ecb2022f5f17":raise ValueError("vendor archive identity")
     with zipfile.ZipFile(io.BytesIO(b)) as z:
         if z.testzip():raise ValueError("archive CRC")
         names=z.namelist();libs=[n for n in names if n.lower().endswith(".lib")]
@@ -72,7 +73,8 @@ def acquire():
         meta=dict(archive_sha256=sha(b),archive_bytes=len(b),files=names,crc="PASS",exact_candidates=[dict(library=n,name=s,pins=p,sha256=sha(raw)) for n,raw,s,p in found])
         if len(found)!=1:return None,meta
         n,raw,name,pins=found[0]
-        aliases={"IN":"vin","VIN":"vin","V_IN":"vin","OUT":"vout","VOUT":"vout","V_OUT":"vout","EN":"en","EN_UVLO":"en","ENUVLO":"en","UVLO":"en","EN/UVLO":"en","OVLO":"ov","OV":"ov","DVDT":"dv","DV_DT":"dv","DV/DT":"dv","GND":"0","VSS":"0","IMON":"0","PG":"pg","PGTH":"0","DNC":"dnc"}
+        if sha(raw)!="705d434b452ea025a4eb1cb1f8a162d6c71574f9efb935b9e9ee0e7732ef0051" or name!="LM73100_TRANS" or pins!=["dVdt","EN_UVLO","GND","IMON","IN","NC","OUT","OVLO","PG","PGTH"]:raise ValueError("pinned model pin interface mismatch")
+        aliases={"IN":"vin","VIN":"vin","V_IN":"vin","OUT":"vout","VOUT":"vout","V_OUT":"vout","EN":"en","EN_UVLO":"en","ENUVLO":"en","UVLO":"en","EN/UVLO":"en","OVLO":"ov","OV":"ov","DVDT":"dv","DV_DT":"dv","DV/DT":"dv","GND":"0","VSS":"0","IMON":"0","PG":"pg","PGTH":"0","DNC":"dnc","NC":"dnc"}
         if any(p.upper() not in aliases for p in pins):return None,meta
         nodes=[aliases[p.upper()] for p in pins]
         if not {"vin","vout","en","ov","dv","0","pg"}<=set(nodes):return None,meta

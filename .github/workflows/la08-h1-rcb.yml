@@ -1,4 +1,4 @@
-name: LA08 H1 native LM73100 reverse blocking
+name: LA08 H1 native LM73100 pinned NC interface recovery
 on:
   push:
     branches: [main]
