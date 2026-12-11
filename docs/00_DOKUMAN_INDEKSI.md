@@ -494,3 +494,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [196 — R19A/OV5-CONTROL gerçek kaynak bütünleşmesi](engineering/196_LA08_R19A_OV5_CONTROL_INTEGRATION.md)
 
 - [197 — LA08 Windows portable dağıtım adayı](engineering/197_LA08_WINDOWS_PORTABLE.md)
+
+- [198 — LA08 gerçek AVR firmware derlemesi](engineering/198_LA08_AVR_BUILD.md)

@@ -1,0 +1,36 @@
+name: LA08 AVR firmware build
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/la08-avr-build.yml']
+permissions:
+  contents: read
+concurrency:
+  group: la08-avr-build
+  cancel-in-progress: false
+jobs:
+  firmware:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: arduino/setup-arduino-cli@v2
+        with:
+          version: '1.2.2'
+      - name: Install pinned AVR core on runner only
+        run: |
+          arduino-cli core update-index
+          arduino-cli core install arduino:avr@1.8.6
+      - name: Build original 16 MHz firmware and verify HEX against ELF
+        run: python3 tools/la08_avr_build.py
+      - name: Upload firmware and build evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: la08-avr-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/la08-avr/
+          if-no-files-found: error
+          retention-days: 14
