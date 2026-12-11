@@ -579,3 +579,7 @@ Original firmware source 4420B, SHA256 112c8ac42e4abc097c6508738fb19f5537dce065d
 
 ## LA08 V1.0 — H1 199 gerçek kaynak graph onarımı (2026-12-11)
 [200](docs/engineering/200_LA08_H1_199_GRAPH_REPAIR.md): 48805795770/150055658386 SUCCESS, artifact16532562926 22866B SHA256 6cea5ac6357e268357cecc2f14782af420d9fba1dee49a65778300cea091fc26, 10/10 CRC. M1.132 özgün SHA256 eşleşti, 553/553 ref,1575/1579 pin,305 net,152 NC,13 alan. J9/J10/J11.1 NC,U952.1 GND_L; dış besleme geçici devre dışı, iç A/L ve UART korunur. TI üç ZIP indirildi/CRC PASS, SPICE NOT_RUN, model baytları kalıcı değil. Yeni yetki 3/10 kullanıldı,7 kaldı,13 run/13 attempt. G1 BLOCKED/G2 OPEN; önceki tüm negatifler ve Windows/AVR korunur.
+
+
+## LA08 V1.0 — H1 native TI transient proof (2026-12-11)
+[201](docs/engineering/201_LA08_H1_NATIVE_VENDOR_SPICE.md): 48806663250/150058772102 SUCCESS artifact16534323999 7023B SHA256 100ef8683c8b557d15f54758205c2711b8ed1d738f14d0cb41aca38cee515222,5/5 CRC. Exact TPS22810_TRANS model native ngspice42, nominal toff4.963777us; ideal EN cut, isolated switch VIN5.145->12.5V/50ns RS0.2 RL25 CL80uF, pre5.087986V, peak5.972637V>5.25V FAIL. Exact TPS259470L model bench NOT_RUN. No full protection or physical claim. 200 graph and negatives preserved. 4/10 new authorization used,6 left,14 runs/14 attempts. G1 BLOCKED/G2 OPEN, next genuine rail protection remedy, no old tests.
