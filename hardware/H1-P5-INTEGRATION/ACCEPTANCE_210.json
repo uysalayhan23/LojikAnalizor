@@ -1,0 +1,81 @@
+{
+  "status": "COMPONENT_RATING_COMPARISON_ONLY",
+  "baseline_graph_sha256": "87cf17f11b7733cc8f357a497d6f14ae6446539d896de3eff40a3ea139113f99",
+  "graph_sha256": "81379d2247ad250e5581bb10f6f2d8721533025c51fd87c407cd7cb7aae72848",
+  "refs": 643,
+  "prior_refs_preserved": 643,
+  "prior_records_unchanged": 641,
+  "prior_pin_connections_unchanged": 1817,
+  "nets": 333,
+  "nc": 152,
+  "domains_unchanged_from_207": 13,
+  "changed_refs": [
+    "L_MODULE/DT205",
+    "A_MODULE/A_MODULE_DT205"
+  ],
+  "added": 0,
+  "removed": 0,
+  "rated_endpoint_points": [
+    {
+      "mpn": "SMBJ13CA",
+      "temperature_C": 25,
+      "pulse": "10/1000us",
+      "catalog_current_A": 28,
+      "standoff_V": 13,
+      "clamp_magnitude_V": 21.5,
+      "assumed_VOUT_V": 0,
+      "LM73100_min_VIN_V": -15,
+      "negative_clamp_endpoint_V": -21.5,
+      "negative_endpoint_margin_V": -6.5,
+      "rated_endpoint_screen": false,
+      "nominal_standoff_margin_V": 7.855
+    },
+    {
+      "mpn": "SMBJ13CA",
+      "temperature_C": 25,
+      "pulse": "10/1000us",
+      "catalog_current_A": 28,
+      "standoff_V": 13,
+      "clamp_magnitude_V": 21.5,
+      "assumed_VOUT_V": 5.25,
+      "LM73100_min_VIN_V": -15,
+      "negative_clamp_endpoint_V": -21.5,
+      "negative_endpoint_margin_V": -6.5,
+      "rated_endpoint_screen": false,
+      "nominal_standoff_margin_V": 7.855
+    },
+    {
+      "mpn": "SMBJ7.0CA",
+      "temperature_C": 25,
+      "pulse": "10/1000us",
+      "catalog_current_A": 50,
+      "standoff_V": 7,
+      "clamp_magnitude_V": 12,
+      "assumed_VOUT_V": 0,
+      "LM73100_min_VIN_V": -15,
+      "negative_clamp_endpoint_V": -12,
+      "negative_endpoint_margin_V": 3,
+      "rated_endpoint_screen": true,
+      "nominal_standoff_margin_V": 1.855
+    },
+    {
+      "mpn": "SMBJ7.0CA",
+      "temperature_C": 25,
+      "pulse": "10/1000us",
+      "catalog_current_A": 50,
+      "standoff_V": 7,
+      "clamp_magnitude_V": 12,
+      "assumed_VOUT_V": 5.25,
+      "LM73100_min_VIN_V": -15,
+      "negative_clamp_endpoint_V": -12,
+      "negative_endpoint_margin_V": 3,
+      "rated_endpoint_screen": true,
+      "nominal_standoff_margin_V": 1.855
+    }
+  ],
+  "physical": false,
+  "native_electrical_runs": 0,
+  "production": "BLOCKED",
+  "reader209_rebound": false,
+  "actions_remaining": 1
+}
