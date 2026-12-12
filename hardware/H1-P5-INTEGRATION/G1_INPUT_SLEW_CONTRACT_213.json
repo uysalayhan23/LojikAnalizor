@@ -1,0 +1,21 @@
+{
+  "status": "REQUIREMENT_ONLY_G1_BLOCKED",
+  "graph_sha256": "05f184ecc4944569d1dfad5a8cf65668c3b9e85b6264f29251972027dd0d2144",
+  "source": "TI TPS25947 SLVSFC9C May 2026 section 6.1 page 7",
+  "datasheet_url": "https://www.ti.com/lit/ds/symlink/tps25947.pdf",
+  "absolute_input_slew_V_per_us": {"rise": 100, "fall_magnitude": 10},
+  "measurement_points": [
+    {"ref": "L_MODULE/UE906", "pin": "5", "net": "BUCK5_UNPROTECTED", "reference_pin": "8", "reference_net": "GND_L", "output_pin6": "OV_ENERGY_IN", "downstream_filter_output": "OV5_BETWEEN"},
+    {"ref": "A_MODULE/A_MODULE_UE906", "pin": "5", "net": "A_MODULE_BUCK5_UNPROTECTED", "reference_pin": "8", "reference_net": "GND_A", "output_pin6": "A_MODULE_OV_ENERGY_IN", "downstream_filter_output": "A_MODULE_OV5_BETWEEN"}
+  ],
+  "historical_commanded_ramps": [
+    {"from_V": 5.145, "to_V": 12.5, "duration_ns": 50, "slope_magnitude_V_per_us": 147.1, "linear_minimum_duration_ns_at_absolute_limit": 73.55, "if_applied_directly_to_pin5": "OUTSIDE_ABSOLUTE_SLEW_LIMIT"},
+    {"from_V": 5.145, "to_V": 0, "duration_ns": 50, "slope_magnitude_V_per_us": 102.9, "linear_minimum_duration_ns_at_absolute_limit": 514.5, "if_applied_directly_to_pin5": "OUTSIDE_ABSOLUTE_SLEW_LIMIT"}
+  ],
+  "prior_evidence": {"203_native_TPS22810_cases": 3, "211_passive_traces": 6, "actual_TPS25947_pin5_waveforms": 0, "scope": "Historical models omit TPS25947; command source is not its input pin. Keep all earlier positive and negative evidence within original scope."},
+  "requirements": ["Use actual local pin5 relative to pin8, not the source command or downstream filter node.", "Classify absolute-limit exceedance separately from within-rating functional review; neither is physical acceptance.", "For future authorized simulation only, distinguish nominal linear stimuli from intentionally faster overstress stimuli; the arithmetic minimum duration is not a safe operating recommendation.", "A measured or modeled sampled slope alone does not bound unobserved peaks. Preserve uncertainty, bandwidth, source impedance, time resolution, ringing and full-chain topology.", "Do not claim the downstream filter protects the upstream eFuse input. Its input capacitors and actual source dynamics require independent qualification."],
+  "circuit_changed": false,
+  "native_full_chain_runs": 0,
+  "physical_measurements": 0,
+  "production": "BLOCKED"
+}

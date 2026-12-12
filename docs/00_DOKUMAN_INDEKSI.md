@@ -524,3 +524,5 @@ Başlangıç: [tam devre şeması](../hardware/schematics/01_TAM_DEVRE_SEMASI.sv
 - [211 — H1 pasif TVS enerji ve akım incelemesi](engineering/211_LA08_H1_PASSIVE_TVS_STRESS.md)
 
 - [212 — H1 dV/dt kondansatörü gerilim dayanımı düzeltmesi](engineering/212_LA08_H1_DVDT_RATING_CORRECTION.md)
+
+- [213 — H1 eFuse giriş gerilimi değişim hızı kabul sınırı](engineering/213_LA08_H1_EFUSE_INPUT_SLEW_CONTRACT.md)
